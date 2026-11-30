@@ -85,15 +85,17 @@ To move documents in from other knowledge bases, target the specified knowledge 
 
 ```sh
 node "$YUYAN_DOC" api --path templates
+node "$YUYAN_DOC" api --path 'templates/TEMPLATE_ID?workMonth=2026-12'
 node "$YUYAN_DOC" api --method POST --path templates --input "$work_dir/template.json"
 node "$YUYAN_DOC" create --book 1 --title '新笔记' --template TEMPLATE_ID
+node "$YUYAN_DOC" create --book 1 --template TEMPLATE_ID --work-month 2026-12
 ```
 
-Creation body: `{"name":"模板名","kind":"document","content":{"type":"doc","content":[...]}}`. kind is document or snippet; names are at most 100 characters. When saving from an existing document/selection, preserve complete JSON and real media references. Snippets also require a valid doc root, including necessary outer table, column, or Callout containers; do not extract a sequence of nodes that cannot form a complete structure.
+Creation body: `{"name":"模板名","kind":"document","content":{"type":"doc","content":[...]}}`. kind is document or snippet; names are at most 100 characters. Document templates may also set `"workMonth":{"enabled":true,"titlePattern":"{YYYY}年{M}月"}` (supporting `{YYYY}`, `{M}`, `{MM}`) and optional `"cleanWorkMonth":true` to strip transient calendar periods and existing `W1..WN` entries when saving from an existing monthly doc. When saving from an existing document/selection, preserve complete JSON and real media references. Snippets also require a valid doc root, including necessary outer table, column, or Callout containers; do not extract a sequence of nodes that cannot form a complete structure.
 
-To insert a template into an existing document, GET templates/ID, then splice its content.content into the appropriate container with edit. A template is an independent snapshot; deleting or changing its source does not affect it.
+To instantiate a work-month template, request `GET templates/ID?workMonth=YYYY-MM` (or pass `--work-month YYYY-MM` to `create`). The server configures every `calendar` node (`grain: "day"`, `workdaysOnly: true`, `workWeeks: true`, `displayRange` matching Wednesday-ownership work-month bounds, `periods: []`), regenerates `W1..WN` and Monday–Friday headings, preserves surrounding sections (such as `# TODO`), and returns `generatedTitle`. To insert a template into an existing document, GET `templates/ID` (with optional `?workMonth=YYYY-MM`), then splice its `content.content` into the appropriate container with `edit`. A template is an independent snapshot; deleting or changing its source does not affect it.
 
-PATCH templates/ID supports renaming only: name and baseRevision. DELETE also requires baseRevision and --confirm. The service has no endpoint for editing a template body in place. If the user requests template content changes, create a revised template and delete the old one after confirming the replacement scope; do not invent a PATCH body capability.
+`PATCH templates/ID` updates `name` and/or `workMonth` (plus optional `cleanWorkMonth: true` when enabling `workMonth`), requiring `baseRevision` (returns 409 on conflict). `DELETE` also requires `baseRevision` and `--confirm`. The service has no endpoint for arbitrary in-place body editing of a template; to revise template structure, create a revised template and delete the old one after confirming the replacement scope.
 
 ## History and deletion
 

@@ -22,8 +22,8 @@ read --doc ID_OR_URL [--out snapshot.json]
 validate --input FILE [--format json|markdown] [--out content.json]
 calendar --input FILE --format string|json [--out FILE]
                                    Convert one calendar node to a portable string or back; local only
-create --book ID --title TITLE [--parent ID] [--kind doc|group]
-    [--input FILE --format json|markdown | --template ID] [--out snapshot.json]
+create --book ID [--title TITLE] [--parent ID] [--kind doc|group]
+    [--input FILE --format json|markdown | --template ID [--work-month YYYY-MM]] [--out snapshot.json]
 edit --snapshot FILE --patch FILE [--out next-snapshot.json]
 drawing --input spec.json --out NEW_DIRECTORY  Generate with the local engine; no production write
 upload --input FILE [--kind image|attachment|drawing] [--name NAME]
@@ -48,7 +48,7 @@ FILE may be - for stdin except upload/snapshot. Output files must not exist.
 Patches use text, attrs, replace, splice; see references/editing.md.
 JSON success on stdout; JSON error on stderr with nonzero exit. Never retry writes blindly.
 `;
-const strings = ['repo', 'ssh', 'server', 'public-url', 'cookie-file', 'timeout', 'node', 'path', 'method', 'input', 'doc', 'out', 'scope', 'keyword', 'format', 'book', 'title', 'parent', 'kind', 'template', 'snapshot', 'patch', 'name', 'src', 'viewport', 'media-map', 'media-dir', 'browser', 'theme'];
+const strings = ['repo', 'ssh', 'server', 'public-url', 'cookie-file', 'timeout', 'node', 'path', 'method', 'input', 'doc', 'out', 'scope', 'keyword', 'format', 'book', 'title', 'parent', 'kind', 'template', 'work-month', 'snapshot', 'patch', 'name', 'src', 'viewport', 'media-map', 'media-dir', 'browser', 'theme'];
 let parsed;
 try { parsed = parseArgs({ options: Object.fromEntries([...strings.map(key => [key, { type: 'string' }]), ...['help', 'dry-run', 'confirm', 'offline', 'full-page'].map(key => [key, { type: 'boolean' }])]), allowPositionals: true }); }
 catch (error) { console.error(json({ ok: false, error: { code: 'invalid_arguments', message: error.message } }).trimEnd()); process.exit(2); }
@@ -212,12 +212,21 @@ async function main() {
     result = { id, title: doc.title, revision: doc.revision, url: client.docURL(id), ...selection, snapshot: await saveSnapshot(doc) };
   } else if (command === 'create') {
     const fmt = await tools();
-    assert(o.title?.trim(), 'create requires --title.');
     assert(!o.template || !o.input, 'Use either --template or --input.');
+    assert(!o['work-month'] || o.template, '--work-month requires --template.');
+    assert(!o['work-month'] || /^\d{4}-\d{2}$/.test(o['work-month']), '--work-month must be YYYY-MM.');
+    assert(o.title?.trim() || (o.template && o['work-month']), 'create requires --title (or --template with --work-month).');
     const kind = o.kind || 'doc'; assert(['doc', 'group'].includes(kind), 'kind must be doc or group.');
     assert(kind !== 'group' || (!o.input && !o.template), 'Groups do not carry document content.');
-    const body = { bookId: positiveID(o.book), parentId: o.parent ? positiveID(o.parent) : null, kind, title: o.title.trim(), content: await contentInput(fmt) };
-    if (o.template) { await service(); body.content = (await client.request(`api/templates/${o.template}`)).content; }
+    const body = { bookId: positiveID(o.book), parentId: o.parent ? positiveID(o.parent) : null, kind, title: (o.title || '').trim(), content: await contentInput(fmt) };
+    if (o.template) {
+      await service();
+      const query = o['work-month'] ? `?workMonth=${encodeURIComponent(o['work-month'])}` : '';
+      const tmpl = await client.request(`api/templates/${o.template}${query}`);
+      body.content = tmpl.content;
+      if (!body.title) body.title = (tmpl.generatedTitle || tmpl.name || '').trim();
+    }
+    assert(body.title, 'Document title must not be empty.');
     fmt.validate(body.content);
     if (o['dry-run']) result = { dryRun: true, body };
     else {

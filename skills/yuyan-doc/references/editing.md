@@ -28,9 +28,10 @@ Query the knowledge base and parent first. If no destination is specified, infer
 node "$YUYAN_DOC" create --book 1 --parent 10 --title '部署指南' --input "$work_dir/article.md" --format markdown --out "$work_dir/created.json"
 node "$YUYAN_DOC" create --book 1 --title '资料分组' --kind group
 node "$YUYAN_DOC" create --book 1 --title '新周记' --template TEMPLATE_ID
+node "$YUYAN_DOC" create --book 1 --template TEMPLATE_ID --work-month 2026-12
 ```
 
-`create` includes conversion and format validation. Without input, it creates an empty document. Groups have only a title and accept no body. Run `validate --input article.md --format markdown --out article.json` separately only to inspect the converted JSON in advance or troubleshoot format errors; it parses locally without accessing the service and is not a prerequisite for every creation. Images in Markdown must first be uploaded and reference `/assets/...`; `[[名称]]` must first be resolved to a real document link. Converter reports of degradation or unresolved bold prevent writing. Resolve diagnostics first, then use native JSON for confirmed formatting that Markdown cannot express.
+`create` includes conversion and format validation. Without input, it creates an empty document. When `--template` and `--work-month YYYY-MM` are both specified, `--title` is optional and defaults to the template's generated work-month title (e.g. `2026年12月`). Groups have only a title and accept no body. Run `validate --input article.md --format markdown --out article.json` separately only to inspect the converted JSON in advance or troubleshoot format errors; it parses locally without accessing the service and is not a prerequisite for every creation. Images in Markdown must first be uploaded and reference `/assets/...`; `[[名称]]` must first be resolved to a real document link. Converter reports of degradation or unresolved bold prevent writing. Resolve diagnostics first, then use native JSON for confirmed formatting that Markdown cannot express.
 
 ## Markdown bold checks
 
