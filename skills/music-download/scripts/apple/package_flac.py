@@ -241,7 +241,7 @@ def main():
     parser.add_argument("--catalog", type=Path)
     parser.add_argument("--song-id", required=True)
     parser.add_argument("--lyrics-dir", type=Path)
-    parser.add_argument("--lyrics-language", default="zh-Hans")
+    parser.add_argument("--lyrics-language", help="Explicit translation language; default: original lyrics")
     parser.add_argument("--cover", type=Path)
     parser.add_argument("--cover-size", default="1600", help="Maximum artwork long edge in pixels, or max; never upscale")
     parser.add_argument("--audio-source", default="User-supplied recording")

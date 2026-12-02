@@ -85,8 +85,12 @@ alignment input and report unaligned lyrics; do not treat zero as measured.
 
 For metadata-only acquisition, omit `--donor`; `--catalog` then establishes the
 catalog identity and supplies available common tags. Omit optional cover or
-lyrics inputs only when unavailable. `--lyrics-language zh-Hans` is preferred
-when a complete official variant exists; otherwise the original is used.
+lyrics inputs only when unavailable. The default display lyric is the original
+language. Use `--lyrics-language zh-Hans` only when the user explicitly requests
+Chinese-only display and a complete official variant exists; otherwise the original is used.
+Preserve translations as separate source variants. When bilingual display is
+requested, pair original and translated paragraphs by their TTML keys and retain
+the measured recording offset; do not infer pairing from lyric text similarity.
 The helper selects a nonempty timed variant before a plain one, including
 enhanced-only lyrics when the standard response is plain or unavailable. A
 `.lrc` extension alone does not establish timing. It reports `lyrics_timed_lines`,

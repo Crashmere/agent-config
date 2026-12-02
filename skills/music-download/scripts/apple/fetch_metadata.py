@@ -79,7 +79,7 @@ async def fetch_one(api, args, album_cache):
     with (args.output_dir / "catalog.json").open("x", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False, indent=2)
     if not args.metadata_only:
-        bundle = select_bundle(args.output_dir, args.language)
+        bundle = select_bundle(args.output_dir)
         available = bundle is not None
         text = bundle["text"] if bundle else ""
         lrc = bundle["lrc"] if bundle and bundle["timed_lines"] else ""

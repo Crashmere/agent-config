@@ -17,10 +17,10 @@ def timed_lines(text):
     return len(re.findall(r"^\[\d+:\d{2}(?:\.\d+)?\].*\S", text, re.MULTILINE))
 
 
-def select_bundle(output, language="zh-Hans"):
+def select_bundle(output, language=None):
     output = Path(output)
-    names = ["lyrics-" + language, "lyrics-" + language + "-enhanced",
-             "lyrics", "lyrics-enhanced"]
+    names = (["lyrics-" + language, "lyrics-" + language + "-enhanced"] if language else [])
+    names += ["lyrics", "lyrics-enhanced"]
     candidates = []
     for name in names:
         lrc_path, text_path = output / (name + ".lrc"), output / (name + ".txt")
@@ -34,7 +34,7 @@ def select_bundle(output, language="zh-Hans"):
         summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
         candidates.append({"name": name, "text": text, "lrc": lrc,
                            "timed_lines": timed_lines(lrc), "summary": summary,
-                           "language": language if name.startswith("lyrics-" + language) else summary.get("language")})
+                           "language": language if language and name.startswith("lyrics-" + language) else summary.get("language")})
     # A file extension does not establish timing; an original timed variant beats plain translation.
     return next((item for item in candidates if item["timed_lines"]), candidates[0] if candidates else None)
 

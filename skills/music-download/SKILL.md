@@ -62,7 +62,8 @@ for tagging/alignment dependencies.
 - Preserve raw TTML/YRC/Lyricsfile and available plain/line/word variants. Keep
   original and translated text separately. Use complete official translation
   replacements when available; do not generate or relabel a translation as
-  official. Distinguish unavailable text, request failure and instrumental songs;
+  official. Default embedded display lyrics to the original language; translated-only
+  display requires an explicit request. Distinguish unavailable text, request failure and instrumental songs;
   empty responses and Meting placeholders are not lyrics.
 - Preserve source timestamps unless alignment is measured or an explicit offset
   is supplied. For a recording, measure alignment per song; a previously used

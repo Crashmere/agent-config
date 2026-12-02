@@ -19,6 +19,20 @@ TIMED = PLAIN.replace('<p>', '<p begin="0s">', 1).replace('<p>Last', '<p begin="
 
 
 class LyricsTests(unittest.TestCase):
+    def test_translation_requires_explicit_selection(self):
+        xml = ('<tt xmlns="http://www.w3.org/ns/ttml" '
+               'xmlns:a="http://music.apple.com/lyric-ttml-internal" xml:lang="en">'
+               '<head><a:translation xml:lang="zh-Hans">'
+               '<a:text for="L1">Chinese translation</a:text>'
+               '</a:translation></head><body>'
+               '<p begin="1s" a:key="L1">Original words</p></body></tt>')
+        with tempfile.TemporaryDirectory() as directory:
+            write_bundle(xml, directory, enhanced=True)
+            selected = select_bundle(directory)
+            self.assertEqual((selected["text"], selected["language"]), ("Original words", "en"))
+            selected = select_bundle(directory, "zh-Hans")
+            self.assertEqual((selected["text"], selected["language"]), ("Chinese translation", "zh-Hans"))
+
     def test_enhanced_timing_beats_plain_standard_bundle(self):
         with tempfile.TemporaryDirectory() as directory:
             write_bundle(PLAIN, directory)
