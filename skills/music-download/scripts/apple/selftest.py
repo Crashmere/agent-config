@@ -12,13 +12,29 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from lyrics import select_bundle, write_bundle
+from lyrics import select_bundle, select_display_bundle, write_bundle
 
 PLAIN = '<tt xmlns="http://www.w3.org/ns/ttml" xml:lang="en"><body><p>First</p><p>Last</p></body></tt>'
 TIMED = PLAIN.replace('<p>', '<p begin="0s">', 1).replace('<p>Last', '<p begin="1s">Last')
+BILINGUAL = ('<tt xmlns="http://www.w3.org/ns/ttml" '
+             'xmlns:a="http://music.apple.com/lyric-ttml-internal" xml:lang="en">'
+             '<head><a:translation xml:lang="zh-Hans">'
+             '<a:text for="L2">Last translation</a:text><a:text for="L1">First translation</a:text>'
+             '</a:translation></head><body><p begin="0s" a:key="L1">First</p>'
+             '<p begin="1s" a:key="L2">Last</p></body></tt>')
 
 
 class LyricsTests(unittest.TestCase):
+    def test_bilingual_pairs_by_key_and_rejects_incomplete_translation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            write_bundle(BILINGUAL, directory)
+            selected = select_display_bundle(directory, "bilingual")
+            self.assertEqual(selected["lrc"], "[00:00.00]First / First translation\n[00:01.00]Last / Last translation")
+        with tempfile.TemporaryDirectory() as directory:
+            write_bundle(BILINGUAL.replace('<a:text for="L2">Last translation</a:text>', ''), directory)
+            with self.assertRaisesRegex(ValueError, "complete official"):
+                select_display_bundle(directory, "bilingual")
+
     def test_translation_requires_explicit_selection(self):
         xml = ('<tt xmlns="http://www.w3.org/ns/ttml" '
                'xmlns:a="http://music.apple.com/lyric-ttml-internal" xml:lang="en">'
@@ -43,6 +59,47 @@ class LyricsTests(unittest.TestCase):
 
 
 class PackagingTests(unittest.TestCase):
+    def test_bilingual_enrichment_updates_display_and_preserves_original_frames(self):
+        from enrich_flac import enrich, frame_hash
+        from mutagen.flac import FLAC
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "original.flac"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=0.2",
+                            "-c:a", "flac", str(source)], check=True)
+            audio = FLAC(source)
+            audio["APPLE_MUSIC_SONG_ID"] = "1"
+            audio["TITLE"], audio["ARTIST"], audio["COMMENT"] = "Fixture", "Lead", "Preserve me"
+            audio["LYRICS"] = "Old translation"
+            audio["SYNCEDLYRICS"] = "Old translation"
+            audio["LYRICS_ALIGNMENT_JSON"] = json.dumps({"offset_seconds": 0.5, "method": "manual"})
+            audio.save()
+            materials = root / "materials"
+            write_bundle(BILINGUAL, materials)
+            (materials / "catalog.json").write_text(json.dumps({"song": {"id": "1"}}))
+            output = root / "bilingual.flac"
+            receipt = enrich(source, output, materials, "1", "bilingual")
+            result = FLAC(output)
+            self.assertEqual(result["LYRICS"], ["[00:00.50]First / First translation\n[00:01.50]Last / Last translation"])
+            self.assertEqual(result["SYNCEDLYRICS"], result["LYRICS"])
+            self.assertEqual(result["COMMENT"], ["Preserve me"])
+            self.assertEqual(FLAC(source)["LYRICS"], ["Old translation"])
+            self.assertEqual(receipt["frame_sha256"], frame_hash(source))
+            self.assertEqual(frame_hash(output), frame_hash(source))
+            self.assertIn("LYRICS_ORIGINAL", result)
+            self.assertIn("LYRICS_TRANSLATION", result)
+            catalog = root / "package-catalog.json"
+            catalog.write_text(json.dumps({"song": {"id": "1", "attributes": {
+                "name": "Fixture", "artistName": "Lead"}}, "album": {}}))
+            packaged = root / "default-package.flac"
+            subprocess.run([sys.executable, str(Path(__file__).with_name("package_flac.py")),
+                "--source", str(source), "--catalog", str(catalog), "--song-id", "1",
+                "--lyrics-dir", str(materials), "--output", str(packaged)],
+                check=True, capture_output=True, text=True)
+            self.assertEqual(FLAC(packaged)["LYRICS"], ["[00:00.00]First\n[00:01.00]Last"])
+            self.assertIn("LYRICS_TRANSLATION", FLAC(packaged))
+
     def test_timed_fallback_and_plain_only_tags_preserve_recording_format(self):
         from mutagen.flac import FLAC
 

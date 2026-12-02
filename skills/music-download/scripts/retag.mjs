@@ -31,7 +31,14 @@ async function main() {
     args.push('-map', '0:a:0', '-map', cover ? '1:v:0' : '0:v?', '-map_metadata', '0', '-c', 'copy');
     if (before.codec === 'mp3') args.push('-id3v2_version', '3');
     if (cover) args.push('-disposition:v:0', 'attached_pic');
-    if (lyrics && before.codec === 'flac') args.push('-metadata', 'LYRICS=' + lyrics);
+    if (lyrics && before.codec === 'flac') {
+      const timed = /^\[\d+:\d{2}(?:\.\d+)?\].*\S/m.test(lyrics);
+      const plain = lyrics.replace(/^\[\d+:\d{2}(?:\.\d+)?\]/gm, '').replace(/<\d+:\d{2}(?:\.\d+)?>/g, '');
+      args.push('-metadata', 'LYRICS=' + lyrics, '-metadata', 'SYNCEDLYRICS=' + (timed ? lyrics : ''),
+        '-metadata', 'UNSYNCEDLYRICS=' + plain, '-metadata', 'ENHANCED_LYRICS=',
+        '-metadata', 'ENHANCED_LYRICS_LANGUAGE=', '-metadata', 'LYRICS_LANGUAGE=',
+        '-metadata', 'LYRICS_DISPLAY=custom');
+    }
     if (translation) args.push('-metadata', 'LYRICS_TRANSLATION=' + translation);
     if (yrc) args.push('-metadata', 'LYRICS_YRC=' + yrc);
     args.push(candidate); await run('ffmpeg', args);

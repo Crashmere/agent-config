@@ -109,6 +109,9 @@ export async function uploadFlac({file, verification, base, origin, target, rece
       for (const [key, value] of Object.entries(expected)) {
         if (value !== undefined && track[key] !== value) throw new Error(`Published track mismatch: ${key}`);
       }
+      if (verification.lyrics_sha256 && createHash('sha256').update(track.lyricsText ?? '').digest('hex') !== verification.lyrics_sha256) {
+        throw new Error('Published lyric text differs from the verified display lyrics');
+      }
       if (Math.abs(track.duration - verification.duration) > 0.1 ||
           (verification.cover?.length && !track.coverUrl) ||
           (verification.lyrics_lines > 0 && (!track.hasLyrics || !track.lyricsText?.trim())) ||

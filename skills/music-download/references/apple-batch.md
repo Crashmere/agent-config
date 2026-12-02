@@ -76,6 +76,11 @@ do not replace `ALBUMARTIST` with a guest singer. Prefer timed official standard
 or enhanced TTML. If only plain text remains, perform lyric-only enrichment
 through the existing matching workflow instead of redownloading audio. Keep the
 original timeline until a reliable per-song alignment or explicit offset exists.
+Use original-language display by default, or explicitly requested bilingual mode
+with complete official translations. Verify the published display lyric hash
+against the packaging receipt; nonempty/timed translated-only text must not pass
+as the expected original or bilingual lyric. For existing tracks, use the guarded
+lyrics-edit API and retain their identity instead of reuploading altered files.
 
 When the user requests upload after every song, finish and verify that upload
 before starting the next recording. Otherwise independent preparation may run

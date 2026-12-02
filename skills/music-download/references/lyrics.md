@@ -74,7 +74,10 @@ authorized. Choose the actual storefront and a verified catalog song ID:
 ```
 
 This fetches catalog metadata and standard/enhanced TTML without audio or cover
-downloads. Both modes can be unavailable independently. A valid metadata response
+downloads. `--language` selects the request locale; the primary `lyrics.json`
+always selects original-language text, while complete translations remain separate
+variants. Choose translated-only or bilingual display explicitly during packaging
+or enrichment. Both modes can be unavailable independently. A valid metadata response
 or `hasLyrics: true` does not guarantee accessible TTML. Stop authentication
 failures for that source and report the sanitized error, then use an allowed
 public source if it satisfies the request. Do not ask for passwords.

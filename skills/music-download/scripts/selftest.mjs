@@ -16,6 +16,8 @@ before(async () => {
   await run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=400x300', '-frames:v', '1', path.join(temp, 'small.png')]);
   for (const codec of ['flac', 'mp3']) await run('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=4',
     '-metadata', 'title=Original title', '-metadata', 'artist=Original artist', '-metadata', 'album=Original album',
+    ...(codec === 'flac' ? ['-metadata', 'SYNCEDLYRICS=[00:00.00]Old translated-only display',
+      '-metadata', 'ENHANCED_LYRICS=[00:00.00]Old translated-only display'] : []),
     '-c:a', codec === 'mp3' ? 'libmp3lame' : codec, path.join(temp, 'source.' + codec)]);
   const bin = path.join(temp, 'bin'); await fs.mkdir(bin);
   const stub = `#!${process.execPath}\n` + String.raw`
@@ -112,6 +114,11 @@ test('FLAC/MP3 enrichment preserves original audio and metadata while embedding 
     const parsed = await probe(out), tags = tagsOf(parsed);
     assert.equal(tags.title, 'Original title'); assert.equal(tags.artist, 'Original artist'); assert.equal(tags.album, 'Original album');
     assert.equal(tags.lyrics || tags['lyrics-und'], '[00:00.00]First line\n[00:03.00]Last line');
+    if (codec === 'flac') {
+      assert.equal(tags.syncedlyrics, tags.lyrics);
+      assert.equal(tags.unsyncedlyrics, 'First line\nLast line');
+      assert.equal(tags.enhanced_lyrics, undefined);
+    }
     const picture = parsed.streams.find(s => s.disposition?.attached_pic === 1);
     assert.equal(picture.width, 1600); assert.equal(picture.height, 800);
     if (codec === 'mp3') assert.ok((await fs.readFile(out)).includes(Buffer.from('USLT')));

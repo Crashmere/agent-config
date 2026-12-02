@@ -87,10 +87,13 @@ For metadata-only acquisition, omit `--donor`; `--catalog` then establishes the
 catalog identity and supplies available common tags. Omit optional cover or
 lyrics inputs only when unavailable. The default display lyric is the original
 language. Use `--lyrics-language zh-Hans` only when the user explicitly requests
-Chinese-only display and a complete official variant exists; otherwise the original is used.
+Chinese-only display. An unavailable explicitly requested translation stops publication.
 Preserve translations as separate source variants. When bilingual display is
-requested, pair original and translated paragraphs by their TTML keys and retain
-the measured recording offset; do not infer pairing from lyric text similarity.
+requested, use `--lyrics-display bilingual --lyrics-language zh-Hans`. The helper
+pairs original and translated paragraphs by their TTML keys and retains the measured
+recording offset; missing/incomplete translations stop publication. Both languages
+share each line's timestamp, with original text followed by ` / ` and its translation.
+Do not infer pairing from lyric text similarity or equal line counts.
 The helper selects a nonempty timed variant before a plain one, including
 enhanced-only lyrics when the standard response is plain or unavailable. A
 `.lrc` extension alone does not establish timing. It reports `lyrics_timed_lines`,
@@ -123,7 +126,10 @@ checks PCM SHA-256 before publication, and refuses an existing destination.
 that quantization is not covered by the lossless claim. The final tagged FLAC
 contains standard tags, a native cover, display LRC, plain lyrics and preserved
 source TTML. Word-synced lyrics are retained even if a consumer only supports
-line-level lyrics. Raw TTML remains on the original source timeline.
+line-level lyrics. Bilingual display retains original word timing in source tags
+without labeling it as word timing for the combined text. Raw TTML remains on the
+original source timeline. Packaging receipts include the display lyric SHA-256;
+new Lilt publications must match the complete text, not merely report timed lyrics.
 
 After delivery, distinguish encoding specs from source/master quality. By
 default keep final FLACs, recording backups and official `.movpkg` downloads.

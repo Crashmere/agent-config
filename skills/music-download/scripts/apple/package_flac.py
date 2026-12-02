@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import hashlib
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import math
@@ -14,7 +15,7 @@ import tempfile
 from mutagen.flac import FLAC, Picture
 from mutagen.mp4 import MP4
 
-from lyrics import select_bundle, timed_lines
+from lyrics import select_bundle, select_display_bundle, timed_lines
 
 
 def run(command):
@@ -72,6 +73,61 @@ def shift_lrc(text, offset):
         second, fraction = divmod(rem, 100)
         return f"{start}{minute:02d}:{second:02d}.{fraction:02d}{end}"
     return re.sub(r"(\[|<)(\d+):(\d+(?:\.\d+)?)(\]|>)", change, text)
+
+
+def tag_lyrics(audio, root, alignment, display="original", language="zh-Hans"):
+    root = Path(root)
+    bundle = select_display_bundle(root, display, language)
+    if not bundle:
+        raise ValueError("Original lyric bundle is unavailable")
+    offset = alignment["offset_seconds"]
+    if not math.isfinite(offset):
+        raise ValueError("Invalid lyric offset")
+    original = select_bundle(root)
+    translation = select_bundle(root, language)
+    if translation and translation["language"] != language:
+        translation = None
+    # All player-facing fields must describe the selected display, never stale prior lyrics.
+    for key in ("LYRICS", "LYRICS_LANGUAGE", "SYNCEDLYRICS", "UNSYNCEDLYRICS", "ENHANCED_LYRICS",
+                "ENHANCED_LYRICS_LANGUAGE", "LYRICS_ORIGINAL", "LYRICS_ORIGINAL_TEXT",
+                "LYRICS_TRANSLATION", "LYRICS_TRANSLATION_TEXT", "LYRICS_TRANSLATION_LANGUAGE"):
+        if key in audio:
+            del audio[key]
+    text = shift_lrc(bundle["lrc"], offset) if bundle["timed_lines"] else bundle["text"]
+    audio["LYRICS"] = text
+    if bundle["timed_lines"]:
+        audio["SYNCEDLYRICS"] = text
+    audio["UNSYNCEDLYRICS"] = bundle["text"]
+    if bundle["language"]:
+        audio["LYRICS_LANGUAGE"] = bundle["language"]
+    audio["LYRICS_DISPLAY"] = display
+    if original:
+        audio["LYRICS_ORIGINAL"] = shift_lrc(original["lrc"], offset) if original["timed_lines"] else original["text"]
+        audio["LYRICS_ORIGINAL_TEXT"] = original["text"]
+    if translation:
+        audio["LYRICS_TRANSLATION"] = shift_lrc(translation["lrc"], offset) if translation["timed_lines"] else translation["text"]
+        audio["LYRICS_TRANSLATION_TEXT"] = translation["text"]
+        audio["LYRICS_TRANSLATION_LANGUAGE"] = language
+    if display != "bilingual":
+        enhanced_name = "lyrics-enhanced" if display == "original" else "lyrics-" + language + "-enhanced"
+        enhanced = root / (enhanced_name + ".lrc")
+        if enhanced.exists() and timed_lines(enhanced.read_text(encoding="utf-8")):
+            audio["ENHANCED_LYRICS"] = shift_lrc(enhanced.read_text(encoding="utf-8"), offset)
+            if bundle["language"]:
+                audio["ENHANCED_LYRICS_LANGUAGE"] = bundle["language"]
+    if bundle["summary"].get("songwriters"):
+        audio["SONGWRITER"] = bundle["summary"]["songwriters"]
+    audio["LYRICS_TIME_OFFSET_MS"] = str(round(offset * 1000))
+    audio["LYRICS_ALIGNMENT_JSON"] = json.dumps(alignment, sort_keys=True)
+    audio["LYRICS_SOURCE"] = "Apple Music official TTML"
+    audio["LYRICS_TIMING"] = "line_synced" if bundle["timed_lines"] else "plain"
+    audio["LYRICS_ALIGNMENT_STATUS"] = ("source_timestamps_unmeasured" if alignment.get("method") == "unaligned"
+                                       else "manual_offset" if alignment.get("method") == "manual" else "measured")
+    for path in root.iterdir():
+        if path.name.startswith("lyrics") and path.suffix in (".ttml", ".txt", ".lrc"):
+            audio["SOURCE_" + path.name.upper().replace("-", "_").replace(".", "_")] = path.read_text(encoding="utf-8")
+    return {"lyrics_lines": len(bundle["text"].splitlines()), "lyrics_timed_lines": bundle["timed_lines"],
+            "lyrics_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "lyrics_display": display}
 
 
 def tag(candidate, args, alignment):
@@ -158,41 +214,11 @@ def tag(candidate, args, alignment):
         if match:
             put("ISRC", match.group())
 
-    lyric_lines, lyric_timed_lines = 0, 0
+    lyric_result = {"lyrics_lines": 0, "lyrics_timed_lines": 0}
     if args.lyrics_dir:
-        root = args.lyrics_dir
-        bundle = select_bundle(root, args.lyrics_language)
-        if bundle:
-            selected, lrc = bundle["name"], bundle["lrc"]
-            put("SONGWRITER", bundle["summary"].get("songwriters"))
-            lyric_lines, lyric_timed_lines = len(bundle["text"].splitlines()), bundle["timed_lines"]
-            put("LYRICS", shift_lrc(lrc, alignment["offset_seconds"]) if lyric_timed_lines else bundle["text"])
-            if lyric_timed_lines:
-                put("SYNCEDLYRICS", shift_lrc(lrc, alignment["offset_seconds"]))
-            put("UNSYNCEDLYRICS", bundle["text"])
-            put("LYRICS_LANGUAGE", bundle["language"])
-            enhanced = root / ((selected if selected.endswith("-enhanced") else selected + "-enhanced") + ".lrc")
-            enhanced_language = bundle["language"]
-            if not enhanced.exists():
-                enhanced = root / "lyrics-enhanced.lrc"
-                enhanced_summary = root / "lyrics-enhanced.summary.json"
-                if enhanced_summary.exists():
-                    enhanced_language = json.loads(enhanced_summary.read_text(encoding="utf-8")).get("language")
-            if enhanced.exists():
-                enhanced_text = enhanced.read_text(encoding="utf-8")
-                if timed_lines(enhanced_text):
-                    put("ENHANCED_LYRICS", shift_lrc(enhanced_text, alignment["offset_seconds"]))
-                    put("ENHANCED_LYRICS_LANGUAGE", enhanced_language)
-            put("LYRICS_TIME_OFFSET_MS", round(alignment["offset_seconds"] * 1000))
-            put("LYRICS_ALIGNMENT_JSON", json.dumps(alignment, sort_keys=True))
-            put("LYRICS_SOURCE", "Apple Music official TTML")
-            put("LYRICS_TIMING", "line_synced" if lyric_timed_lines else "plain")
-            put("LYRICS_ALIGNMENT_STATUS", "source_timestamps_unmeasured" if alignment.get("method") == "unaligned"
-                else "manual_offset" if alignment.get("method") == "manual" else "measured")
-        for path in root.iterdir():
-            if path.name.startswith("lyrics") and path.suffix in (".ttml", ".txt", ".lrc"):
-                key = "SOURCE_" + path.name.upper().replace("-", "_").replace(".", "_")
-                put(key, path.read_text(encoding="utf-8"))
+        if select_bundle(args.lyrics_dir) or args.lyrics_display != "original":
+            lyric_result = tag_lyrics(audio, args.lyrics_dir, alignment, args.lyrics_display,
+                                      args.lyrics_language or "zh-Hans")
 
     if args.cover:
         stream = probe(args.cover)["streams"][0]
@@ -225,8 +251,7 @@ def tag(candidate, args, alignment):
         raise ValueError("Tag round-trip mismatch")
     if [p.data for p in check.pictures] != [p.data for p in audio.pictures]:
         raise ValueError("Cover round-trip mismatch")
-    return {"tags": len(check.tags), "lyrics_lines": lyric_lines,
-            "lyrics_timed_lines": lyric_timed_lines, "title": check.get("TITLE", [""])[0],
+    return {"tags": len(check.tags), **lyric_result, "title": check.get("TITLE", [""])[0],
             "album": check.get("ALBUM", [""])[0],
             "cover": [{"width": p.width, "height": p.height} for p in check.pictures],
             "duration": check.info.length, "artist": check.get("ARTIST"),
@@ -242,6 +267,8 @@ def main():
     parser.add_argument("--song-id", required=True)
     parser.add_argument("--lyrics-dir", type=Path)
     parser.add_argument("--lyrics-language", help="Explicit translation language; default: original lyrics")
+    parser.add_argument("--lyrics-display", choices=("original", "bilingual", "translation"),
+                        help="Default: original; --lyrics-language alone selects translation")
     parser.add_argument("--cover", type=Path)
     parser.add_argument("--cover-size", default="1600", help="Maximum artwork long edge in pixels, or max; never upscale")
     parser.add_argument("--audio-source", default="User-supplied recording")
@@ -250,6 +277,7 @@ def main():
     offsets.add_argument("--alignment", type=Path)
     offsets.add_argument("--offset", type=float)
     args = parser.parse_args()
+    args.lyrics_display = args.lyrics_display or ("translation" if args.lyrics_language else "original")
     if args.cover_size != "max" and (not args.cover_size.isdecimal() or not 1 <= int(args.cover_size) <= 20000):
         parser.error("Cover size must be 1..20000 or max")
     if args.output.exists() or args.output.is_symlink() or args.output.suffix.lower() != ".flac":

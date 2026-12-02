@@ -90,6 +90,17 @@ test('a lyric-type label cannot substitute for actual timestamped lyric text', a
     assert.equal(JSON.parse(fs.readFileSync(f.options.receipt)).verified, false);
   } finally {fs.rmSync(f.work, {recursive: true});}
 });
+test('publication rejects translated-only text in place of verified bilingual lyrics', async () => {
+  const f = fixture();
+  f.options.verification.lyrics_sha256 = createHash('sha256').update('[00:00.00]Original / Translation').digest('hex');
+  try {
+    await assert.rejects(() => uploadFlac({...f.options, fetchImpl: async url => {
+      if (url.endsWith('/uploads')) return response({upload: {id: 'session', size: f.bytes.length,
+        fingerprint: f.fingerprint, offset: f.bytes.length, status: 'uploading'}});
+      return response({track: f.track});
+    }}), /Published lyric text differs/);
+  } finally {fs.rmSync(f.work, {recursive: true});}
+});
 test('historical-hash duplicate preserves current edited metadata and transfers no chunks', async () => {
   const f = fixture(), methods = [];
   f.track.title = 'Owner edited title'; f.track.audioVersion = 'current-edited-fingerprint';

@@ -76,7 +76,11 @@ for tagging/alignment dependencies.
   playback. Preserve recording rate, channels and integer bit depth; floating PCM
   quantization requires separate approval.
 - Embed FLAC `LYRICS` and native pictures; use MP3 ID3 `USLT` and cover frames.
-  Verify metadata, artwork and unchanged audio packets/PCM as appropriate.
+  Keep primary/synced/plain display fields consistent when editing, retaining original
+  and translated source variants separately. For requested bilingual Apple display,
+  use the keyed TTML path in Packaging/Material enrichment; stop on incomplete
+  translations instead of replacing the original or inventing pairings.
+  Verify actual display text/language, metadata, artwork and unchanged audio packets/PCM.
   Standalone files get a source/status sidecar. Do not claim text accuracy from
   a successful HTTP request or timeline parsing alone.
 - Keep task state, music, pictures and credentials outside this repository.

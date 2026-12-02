@@ -39,6 +39,52 @@ def select_bundle(output, language=None):
     return next((item for item in candidates if item["timed_lines"]), candidates[0] if candidates else None)
 
 
+def select_display_bundle(output, display="original", language="zh-Hans"):
+    if display not in ("original", "bilingual", "translation"):
+        raise ValueError("Unknown lyric display mode")
+    original = select_bundle(output)
+    if display == "original":
+        return original
+    if display == "translation":
+        selected = select_bundle(output, language)
+        if not selected or selected["language"] != language:
+            raise ValueError("Requested complete official translation is unavailable")
+        return selected
+    # Pair within a single official tree; timestamps or row counts alone are not identity.
+    for name in ("lyrics", "lyrics-enhanced"):
+        path = Path(output) / (name + ".ttml")
+        if not path.exists():
+            continue
+        tree = ET.fromstring(path.read_text(encoding="utf-8"))
+        for translation in tree.iter():
+            if local(translation.tag) != "translation" or translation.get(XML + "lang") != language:
+                continue
+            try:
+                translated = translated_tree(tree, translation)
+            except ValueError:
+                continue
+            text, lrc = render(tree, enhanced=False)
+            translated_text, translated_lrc = render(translated, enhanced=False)
+            combined_text, combined_lrc = [], []
+            for paragraph, chinese in zip(body_lines(tree), body_lines(translated)):
+                prefix = "[" + stamp(paragraph.get("begin")) + "]" if paragraph.get("begin") else ""
+                line = "".join(paragraph.itertext()).strip() + " / " + "".join(chinese.itertext()).strip()
+                combined_text.append(line)
+                combined_lrc.append(prefix + line)
+            combined_text = "\n".join(combined_text)
+            combined_lrc = "\n".join(combined_lrc)
+            if original and original["timed_lines"] and not timed_lines(combined_lrc):
+                continue
+            summary_path = Path(output) / (name + ".summary.json")
+            summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
+            return {"name": name, "text": combined_text, "lrc": combined_lrc,
+                    "language": tree.get(XML + "lang"), "timed_lines": timed_lines(combined_lrc),
+                    "summary": summary, "original_text": text, "original_lrc": lrc,
+                    "translation_text": translated_text, "translation_lrc": translated_lrc,
+                    "translation_language": language}
+    raise ValueError("Bilingual lyrics require a complete official keyed translation")
+
+
 def local(tag):
     return tag.rsplit("}", 1)[-1]
 
