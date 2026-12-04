@@ -17,6 +17,7 @@ Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求�
 ## 技术设计与文档
 
 - [doc-writing](./skills/doc-writing/SKILL.md)：指导技术方案设计权衡，以及技术方案文档、项目概览、复盘、技术回复、代码解释、注释与维护文档的编写和修订（中文）。
+- [ui-redesign-workflow](./skills/ui-redesign-workflow/SKILL.md)：Web 产品 UI/UX 重塑与全栈体验重构工作流，涵盖双轨体验诊断、交互式 HTML 原型发散、逐项决策对齐、双端视觉截图验收与跨会话接力提示词生成。
 
 ## 开发环境与软件管理
 

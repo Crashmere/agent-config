@@ -1,0 +1,4 @@
+interface:
+  display_name: "UI Redesign Workflow"
+  short_description: "End-to-end web UI/UX redesign, HTML prototypes, and handoffs"
+  default_prompt: "Use $ui-redesign-workflow to audit, prototype with interactive HTML, align decisions, refactor full-stack UI/UX, visually verify across desktop and mobile, and generate a fresh-session handoff prompt."
