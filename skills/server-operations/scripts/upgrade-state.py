@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 
-APPLICATIONS = {"ledger", "feetable", "fabricworld", "recipebox", "yuyan",
+APPLICATIONS = {"ledger", "feetable", "fabric", "recipebox", "yuyan",
                 "aicalendar", "aura", "curio", "lilt", "serverportal"}
 SNAPSHOTS = Path("/var/lib/server-upgrades")
 
@@ -177,7 +177,7 @@ def plan(app, root, release, requested):
             requested = [*requested, {"path": "yuyan.db", "reason": "; ".join(steps)}]
         rehearse = bool(steps)
     selected = database_selection(root, requested)
-    if app == "fabricworld" and selected:
+    if app == "fabric" and selected:
         rehearse = True
     return selected, rehearse
 

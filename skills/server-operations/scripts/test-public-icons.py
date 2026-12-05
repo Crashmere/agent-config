@@ -23,7 +23,7 @@ cases = {
                       'icon-512.png', 'icon-maskable-512.png', 'manifest.webmanifest']),
     'feetable': (18081, ['assets/icon-32-Abc12345.png', 'assets/icon-Abc12345.svg',
                         'assets/apple-touch-icon-Abc12345.png']),
-    'fabricworld': (18082, ['favicon.ico', 'fabricworld.svg', 'apple-touch-icon.png']),
+    'fabric': (18082, ['favicon.ico', 'fabric.svg', 'apple-touch-icon.png']),
     'recipebox': (18083, ['favicon.ico', 'recipebox.svg', 'apple-touch-icon.png']),
     'yuyan': (18084, ['static/favicon.svg', 'static/apple-touch-icon.png']),
     'aura': (18087, ['favicon.svg', 'apple-touch-icon.png']),

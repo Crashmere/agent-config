@@ -44,7 +44,7 @@ try:
         with socket.socket() as reservation:
             reservation.bind(('127.0.0.1', 0))
             port = reservation.getsockname()[1]
-        apps = [('ledger', 18080), ('feetable', 18081), ('fabricworld', 18082),
+        apps = [('ledger', 18080), ('feetable', 18081), ('fabric', 18082),
                 ('recipebox', 18083), ('yuyan', 18084), ('aura', 18087)]
         locations = []
         for app, app_port in apps:

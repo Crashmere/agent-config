@@ -30,7 +30,7 @@ When a database is selected, the helper verifies an actual SQLite file under tha
 
 Yuyan's candidate `migrate --dry-run` automatically selects `yuyan.db` when pending layout steps rebuild or drop tables. Current ordinary candidates report no steps. Other deletion/overwrite operations declare `database_backups` in committed `deploy/release.json`, or use the explicit local release overrides documented in [Local releases](release.md#database-backup-selection). Each declaration requires a database path relative to `data` and a concrete reason. Empty selection is the default; a program rollback uses the same selection rules.
 
-A writable database-only rehearsal copy is created only for pending Yuyan migrations or selected FabricWorld migrations. Yuyan's check locates original assets through a link to the existing asset directory, without copying their payloads. Candidate checks run as the application identity. Success removes only the accepted database snapshot and disposable rehearsal copy; failures retain them.
+A writable database-only rehearsal copy is created only for pending Yuyan migrations or selected Fabric migrations. Yuyan's check locates original assets through a link to the existing asset directory, without copying their payloads. Candidate checks run as the application identity. Success removes only the accepted database snapshot and disposable rehearsal copy; failures retain them.
 
 The external-backup tool `server-recovery` excludes top-level application `bin`, `staging`, `backups` and `releases` before estimating sizes or scanning/hashing source files. It also excludes `<app>/<release>/bin` when capturing retained upgrade protection through the shared `/var/lib/server-upgrades` source. Existing snapshots and archives are not edited.
 
