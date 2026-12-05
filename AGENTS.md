@@ -27,6 +27,7 @@
 
 - Keep changes safe, scoped, and relevant to the task.
 - Explain destructive actions and ask for confirmation before running them.
+- When asking the user to choose among options, issue the interactive question tool call (such as `AskQuestion`) in the same turn rather than ending with an open-ended prompt; if the interactive picker is unavailable, list the options in plain text.
 
 ## Technical design and documentation
 
