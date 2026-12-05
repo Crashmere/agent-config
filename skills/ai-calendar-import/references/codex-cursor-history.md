@@ -57,6 +57,13 @@ byte for byte, along with full original transcripts and scoped referenced conten
 Do not export unrelated application credentials or project files. Associated
 subagents may supply archive context but do not add user sends.
 
+Cursor's active-branch headers and associated composers can yield repeated
+bubble IDs within one archive. Check normalized ID uniqueness before packing
+or splitting into volumes. Keep the first ID and use a deterministic suffix
+based on occurrence order for subsequent entries, retaining the original ID
+in attributes. Preserve the original rows and message order. A suffix in the
+archive does not count as a separate user send.
+
 Count actual user bubbles, excluding drafts and automatic simulated messages.
 Interpret simulation flags against the current data; a flag alone does not prove
 that a message was automated. Retain stable bubble/server identities to distinguish
