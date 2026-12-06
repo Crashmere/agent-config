@@ -30,6 +30,7 @@ cases = {
     'curio': (18088, ['favicon.svg', 'apple-touch-icon.png']),
     'lilt': (18089, ['favicon.svg', 'apple-touch-icon.png', 'icon-192.png',
                     'icon-512.png', 'manifest.webmanifest']),
+    'folio': (18090, ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png']),
 }
 if args.apps:
     if any(app not in cases for app in args.apps):
@@ -121,7 +122,7 @@ try:
         for app, (_, assets) in cases.items():
             for asset in assets:
                 path = '/' + app + '/' + asset
-                upstream_path = path if app == 'lilt' else '/' + asset
+                upstream_path = path if app in ('lilt', 'folio') else '/' + asset
                 assert fetch(path + '?v=test') == (200, upstream_path + '?v=test', []), path
                 assert fetch(path, 'HEAD')[0] == 200, path
                 assert fetch(path, 'POST')[0] == 403, path
@@ -155,6 +156,34 @@ try:
                     checks += 1
                 if args.auth:
                     for path in ['/lilt/', '/lilt/api/library']:
+                        for credential in ['synthetic', None, 'invalid']:
+                            response = fetch(path, credential=credential)
+                            if credential == 'synthetic':
+                                assert response == (200, path, [cookie]), path
+                            else:
+                                assert response[0] == 401 and response[2] == [], path
+                            checks += 1
+            if app == 'folio':
+                book = 'b_' + '0123456789abcdef' * 2
+                upload = 'u_' + '0123456789abcdef' * 2
+                for relative in ['assets/index-test.js', 'api/library',
+                                 'api/uploads/' + upload,
+                                 'api/books/' + book + '/cover',
+                                 'api/books/' + book + '/file',
+                                 'api/books/' + book + '/download',
+                                 'faviconXsvg', 'favicon.ico.bak', 'api/favicon.svg']:
+                    path = '/folio/' + relative
+                    response = fetch(path)
+                    assert response[0] == 401 and response[2] == [], path
+                    checks += 1
+                for relative, method in [('api/uploads/' + upload, 'PATCH'),
+                                         ('api/books/' + book + '/cover', 'POST')]:
+                    path = '/folio/' + relative
+                    response = fetch(path, method)
+                    assert response[0] == 401 and response[2] == [], path
+                    checks += 1
+                if args.auth:
+                    for path in ['/folio/', '/folio/api/library']:
                         for credential in ['synthetic', None, 'invalid']:
                             response = fetch(path, credential=credential)
                             if credential == 'synthetic':

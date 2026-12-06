@@ -17,7 +17,7 @@ import sys
 
 
 APPLICATIONS = {"ledger", "feetable", "fabric", "recipebox", "yuyan",
-                "aicalendar", "aura", "curio", "lilt", "serverportal"}
+                "aicalendar", "aura", "curio", "lilt", "folio", "serverportal"}
 SNAPSHOTS = Path("/var/lib/server-upgrades")
 
 
