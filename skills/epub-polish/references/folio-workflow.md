@@ -4,9 +4,15 @@ When the user asks to polish, audit, split, or upgrade books stored in their per
 
 ## Connection and safety boundaries
 
-- `scripts/folio_sync.py` connects to Folio on `nas` over an authorized temporary SSH loopback tunnel (`127.0.0.1:18090`, overridable via `--host nas-via-vps` when away from LAN). It uses Python's standard library only and talks exclusively through Folio's HTTP API — never mutate `/opt/folio/data/` directly on disk.
+- `scripts/folio_sync.py` uses Python's standard library only and talks exclusively through Folio's HTTP API on `nas` (`127.0.0.1:18090`) — never mutate `/opt/folio/data/` directly on disk.
+- **Default transport (`--transport auto` / `ssh-exec`)**: Connects over a single persistent SSH stdio bridge to `python3` on `nas` (fast startup, no local listening port, and works even when the SSH key restricts `no-port-forwarding`). Override with `--host nas-via-vps` when away from LAN, `--direct-url http://127.0.0.1:18090` when running directly on `nas`, or `--transport tunnel` only when local `-L` TCP forwarding is explicitly needed.
+- **Cross-platform invocation**:
+  - On macOS/Linux: `python3 scripts/folio_sync.py ...`
+  - On Windows (where `python`/`python3` may hit Microsoft Store stubs): use `uv run --no-project python scripts/folio_sync.py ...` or an explicit `uv`-managed Python binary.
+  - For quick read-only queries (`list`/`audit`) without any local Python, pipe the script directly into `nas` over SSH: `ssh nas "python3 - --direct-url http://127.0.0.1:18090 list" < scripts/folio_sync.py`.
+- **Fast failure triage**: If a Folio command fails, check `ssh -o BatchMode=yes <host> true` first before retrying or switching hosts. Do not guess `--host nas-via-vps` unless that alias exists in `~/.ssh/config`, and do not tweak local proxy settings when the error comes from SSH authentication or `no-port-forwarding`.
 - **No persistent polish markers**: Do not inject proprietary tags or custom metadata flags solely to track polish state. Run `folio_sync.py audit` on demand whenever checking which books need attention.
-- **Preserve originals locally**: Pull Folio books into a dedicated local working folder (never overwrite source files).
+- **Preserve originals locally**: Pull Folio books into a dedicated local working folder (or work in a separate staging directory on `nas`) without overwriting source files.
 - **Confirm before writing back to Folio** unless the user explicitly asked to replace or publish into Folio in the same request (per the shared `server-operations` authorization rule for modifying real library data).
 
 ## Seamless workflows
