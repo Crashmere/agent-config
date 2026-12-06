@@ -49,5 +49,8 @@ before changing links; legacy IDE paths can differ from the App's paths.
 ## Commit and report
 
 1. Review the final diff and preserve unrelated changes.
-2. Commit a focused change and push the current branch when the request includes completing or maintaining this repository. Verify local HEAD and the remote branch match.
+2. Commit a focused change and push the current branch when the request includes completing or maintaining this repository.
+   - Guard against non-interactive credential-helper hangs when pushing over HTTPS: disable interactive prompts (`GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=never`).
+   - If an HTTPS `origin` push stalls, times out, or fails authentication, test GitHub SSH (`ssh -T -o BatchMode=yes -o ConnectTimeout=5 git@github.com`); when SSH is authenticated, push directly to `git@github.com:<owner>/<repo>.git` (then `git fetch origin` so local tracking refs stay current). Do not leave a hung push task running.
+   - Verify local `HEAD` and the remote branch match.
 3. Report changed skill paths, documentation or routing updates, focused validation performed, meaningful unverified areas, commit hash, push result, and any remaining user action.
