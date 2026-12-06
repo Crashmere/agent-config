@@ -501,18 +501,21 @@ class FolioClient:
         replace_book_id: str = "",
         preserve_custom_cover: bool = False,
         preserve_tags: bool = False,
+        scope: str = "normal",
     ) -> dict[str, Any]:
         if not epub_path.is_file():
             raise FileNotFoundError(f"File not found: {epub_path}")
         total_size, file_sha = sha256_file(epub_path)
+        norm_scope = "hidden" if scope == "hidden" else "normal"
 
         status, start_res = self.request_json(
             "POST",
-            "/uploads",
+            f"/uploads?{urllib.parse.urlencode({'scope': norm_scope})}",
             {
                 "sha256": file_sha,
                 "filename": epub_path.name,
                 "totalSize": total_size,
+                "scope": norm_scope,
             },
         )
         if status not in (200, 201):
@@ -525,7 +528,13 @@ class FolioClient:
                     f"Conflict: {epub_path.name} (sha256={file_sha[:12]}) already exists in Folio as another book "
                     f"{existing.get('id')} ({existing.get('title')})"
                 )
-            return {"book": existing, "duplicate": True, "replaced": False}
+            return {
+                "book": existing,
+                "duplicate": True,
+                "replaced": False,
+                "existingHidden": start_res.get("existingHidden", existing.get("hidden")),
+                "trashed": start_res.get("trashed", bool(existing.get("trashedAt"))),
+            }
 
         upload = start_res["upload"]
         upload_id = upload["id"]
@@ -608,18 +617,90 @@ def format_size(num: int) -> str:
     return f"{num / 1024:.0f} KB"
 
 
-def resolve_single_book(client: FolioClient, book_id: str, query: str) -> dict[str, Any]:
-    if book_id:
-        status, data = client.request_json("GET", f"/books/{urllib.parse.quote(book_id)}")
-        if status != 200:
-            raise RuntimeError(f"Book {book_id} not found ({status}): {data}")
-        return data["book"]
+def scopes_for(scope: str) -> tuple[str, ...]:
+    if scope == "normal":
+        return ("normal",)
+    if scope == "hidden":
+        return ("hidden",)
+    return ("normal", "hidden")
 
-    params = urllib.parse.urlencode({"q": query, "format": "epub"})
-    status, data = client.request_json("GET", f"/books?{params}")
-    if status != 200:
-        raise RuntimeError(f"Query failed ({status}): {data}")
-    books = data.get("books") or []
+
+def book_scope(book: dict[str, Any]) -> str:
+    return "hidden" if book.get("hidden") else "normal"
+
+
+def sort_merged_books(books: list[dict[str, Any]], sort: str) -> list[dict[str, Any]]:
+    if sort == "title":
+        return sorted(books, key=lambda b: ((b.get("title") or "").lower(), b.get("id") or ""))
+    if sort == "progress":
+        return sorted(
+            books,
+            key=lambda b: (
+                float(b.get("progressPercent") or 0),
+                b.get("lastReadAt") or "",
+                b.get("addedAt") or "",
+                b.get("id") or "",
+            ),
+            reverse=True,
+        )
+    if sort == "added":
+        return sorted(
+            books,
+            key=lambda b: (b.get("addedAt") or "", b.get("id") or ""),
+            reverse=True,
+        )
+    return sorted(
+        books,
+        key=lambda b: (b.get("lastReadAt") or b.get("addedAt") or "", b.get("id") or ""),
+        reverse=True,
+    )
+
+
+def fetch_books_across_scopes(
+    client: FolioClient,
+    params: dict[str, str],
+    scope: str = "all",
+    limit: int = 0,
+    sort: str = "",
+) -> tuple[list[dict[str, Any]], int]:
+    merged: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    total = 0
+    for sc in scopes_for(scope):
+        sc_params = dict(params)
+        sc_params["scope"] = sc
+        if limit > 0:
+            sc_params["limit"] = str(limit)
+        qs = urllib.parse.urlencode(sc_params)
+        status, data = client.request_json("GET", f"/books?{qs}")
+        if status != 200:
+            raise RuntimeError(f"Query failed ({status}): {data}")
+        total += int(data.get("total", len(data.get("books") or [])))
+        for b in data.get("books") or []:
+            bid = b.get("id")
+            if bid and bid not in seen:
+                seen.add(bid)
+                merged.append(b)
+    if len(scopes_for(scope)) > 1:
+        merged = sort_merged_books(merged, sort)
+    if limit > 0:
+        merged = merged[:limit]
+    return merged, total
+
+
+def resolve_single_book(client: FolioClient, book_id: str, query: str, scope: str = "all") -> dict[str, Any]:
+    if book_id:
+        last_status = 404
+        last_data: dict[str, Any] = {}
+        for sc in scopes_for(scope):
+            qs = urllib.parse.urlencode({"scope": sc})
+            status, data = client.request_json("GET", f"/books/{urllib.parse.quote(book_id)}?{qs}")
+            if status == 200:
+                return data["book"]
+            last_status, last_data = status, data
+        raise RuntimeError(f"Book {book_id} not found ({last_status}): {last_data}")
+
+    books, _ = fetch_books_across_scopes(client, {"q": query, "format": "epub"}, scope=scope)
     if not books:
         raise RuntimeError(f"No EPUB book in Folio matched query: {query!r}")
     if len(books) > 1:
@@ -628,7 +709,8 @@ def resolve_single_book(client: FolioClient, book_id: str, query: str) -> dict[s
             return exact[0]
         lines = [f"Multiple EPUB books matched {query!r}; specify --book-id:"]
         for b in books:
-            lines.append(f"  {b['id']}  {b['title']}  ({b.get('author', '')})")
+            hid = " [hidden]" if b.get("hidden") else ""
+            lines.append(f"  {b['id']}  {b['title']}  ({b.get('author', '')}){hid}")
         raise RuntimeError("\n".join(lines))
     return books[0]
 
@@ -643,27 +725,24 @@ def cmd_list(args: argparse.Namespace) -> int:
         params["series"] = args.series
     if args.trashed:
         params["trashed"] = "true"
-    if args.recent:
-        params["sort"] = "added"
-        params["limit"] = str(args.recent)
-    elif args.sort:
-        params["sort"] = args.sort
-
-    qs = urllib.parse.urlencode(params)
-    path = f"/books?{qs}" if qs else "/books"
+    sort = "added" if args.recent else (args.sort or "")
+    if sort:
+        params["sort"] = sort
 
     with FolioClient(args.host, args.remote_port, args.direct_url, transport=args.transport) as client:
-        status, data = client.request_json("GET", path)
-        if status != 200:
-            print(f"Error ({status}): {data}", file=sys.stderr)
-            return 1
+        books, total = fetch_books_across_scopes(
+            client,
+            params,
+            scope=args.scope,
+            limit=args.recent or 0,
+            sort=sort,
+        )
 
-    books = data.get("books") or []
     if args.json:
         print(json.dumps(books, ensure_ascii=False, indent=2))
         return 0
 
-    print(f"Folio books ({len(books)} / total {data.get('total', len(books))}):")
+    print(f"Folio books ({len(books)} / total {total}):")
     for b in books:
         series = b.get("series") or ""
         if series and b.get("seriesIndex") is not None:
@@ -673,10 +752,13 @@ def cmd_list(args: argparse.Namespace) -> int:
         prog = f"{b.get('progressPercent', 0)}%" if b.get("progressPercent", 0) > 0 else "-"
         mins = round(b.get("readingSeconds", 0) / 60)
         read_info = f"{prog} ({mins}m)" if mins > 0 else prog
+        hid = "  [hidden]" if b.get("hidden") else ""
         print(
             f"  {b['id']}  [{b.get('format','?'):4s}]  {format_size(int(b.get('fileSizeBytes', 0))):>8s}  "
             f"cov={b.get('coverSource','none'):8s}  read={read_info:10s}  "
-            f"{b.get('title','')} — {b.get('author','')}" + (f"  [{series}]" if series else "")
+            f"{b.get('title','')} — {b.get('author','')}"
+            + (f"  [{series}]" if series else "")
+            + hid
         )
     return 0
 
@@ -732,16 +814,30 @@ def image_dims(data):
             return w, h
     return 0, 0
 
-params = {"format": "epub"}
+base_params = {"format": "epub"}
 if filter_json.get("query"):
-    params["q"] = filter_json["query"]
+    base_params["q"] = filter_json["query"]
 if filter_json.get("series"):
-    params["series"] = filter_json["series"]
+    base_params["series"] = filter_json["series"]
 if filter_json.get("recent"):
-    params["sort"] = "added"
-    params["limit"] = str(filter_json["recent"])
+    base_params["sort"] = "added"
+    base_params["limit"] = str(filter_json["recent"])
 
-books = get_json("/folio/api/books?" + urllib.parse.urlencode(params)).get("books") or []
+scopes = filter_json.get("scopes") or ["normal", "hidden"]
+books = []
+seen_ids = set()
+for sc in scopes:
+    p = dict(base_params)
+    p["scope"] = sc
+    for b in get_json("/folio/api/books?" + urllib.parse.urlencode(p)).get("books") or []:
+        bid = b.get("id")
+        if bid and bid not in seen_ids:
+            seen_ids.add(bid)
+            books.append(b)
+if filter_json.get("recent"):
+    books.sort(key=lambda b: (b.get("addedAt") or "", b.get("id") or ""), reverse=True)
+    books = books[: int(filter_json["recent"])]
+
 want_ids = set(filter_json.get("book_ids") or [])
 if want_ids:
     books = [b for b in books if b.get("id") in want_ids]
@@ -899,6 +995,7 @@ for b in books:
         "title": b.get("title", ""),
         "author": b.get("author", ""),
         "series": b.get("series", ""),
+        "hidden": bool(b.get("hidden")),
         "sizeBytes": b.get("fileSizeBytes", 0),
         "wordCount": b.get("wordCount", 0),
         "opfVersion": opf_ver,
@@ -922,6 +1019,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
         "series": args.series or "",
         "recent": args.recent or 0,
         "book_ids": args.book_id or [],
+        "scopes": list(scopes_for(args.scope)),
     }
     filt_b64 = base64.b64encode(json.dumps(filt, ensure_ascii=False).encode("utf-8")).decode("ascii")
     if args.direct_url:
@@ -973,9 +1071,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
             continue
         dims = f"{r['coverDims'][0]}x{r['coverDims'][1]}" if r["coverDims"][0] else "-"
         iss = ", ".join(r["issues"]) if r["issues"] else "clean"
+        hid = " [hidden]" if r.get("hidden") else ""
         print(
             f"  [{r['priority'].upper():6s}] {r['id']}  epub{r['opfVersion']:<3s}  "
-            f"cov={dims:9s}  {r['title']} ({r['author']})  -> {iss}"
+            f"cov={dims:9s}  {r['title']} ({r['author']}){hid}  -> {iss}"
         )
     return 0
 
@@ -989,7 +1088,7 @@ def cmd_pull(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     with FolioClient(args.host, args.remote_port, args.direct_url, transport=args.transport) as client:
-        book = resolve_single_book(client, args.book_id or "", args.query or "")
+        book = resolve_single_book(client, args.book_id or "", args.query or "", scope=args.scope)
         bid = book["id"]
         orig_name = book.get("originalFilename") or f"{bid}.epub"
         safe_name = re.sub(r'[\\/:*?"<>|]+', "_", orig_name).strip() or f"{bid}.epub"
@@ -1014,6 +1113,7 @@ def cmd_pull(args: argparse.Namespace) -> int:
         "author": book.get("author"),
         "series": book.get("series"),
         "seriesIndex": book.get("seriesIndex"),
+        "hidden": bool(book.get("hidden")),
         "shelfStatus": book.get("shelfStatus"),
         "progressPercent": book.get("progressPercent", 0),
         "readingSeconds": book.get("readingSeconds", 0),
@@ -1029,12 +1129,13 @@ def cmd_pull(args: argparse.Namespace) -> int:
 def cmd_replace(args: argparse.Namespace) -> int:
     epub_path = Path(args.epub).expanduser().resolve()
     with FolioClient(args.host, args.remote_port, args.direct_url, transport=args.transport) as client:
-        before = resolve_single_book(client, args.book_id, "")
+        before = resolve_single_book(client, args.book_id, "", scope="all")
         res = client.upload_file(
             epub_path,
             replace_book_id=args.book_id,
             preserve_custom_cover=args.preserve_custom_cover,
             preserve_tags=args.preserve_tags,
+            scope=book_scope(before),
         )
     after = res.get("book") or {}
     summary = {
@@ -1043,6 +1144,7 @@ def cmd_replace(args: argparse.Namespace) -> int:
         "bookId": after.get("id"),
         "before": {
             "title": before.get("title"),
+            "hidden": bool(before.get("hidden")),
             "sha256": before.get("sha256"),
             "sizeBytes": before.get("fileSizeBytes"),
             "coverSource": before.get("coverSource"),
@@ -1052,6 +1154,7 @@ def cmd_replace(args: argparse.Namespace) -> int:
             "author": after.get("author"),
             "series": after.get("series"),
             "seriesIndex": after.get("seriesIndex"),
+            "hidden": bool(after.get("hidden")),
             "sha256": after.get("sha256"),
             "sizeBytes": after.get("fileSizeBytes"),
             "coverSource": after.get("coverSource"),
@@ -1074,9 +1177,11 @@ def cmd_publish_split(args: argparse.Namespace) -> int:
 
     uploaded: list[dict[str, Any]] = []
     with FolioClient(args.host, args.remote_port, args.direct_url, transport=args.transport) as client:
-        source = resolve_single_book(client, args.source_book_id, "")
+        source = resolve_single_book(client, args.source_book_id, "", scope="all")
+        source_scope = book_scope(source)
+        upload_scope = args.scope or source_scope
         for p in epub_paths:
-            res = client.upload_file(p)
+            res = client.upload_file(p, scope=upload_scope)
             bk = res.get("book") or {}
             uploaded.append(
                 {
@@ -1085,13 +1190,17 @@ def cmd_publish_split(args: argparse.Namespace) -> int:
                     "title": bk.get("title"),
                     "series": bk.get("series"),
                     "seriesIndex": bk.get("seriesIndex"),
+                    "hidden": bool(bk.get("hidden")),
                     "duplicate": bool(res.get("duplicate")),
                 }
             )
 
         source_trashed = False
         if not args.keep_source:
-            status, trash_res = client.request_json("DELETE", f"/books/{urllib.parse.quote(args.source_book_id)}")
+            qs = urllib.parse.urlencode({"scope": source_scope})
+            status, trash_res = client.request_json(
+                "DELETE", f"/books/{urllib.parse.quote(args.source_book_id)}?{qs}"
+            )
             if status != 200:
                 raise RuntimeError(f"All volumes uploaded, but trashing source {args.source_book_id} failed ({status}): {trash_res}")
             source_trashed = True
@@ -1099,6 +1208,8 @@ def cmd_publish_split(args: argparse.Namespace) -> int:
     summary = {
         "sourceBookId": args.source_book_id,
         "sourceTitle": source.get("title"),
+        "sourceHidden": bool(source.get("hidden")),
+        "uploadScope": upload_scope,
         "sourceTrashed": source_trashed,
         "volumes": uploaded,
     }
@@ -1116,7 +1227,7 @@ def cmd_upload(args: argparse.Namespace) -> int:
     uploaded: list[dict[str, Any]] = []
     with FolioClient(args.host, args.remote_port, args.direct_url, transport=args.transport) as client:
         for p in epub_paths:
-            res = client.upload_file(p)
+            res = client.upload_file(p, scope=args.scope)
             bk = res.get("book") or {}
             uploaded.append(
                 {
@@ -1125,6 +1236,7 @@ def cmd_upload(args: argparse.Namespace) -> int:
                     "title": bk.get("title"),
                     "series": bk.get("series"),
                     "seriesIndex": bk.get("seriesIndex"),
+                    "hidden": bool(bk.get("hidden")),
                     "duplicate": bool(res.get("duplicate")),
                 }
             )
@@ -1150,6 +1262,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp_list.add_argument("--query", "-q", default="", help="Filter by title/author/series")
     sp_list.add_argument("--series", default="", help="Filter by exact series name")
     sp_list.add_argument("--format", default="epub", help="Format filter (default: epub; use 'all' for all)")
+    sp_list.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope (default: all)")
     sp_list.add_argument("--recent", type=int, default=0, help="Show the N most recently added books")
     sp_list.add_argument("--sort", default="", choices=["", "title", "progress", "added"], help="Sort order")
     sp_list.add_argument("--trashed", action="store_true", help="List trashed books instead")
@@ -1159,6 +1272,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp_audit = sub.add_parser("audit", help="On-demand EPUB quality audit on Folio library")
     sp_audit.add_argument("--query", "-q", default="", help="Filter by title/author/series")
     sp_audit.add_argument("--series", default="", help="Filter by exact series name")
+    sp_audit.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope (default: all)")
     sp_audit.add_argument("--recent", type=int, default=0, help="Audit only the N most recently added EPUBs")
     sp_audit.add_argument("--book-id", action="append", help="Audit specific book ID(s)")
     sp_audit.add_argument("--only-issues", action="store_true", help="Hide clean low-priority books")
@@ -1168,6 +1282,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp_pull = sub.add_parser("pull", help="Download a Folio book original + metadata snapshot")
     sp_pull.add_argument("--book-id", default="", help="Exact Folio book ID (b_...)")
     sp_pull.add_argument("--query", "-q", default="", help="Search query when unique")
+    sp_pull.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope to search (default: all)")
     sp_pull.add_argument("--out-dir", required=True, help="Local directory to save source EPUB and metadata JSON")
     sp_pull.add_argument("--overwrite", action="store_true", help="Overwrite existing filename in out-dir")
     sp_pull.set_defaults(func=cmd_pull)
@@ -1181,11 +1296,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp_split = sub.add_parser("publish-split", help="Upload split volume EPUBs and move source omnibus to Trash")
     sp_split.add_argument("--source-book-id", required=True, help="Original omnibus book ID in Folio")
+    sp_split.add_argument("--scope", default="", choices=["", "normal", "hidden"], help="Target visibility scope for split volumes (default: inherit from source)")
     sp_split.add_argument("--keep-source", action="store_true", help="Do not trash the source omnibus after upload")
     sp_split.add_argument("epubs", nargs="+", help="Paths to verified polished volume EPUBs (in order)")
     sp_split.set_defaults(func=cmd_publish_split)
 
     sp_up = sub.add_parser("upload", help="Upload one or more polished EPUBs as new books in Folio")
+    sp_up.add_argument("--scope", default="normal", choices=["normal", "hidden"], help="Target visibility scope (default: normal)")
     sp_up.add_argument("epubs", nargs="+", help="Paths to verified polished EPUBs")
     sp_up.set_defaults(func=cmd_upload)
 

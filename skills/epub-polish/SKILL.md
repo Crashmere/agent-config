@@ -71,7 +71,7 @@ When splitting an omnibus or replacing a low-quality cover:
 ## References and scripts
 
 - Read [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md) before writing a book's OPF metadata, Light/Dark CSS safeguards, reader custom-font hooks, or cover selection logic.
-- Read [references/folio-workflow.md](references/folio-workflow.md) whenever the source book lives in (or should be published back to) the user's **Folio** library. Use `scripts/folio_sync.py` to list/audit Folio EPUBs on demand, pull a target book locally, replace a single polished book in place (preserving `bookId`, shelf status, reading sessions, bookmarks, and highlights), or publish split volumes while moving the source omnibus to Trash.
+- Read [references/folio-workflow.md](references/folio-workflow.md) whenever the source book lives in (or should be published back to) the user's **Folio** library. Use `scripts/folio_sync.py` to list/audit Folio EPUBs across both normal and hidden scopes on demand, pull a target book locally, replace a single polished book in place (preserving `bookId`, visibility, shelf status, reading sessions, bookmarks, and highlights), or publish split volumes into the source's visibility scope while moving the source omnibus to Trash.
 - Run `python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]` after building to verify structural validity, link/asset integrity, metadata completeness, and optional text fidelity.
 
 ## Maintaining this skill

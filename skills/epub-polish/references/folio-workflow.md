@@ -11,6 +11,7 @@ When the user asks to polish, audit, split, or upgrade books stored in their per
   - On Windows (where `python`/`python3` may hit Microsoft Store stubs): use `uv run --no-project python scripts/folio_sync.py ...` or an explicit `uv`-managed Python binary.
   - For quick read-only queries (`list`/`audit`) without any local Python, pipe the script directly into `nas` over SSH: `ssh nas "python3 - --direct-url http://127.0.0.1:18090 list" < scripts/folio_sync.py`.
 - **Fast failure triage**: If a Folio command fails, check `ssh -o BatchMode=yes <host> true` first before retrying or switching hosts. Do not guess `--host nas-via-vps` unless that alias exists in `~/.ssh/config`, and do not tweak local proxy settings when the error comes from SSH authentication or `no-port-forwarding`.
+- **All visibility scopes visible by default**: `list`, `audit`, `pull`, `replace`, and `publish-split` query both `normal` and `hidden` Folio scopes (`--scope all` by default, with `[hidden]` markers in output) so hidden books are directly discoverable and manageable by agents without needing separate hidden-mode steps. `replace` preserves the target book's existing `hidden` state, `publish-split` inherits the source omnibus's visibility scope (`normal` or `hidden`) for all split volumes and trashes the source within its own scope, and `upload` accepts `--scope hidden` when delivering new hidden books.
 - **No persistent polish markers**: Do not inject proprietary tags or custom metadata flags solely to track polish state. Run `folio_sync.py audit` on demand whenever checking which books need attention.
 - **Preserve originals locally**: Pull Folio books into a dedicated local working folder (or work in a separate staging directory on `nas`) without overwriting source files.
 - **Confirm before writing back to Folio** unless the user explicitly asked to replace or publish into Folio in the same request (per the shared `server-operations` authorization rule for modifying real library data).
@@ -46,7 +47,7 @@ Inspect `<book_id>.folio.json` before publishing back:
 
 Run the standard `epub-polish` workflow (audit -> design -> complete metadata -> visually verify covers -> build -> `scripts/verify_epub.py` -> Light/Dark browser visual spot-check). Only publish to Folio **after** all checks pass.
 
-- **Single-book polish -> in-place replacement** (preserves `bookId`, `shelfStatus`, `readingSeconds`, `bookmarks`, `highlights`, and `reading_progress`; rotates `sha256`, `epubUrl?v=...`, cover, TOC, chapters, and FTS5 index; cleans up the unreferenced old original automatically):
+- **Single-book polish -> in-place replacement** (preserves `bookId`, `hidden` visibility, `shelfStatus`, `readingSeconds`, `bookmarks`, `highlights`, and `reading_progress`; rotates `sha256`, `epubUrl?v=...`, cover, TOC, chapters, and FTS5 index; cleans up the unreferenced old original automatically):
 
 ```sh
 python3 scripts/folio_sync.py replace \
@@ -54,7 +55,7 @@ python3 scripts/folio_sync.py replace \
   --epub ./work/out/book-polished.epub
 ```
 
-- **Omnibus split (1 book -> N volumes) -> upload volumes and move old omnibus to Trash** (uploads all N volumes first; only moves the source omnibus to Trash after every volume succeeds, leaving a safe Trash recovery point instead of permanently purging):
+- **Omnibus split (1 book -> N volumes) -> upload volumes and move old omnibus to Trash** (uploads all N volumes first into the source omnibus's visibility scope unless overridden with `--scope`; only moves the source omnibus to Trash after every volume succeeds, leaving a safe Trash recovery point instead of permanently purging):
 
 ```sh
 python3 scripts/folio_sync.py publish-split \
