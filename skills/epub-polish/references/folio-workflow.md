@@ -1,0 +1,63 @@
+# Folio Library Integration Workflow
+
+When the user asks to polish, audit, split, or upgrade books stored in their personal **Folio** library (or wants newly polished local EPUBs delivered directly into Folio), use `scripts/folio_sync.py` so the pull -> polish -> verify -> publish loop runs seamlessly without manual exports or browser uploads.
+
+## Connection and safety boundaries
+
+- `scripts/folio_sync.py` connects to Folio on `nas` over an authorized temporary SSH loopback tunnel (`127.0.0.1:18090`, overridable via `--host nas-via-vps` when away from LAN). It uses Python's standard library only and talks exclusively through Folio's HTTP API — never mutate `/opt/folio/data/` directly on disk.
+- **No persistent polish markers**: Do not inject proprietary tags or custom metadata flags solely to track polish state. Run `folio_sync.py audit` on demand whenever checking which books need attention.
+- **Preserve originals locally**: Pull Folio books into a dedicated local working folder (never overwrite source files).
+- **Confirm before writing back to Folio** unless the user explicitly asked to replace or publish into Folio in the same request (per the shared `server-operations` authorization rule for modifying real library data).
+
+## Seamless workflows
+
+### 1. Discover and audit books on demand
+
+Check recently uploaded books or scan the library for rough EPUBs (EPUB 2, missing/low-res covers, missing metadata, hard-coded dark ink, broken device font URLs, Calibre/legacy CSS, or candidate omnibuses):
+
+```sh
+python3 scripts/folio_sync.py list --recent 10
+python3 scripts/folio_sync.py audit --recent 10
+python3 scripts/folio_sync.py audit --only-issues
+python3 scripts/folio_sync.py audit --query "三体"
+```
+
+### 2. Pull a target book from Folio
+
+Download the original EPUB (SHA-256 verified) plus a `<book_id>.folio.json` snapshot of its current Folio state (`shelfStatus`, `progressPercent`, `readingSeconds`, `coverSource`, `tags`):
+
+```sh
+python3 scripts/folio_sync.py pull --query "三体" --out-dir ./work/source
+# or by exact ID when multiple titles match:
+python3 scripts/folio_sync.py pull --book-id b_... --out-dir ./work/source
+```
+
+Inspect `<book_id>.folio.json` before publishing back:
+- If `coverSource == "custom"`, check whether the user wants to keep their custom Folio cover (`--preserve-custom-cover`) or replace it with the newly embedded cover.
+- If the book already has curated personal Folio tags the user wants kept, pass `--preserve-tags`.
+
+### 3. Polish, verify, and publish back to Folio
+
+Run the standard `epub-polish` workflow (audit -> design -> complete metadata -> visually verify covers -> build -> `scripts/verify_epub.py` -> Light/Dark browser visual spot-check). Only publish to Folio **after** all checks pass.
+
+- **Single-book polish -> in-place replacement** (preserves `bookId`, `shelfStatus`, `readingSeconds`, `bookmarks`, `highlights`, and `reading_progress`; rotates `sha256`, `epubUrl?v=...`, cover, TOC, chapters, and FTS5 index; cleans up the unreferenced old original automatically):
+
+```sh
+python3 scripts/folio_sync.py replace \
+  --book-id b_... \
+  --epub ./work/out/book-polished.epub
+```
+
+- **Omnibus split (1 book -> N volumes) -> upload volumes and move old omnibus to Trash** (uploads all N volumes first; only moves the source omnibus to Trash after every volume succeeds, leaving a safe Trash recovery point instead of permanently purging):
+
+```sh
+python3 scripts/folio_sync.py publish-split \
+  --source-book-id b_... \
+  ./work/out/vol1.epub ./work/out/vol2.epub ./work/out/vol3.epub
+```
+
+- **Local source EPUB -> direct delivery to Folio**:
+
+```sh
+python3 scripts/folio_sync.py upload ./work/out/book-polished.epub
+```

@@ -1,6 +1,6 @@
 ---
 name: epub-polish
-description: "Polish, split, and upgrade EPUB books one work at a time with bespoke typography, full bibliographic metadata, high-res covers, and EPUB 3 verification."
+description: "Polish, split, and upgrade local or Folio EPUB books one work at a time with bespoke typography, metadata, high-res covers, and EPUB 3 verification."
 ---
 
 # EPUB Polish
@@ -71,6 +71,7 @@ When splitting an omnibus or replacing a low-quality cover:
 ## References and scripts
 
 - Read [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md) before writing a book's OPF metadata, Light/Dark CSS safeguards, reader custom-font hooks, or cover selection logic.
+- Read [references/folio-workflow.md](references/folio-workflow.md) whenever the source book lives in (or should be published back to) the user's **Folio** library. Use `scripts/folio_sync.py` to list/audit Folio EPUBs on demand, pull a target book locally, replace a single polished book in place (preserving `bookId`, shelf status, reading sessions, bookmarks, and highlights), or publish split volumes while moving the source omnibus to Trash.
 - Run `python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]` after building to verify structural validity, link/asset integrity, metadata completeness, and optional text fidelity.
 
 ## Maintaining this skill
