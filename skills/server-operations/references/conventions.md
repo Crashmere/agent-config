@@ -51,6 +51,7 @@ The shared HTTPS servers on `nas`, `vps` and `ali` use `http2_body_preread_size 
 | Aura | Original chunks up to 128 MiB, durable offset acknowledgment, complete-file SHA-256 at commit; 600-second body deadline and 660-second browser timeout | 129 MiB body limit; request buffering disabled; 660-second upstream idle timeouts |
 | Curio | Original chunks up to 128 MiB, durable offset acknowledgment, complete-file SHA-256 at commit; 600-second body deadline and 660-second browser timeout | 129 MiB body limit; request buffering disabled; 660-second upstream idle timeouts |
 | Lilt | Audio/MV chunks up to 32 MiB, durable offset acknowledgment, complete-file SHA-256 at commit; 600-second absolute body deadline; covers have no file-size/input-pixel ceiling and are automatically downsized to a maximum 1600-pixel side | Exact upload-session routes: 33 MiB limit; exact audio-cover routes: no request-size ceiling; both disable request buffering and retain 660-second body/upstream idle timeouts; audio/MV streams disable response buffering; ordinary routes retain 2 MiB |
+| Folio | E-book chunks up to 32 MiB, durable offset acknowledgment, complete-file SHA-256 at commit; 600-second body deadline; custom covers normalized to JPEG up to 1600 px | Exact upload-session routes: 33 MiB limit, request buffering disabled, 660-second timeouts; exact cover routes: 20 MiB limit, request buffering disabled, 120-second timeouts; book file/download routes disable response buffering with 660-second timeouts; ordinary routes retain 2 MiB |
 
 The table identifies each application's contract; its code, `deploy/nginx-location.conf` and project operations documentation are the maintenance sources for changes. Bounded JSON and photo requests can retain Nginx's default request buffering. Unlimited attachment streams and large resumable original transfers use their existing streaming paths. A receive-window change does not require enlarging other applications' file limits or removing authentication.
 
@@ -85,7 +86,7 @@ Confirmed by the user on 2026-09-28: automatically provide all of the following 
 
 ## Directories, Identities, and Processes
 
-Source repositories and local directories use the application names `Ledger`, `FeeTable`, `Fabric`, `RecipeBox`, `Yuyan`, `ServerPortal`, `AICalendar`, `Aura`, `Curio`, and `Lilt`; server application directories, URL prefixes, runtime/deployment users, and systemd units use the corresponding lowercase names. Repository name capitalization does not change runtime paths.
+Source repositories and local directories use the application names `Ledger`, `FeeTable`, `Fabric`, `RecipeBox`, `Yuyan`, `ServerPortal`, `AICalendar`, `Aura`, `Curio`, `Lilt`, and `Folio`; server application directories, URL prefixes, runtime/deployment users, and systemd units use the corresponding lowercase names. Repository name capitalization does not change runtime paths.
 
 Use these English service names consistently in application branding, browser titles, home-screen metadata, portal declarations, exports, documentation, and agent instructions. Do not introduce Chinese service names or append Chinese aliases to the brands. Chinese page labels, business fields, resource descriptions, and user content retain their own meaning and language.
 

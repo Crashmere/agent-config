@@ -70,6 +70,7 @@ Diagnosis: the HTTPS resource URLs and existing PNGs were valid, but icons for a
 | Aura | `favicon.svg` and `apple-touch-icon.png`, with exact GET/HEAD exceptions |
 | Curio | `favicon.svg` and `apple-touch-icon.png`, with exact GET/HEAD exceptions |
 | Lilt | `favicon.svg`, 180 px touch icon, 192/512 px manifest icons and public manifest, with exact GET/HEAD exceptions |
+| Folio | `favicon.ico`, `favicon.svg`, and opaque 180 px touch icon, with exact GET/HEAD exceptions |
 
 Resolution: each business project's own `nginx-location.conf` disables auth_request only for its named brand icons and any declared public manifest, restricted to GET/HEAD. FeeTable matches only the three icon names and their build hashes. Do not expose whole `assets` or `static` trees, user-uploaded media, or APIs. Yuyan and the portal generate opaque 180×180 PNGs from existing SVGs and declare apple-touch-icon in every page head; this does not change their login, cookie, or business-data behavior.
 
