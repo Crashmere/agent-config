@@ -13,6 +13,7 @@ Transform raw, omnibus, or poorly formatted EPUB files into collector-grade EPUB
 2. **Design from the book outward.** Read the work's structure, genre, era, language, and in-world textual artifacts first, then craft a bespoke editorial and visual treatment. Do not impose a one-size-fits-all stylesheet or canned component set.
 3. **Preserve originals.** Never overwrite or mutate source EPUBs. Write polished outputs, build scripts, and downloaded cover assets to separate directories.
 4. **Define outcomes, not rigid CSS.** This skill specifies what a finished EPUB must achieve (editorial fidelity, visual coherence, complete metadata, theme compatibility, valid EPUB 3 packaging), not how individual visual effects or stylesheets must be coded.
+5. **Verify semantic boundaries, not just source markup.** Raw EPUBs routinely have messy conversions at structural transitions—such as fused opening/closing lines, split blocks, or inconsistent tagging. Treat heuristic detection as a starting point and verify that every transformed block forms a complete, accurate semantic unit.
 
 ## Workflow
 
@@ -30,7 +31,7 @@ Inspect the archive before writing any build script:
 Before coding, decide what will make *this specific book* feel authentic and pleasurable to read:
 - **Splitting & grouping**: Split multi-book omnibuses into standalone volumes (or merge fragmented `上/中/下` parts into one complete volume) so each output corresponds to a natural book with clean multi-level navigation and zero dropped content.
 - **Typography & aesthetic direction**: Choose the visual hierarchy, chapter openers, scene dividers, font pairings (for prose, headings, and special textual artifacts), spacing rhythm, and subtle micro-effects that match the book's world and tone.
-- **Special elements**: Give each narrative artifact a distinct, readable presentation suited to its role—for example, interactive EPUB 3 pop-up footnotes (`epub:type="noteref"` / `<aside epub:type="footnote">`), distinct verse rhythm for poetry/songs, authentic framing for letters/dossiers/diaries/terminals, and responsive framing for maps and illustrations.
+- **Special elements**: Give each narrative artifact a distinct, readable presentation suited to its role—for example, interactive EPUB 3 pop-up footnotes (`epub:type="noteref"` / `<aside epub:type="footnote">`), distinct verse rhythm for poetry/songs, authentic framing for letters/dossiers/diaries/terminals, and responsive framing for maps and illustrations. Because source files often fuse opening or closing lines of special blocks onto adjacent prose paragraphs (or split one artifact irregularly across tags), inspect surrounding context—lead-in cues, punctuation, and neighboring paragraphs—so complete semantic units are captured cleanly without leaving stray lines behind or swallowing surrounding prose.
 - **Conservative text hygiene**: Remove unmistakable junk (scraper ads, "返回总目录" nav spam, redundant inline HTML TOC pages, empty spacer paragraphs) and repair unambiguous technical corruption (broken CJK middle-dots, mojibake, empty `<title>` tags). Preserve the author's wording, dialect, punctuation style, and literary voice; do not aggressively rewrite prose.
 
 ### 3. Complete bibliographic metadata
@@ -64,9 +65,16 @@ When splitting an omnibus or replacing a low-quality cover:
   - zero broken internal links, fragment anchors, stylesheets, fonts, or image references;
   - metadata completeness (flagging missing title, creator, description, date, cover, or series tags);
   - pure-text character fidelity against the source (target ~100% body-text retention, explaining any intentional deletions like stripped inline TOCs or ads).
+- **Boundary & content spot-check**: Inspect immediate preceding and following paragraphs around transformed special blocks (and scan for missed lead-ins) to confirm complete semantic units were extracted cleanly without stranded lines, truncated blocks, or false positives.
 - **Visual spot-check in a real browser**: Render representative pages (chapter opener, body prose, special elements/illustrations/footnotes) in **both Light and Dark themes**, plus the cover set, and inspect screenshots before concluding. Fix any contrast issues, clipping, broken fonts, or overflow immediately.
 
 ## References and scripts
 
 - Read [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md) before writing a book's OPF metadata, Light/Dark CSS safeguards, reader custom-font hooks, or cover selection logic.
 - Run `python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]` after building to verify structural validity, link/asset integrity, metadata completeness, and optional text fidelity.
+
+## Maintaining this skill
+
+Keep every future addition to this skill **high-level, goal-oriented, and work-agnostic**:
+- When polishing a book exposes a new source defect or edge case, abstract the lesson into a general editorial, structural, or verification principle rather than adding book-specific fixes, narrow single-case checklists, or rigid styling/implementation recipes.
+- Define *what quality outcome or invariant must hold*, leaving *how to design and implement it* to the agent crafting that specific book.
