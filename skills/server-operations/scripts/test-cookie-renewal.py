@@ -51,10 +51,14 @@ try:
             locations.append((args.locations / (app + '.conf')).read_text().replace(
                 '127.0.0.1:' + str(app_port), '127.0.0.1:' + str(upstream.server_port)))
         auth = args.auth.read_text().replace('127.0.0.1:18085', '127.0.0.1:' + str(upstream.server_port))
+        upstreams = (
+            f'upstream portal_auth_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
+            f'upstream folio_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
+        )
         config = temporary / 'nginx.conf'
         config.write_text('daemon off; master_process off;\n'
                           f'pid {temporary}/pid; error_log {temporary}/error.log;\n'
-                          'events {}\nhttp { access_log off; server {\n'
+                          'events {}\nhttp { access_log off;\n' + upstreams + 'server {\n'
                           f'listen 127.0.0.1:{port};\n' + auth + '\n' + '\n'.join(locations) + '\n}}')
         command = [args.nginx, '-p', str(temporary) + '/', '-c', str(config)]
         subprocess.run(command + ['-t'], check=True, capture_output=True)
