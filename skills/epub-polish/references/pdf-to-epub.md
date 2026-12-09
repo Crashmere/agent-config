@@ -2,7 +2,7 @@
 
 When a source book arrives as a local or Folio PDF (born-digital or scanned), convert it into a verified, structurally faithful draft EPUB first, then complete the standard `epub-polish` workflow (editorial typography, metadata enrichment, cover verification, EPUB 3 validation, visual checks, and Folio delivery).
 
-Keep all task-specific renders, OCR caches, crop coordinates, and build scripts in a dedicated local workspace—never overwrite the original PDF or store book-specific artifacts inside this skill directory. Use the `python-environment` skill whenever imaging or OCR packages require a dedicated environment.
+Keep all task-specific renders, OCR caches, crop coordinates, compiled OCR binaries, virtual environments, and build scripts in a dedicated local workspace—never overwrite the original PDF or store book-specific artifacts inside this skill directory. Use the `python-environment` skill whenever imaging or OCR packages require a dedicated environment, and remove that workspace along with any task-scoped temp artifacts once Folio delivery is confirmed.
 
 ## Local toolchain
 
@@ -67,4 +67,4 @@ Before moving on to final styling verification or publishing to Folio, run autom
 4. **Character and proper-noun anomaly sweep**: Scan for unexpected Latin/digit fragments, isolated CJK radicals, common OCR confusion pairs, and spelling drift across recurring character and place names.
 5. **Footnote and structural check**: Verify 1:1 `noteref`-to-footnote pairing, unique sequential footnote numbers within each chapter, and clean Light/Dark browser rendering of front matter, chapter openers, body prose, scene breaks, and footnotes.
 
-Once this gate passes with zero unresolved defects, complete the remaining `epub-polish` steps (metadata, cover, `verify_epub.py`, browser visual inspection, and Folio delivery).
+Once this gate passes with zero unresolved defects, complete the remaining `epub-polish` steps (metadata, cover, `verify_epub.py`, browser visual inspection, Folio delivery, and post-Folio local workspace cleanup).

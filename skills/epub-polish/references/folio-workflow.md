@@ -13,8 +13,9 @@ When the user asks to polish, audit, split, or upgrade books stored in their per
 - **Fast failure triage**: If a Folio command fails, check `ssh -o BatchMode=yes <host> true` first before retrying or switching hosts. Do not guess `--host nas-via-vps` unless that alias exists in `~/.ssh/config`, and do not tweak local proxy settings when the error comes from SSH authentication or `no-port-forwarding`.
 - **All visibility scopes visible by default**: `list`, `audit`, `pull`, `replace`, and `publish-split` query both `normal` and `hidden` Folio scopes (`--scope all` by default, with `[hidden]` markers in output) so hidden books are directly discoverable and manageable by agents without needing separate hidden-mode steps. `replace` preserves the target book's existing `hidden` state, `publish-split` inherits the source omnibus's visibility scope (`normal` or `hidden`) for all split volumes and trashes the source within its own scope, and `upload` accepts `--scope hidden` when delivering new hidden books.
 - **No persistent polish markers**: Do not inject proprietary tags or custom metadata flags solely to track polish state. Run `folio_sync.py audit` on demand whenever checking which books need attention.
-- **Preserve originals locally**: Pull Folio books into a dedicated local working folder (or work in a separate staging directory on `nas`) without overwriting source files.
+- **Isolate task workspaces**: Pull Folio books and store all page renders, OCR caches, cover candidates, previews, scripts, and staging `.epub` outputs inside one dedicated task-local working directory (never inside this skill directory or scattered across shared folders such as `~/Downloads` or `/tmp`).
 - **Confirm before writing back to Folio** unless the user explicitly asked to replace or publish into Folio in the same request (per the shared `server-operations` authorization rule for modifying real library data).
+- **Clean up local leftovers after Folio confirmation**: Once Folio upload/replacement is confirmed and verified, delete all task-created local working artifacts and temporary caches rather than leaving intermediates behind.
 
 ## Seamless workflows
 
@@ -75,3 +76,12 @@ python3 scripts/folio_sync.py upload ./work/out/book-polished.epub
 ```
 
 - **Folio PDF source -> converted & polished EPUB delivery**: Because PDF and EPUB are distinct formats in Folio, do not call `replace` against a PDF `bookId`. After finishing [pdf-to-epub.md](pdf-to-epub.md) and all `epub-polish` checks, either use `publish-split --source-book-id <pdf_book_id> ./work/out/book.epub` (which uploads the polished EPUB into the source PDF's visibility scope and moves the source PDF safely to Trash once upload succeeds—pass `--keep-source` if the user wants to keep the PDF active) or `upload` the EPUB and confirm before trashing the PDF. Verify both the active EPUB (`audit`) and the trashed PDF ID (`list --trashed --json`).
+
+### 4. Clean up local leftovers after Folio confirmation
+
+Do **not** delete local working files before Folio delivery is verified. Once `replace`, `publish-split`, or `upload` finishes and post-sync checks confirm the books are active in Folio (`folio_sync.py audit`, plus `list --trashed --json` for splits and PDF conversions):
+
+- Remove the entire dedicated task workspace (pulled Folio sources and `.folio.json` snapshots, extracted page images, OCR caches/JSONLs, review sheets, cover candidates, browser previews, build scripts, and staging `.epub` files).
+- Remove any task-scoped temporary artifacts created in `/tmp`, `$TMPDIR`, or local caches for the run (such as headless browser profiles, one-off `epubcheck` unpacks/archives, debug logs, compiled `vision_ocr` binaries, or `vision_ocr_bundle` cache).
+- Verify the workspace and task temporary paths no longer exist before concluding.
+- Retain local `.epub` deliverables only when the user explicitly asked for a local copy in addition to Folio, and never remove unrelated files in shared directories or pre-existing user-supplied source files outside the task workspace unless explicitly confirmed.
