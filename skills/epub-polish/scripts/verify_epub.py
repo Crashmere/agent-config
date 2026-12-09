@@ -233,11 +233,13 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
         stats["spine_docs"] = len(spine_paths)
 
         # 5. Parse all XHTML/HTML documents, collect IDs, validate XML & check titles
+        manifest_props_by_path = {full: props for full, _, props in manifest.values()}
         doc_ids: dict[str, set[str]] = {}
         doc_links: list[tuple[str, str]] = []
         doc_assets: list[tuple[str, str]] = []
         blank_titles = 0
         placeholder_titles = 0
+        self_closing_docs = 0
 
         docs_to_check = list(dict.fromkeys(spine_paths + ([nav_zip_path] if nav_zip_path else [])))
         for zpath in docs_to_check:
@@ -260,6 +262,15 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                 if "footnote" in etype.split() or "endnote" in etype.split():
                     stats["footnotes"] += 1
             doc_ids[zpath] = ids
+
+            # Verify EPUB 3 OPF properties="svg" when inline <svg> is present
+            has_svg = any(el.tag.endswith("}svg") or el.tag == "svg" for el in root.iter())
+            if has_svg and "svg" not in manifest_props_by_path.get(zpath, set()):
+                errors.append(f"Inline <svg> in {zpath} missing OPF manifest properties='svg'")
+
+            # Warn on self-closing non-void XHTML elements that break HTML5 parsers / WebViews
+            if re.search(r"<(span|div|p|a|em|strong|section|aside|header|footer|h[1-6])\b[^>]*/>", raw, re.I):
+                self_closing_docs += 1
 
             base_low = posixpath.basename(zpath).lower()
             if zpath != nav_zip_path and not any(k in base_low for k in ("cover.", "titlepage")):
@@ -291,6 +302,10 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
             warnings.append(f"{blank_titles} content document(s) have blank <title>")
         if placeholder_titles:
             warnings.append(f"{placeholder_titles} content document(s) have placeholder <title> (e.g. 未知)")
+        if self_closing_docs:
+            warnings.append(
+                f"{self_closing_docs} document(s) use self-closing non-void tags (e.g. <span/>); prefer explicit closing tags for HTML5 reader safety"
+            )
 
         # Parse NCX if present
         if ncx_zip_path and ncx_zip_path in names:

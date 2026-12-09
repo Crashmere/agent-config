@@ -11,6 +11,8 @@ Objective technical requirements and reader compatibility constraints for polish
   - EPUB 2 compatibility `toc.ncx` (`<spine toc="ncx">`)
 - Every content document in the spine must be well-formed XML/XHTML with an explicit, meaningful `<title>` (never blank or placeholder `<title>未知</title>`).
 - Declare `xmlns:epub="http://www.idpf.org/2007/ops"` on `<html>` whenever `epub:type` attributes (such as `noteref` or `footnote`) are used.
+- Use explicit closing tags on non-void elements (`<span></span>`, `<div></div>`) rather than XML self-closing syntax (`<span/>`, `<div/>`); HTML5 parsers used by browser previews and some WebView-based readers leave self-closing non-void elements open and corrupt following headings or prose.
+- Declare `properties="svg"` on every OPF manifest `<item>` whose XHTML document contains inline `<svg>` (ornaments, dividers, diagrams) so EPUB 3.3 / `EPUBCheck` validates cleanly.
 - Mark the cover image in the OPF manifest with `properties="cover-image"` AND include `<meta name="cover" content="<cover-id>"/>` for EPUB 2 / Calibre compatibility, plus a clean full-bleed cover XHTML page at the start of the spine.
 
 ## 2. Complete bibliographic metadata contract
@@ -56,6 +58,7 @@ Prefer native EPUB 3 semantic footnotes so readers render clean pop-up annotatio
 - Reference link: `<a epub:type="noteref" role="doc-noteref" id="ref-1" href="#fn-1">...</a>`
 - Footnote target: `<aside epub:type="footnote" role="doc-footnote" id="fn-1"><p>...</p></aside>`
 - Ensure every `noteref` href resolves to an existing `id` in the same or target document within the same volume (never leave dangling cross-volume anchors after splitting).
+- Keep `a.noteref` `display: inline` (or explicitly set `text-indent: 0`) so it does not inherit `text-indent: 2em` from parent prose paragraphs and inject phantom whitespace before the marker; choose an accent color with legible contrast on both Light and Dark themes.
 
 ## 6. Cover selection & visual inspection checklist
 
