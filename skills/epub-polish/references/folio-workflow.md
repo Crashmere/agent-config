@@ -63,6 +63,8 @@ python3 scripts/folio_sync.py publish-split \
   ./work/out/vol1.epub ./work/out/vol2.epub ./work/out/vol3.epub
 ```
 
+Verify the new volumes in the active library and match the original book ID in `list --trashed --json`. Folio ignores title, series, and format filters when listing Trash.
+
 - **Local source EPUB -> direct delivery to Folio**:
 
 ```sh

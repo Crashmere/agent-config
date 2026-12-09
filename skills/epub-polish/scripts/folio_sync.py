@@ -1265,7 +1265,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp_list.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope (default: all)")
     sp_list.add_argument("--recent", type=int, default=0, help="Show the N most recently added books")
     sp_list.add_argument("--sort", default="", choices=["", "title", "progress", "added"], help="Sort order")
-    sp_list.add_argument("--trashed", action="store_true", help="List trashed books instead")
+    sp_list.add_argument(
+        "--trashed", action="store_true",
+        help="List trashed books instead (Folio ignores query, series, and format filters in Trash)",
+    )
     sp_list.add_argument("--json", action="store_true", help="Output raw JSON")
     sp_list.set_defaults(func=cmd_list)
 
