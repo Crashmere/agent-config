@@ -1,21 +1,29 @@
 ---
 name: epub-polish
-description: "Polish, split, and upgrade local or Folio EPUB books one work at a time with bespoke typography, metadata, high-res covers, and EPUB 3 verification."
+description: "Convert PDFs (including scanned OCR) and polish, split, or upgrade local or Folio EPUB books with bespoke typography, metadata, covers, and EPUB 3 checks."
 ---
 
 # EPUB Polish
 
-Transform raw, omnibus, or poorly formatted EPUB files into collector-grade EPUB 3 editions tailored to each book's literary identity. Define clear quality goals and hard verification boundaries while leaving typographic design, visual motifs, font choices, and implementation craft to the agent working on that specific book.
+Transform raw, omnibus, poorly formatted EPUB files—or local and Folio PDF books (born-digital or scanned)—into collector-grade EPUB 3 editions tailored to each book's literary identity. Define clear quality goals and hard verification boundaries while leaving typographic design, visual motifs, font choices, and implementation craft to the agent working on that specific book. For PDF-to-DOCX document conversion, use `pdf-to-word` instead.
 
 ## Core principles
 
 1. **One work at a time.** Treat each standalone book or single series as an individual craft project. Never batch multiple unrelated works through one generic pipeline; depth of literary and visual attention is the entire point.
 2. **Design from the book outward.** Read the work's structure, genre, era, language, and in-world textual artifacts first, then craft a bespoke editorial and visual treatment. Do not impose a one-size-fits-all stylesheet or canned component set.
-3. **Preserve originals.** Never overwrite or mutate source EPUBs. Write polished outputs, build scripts, and downloaded cover assets to separate directories.
+3. **Preserve originals.** Never overwrite or mutate source EPUBs or PDFs. Write polished outputs, OCR caches, build scripts, and downloaded cover assets to separate directories.
 4. **Define outcomes, not rigid CSS.** This skill specifies what a finished EPUB must achieve (editorial fidelity, visual coherence, complete metadata, theme compatibility, valid EPUB 3 packaging), not how individual visual effects or stylesheets must be coded.
 5. **Verify semantic boundaries, not just source markup.** Raw EPUBs routinely have messy conversions at structural transitions—such as fused opening/closing lines, split blocks, or inconsistent tagging. Treat heuristic detection as a starting point and verify that every transformed block forms a complete, accurate semantic unit.
 
 ## Workflow
+
+### 0. Convert PDF sources to a verified draft EPUB (PDF inputs only)
+
+When the source book is a local or Folio PDF (born-digital or scanned):
+- Read [references/pdf-to-epub.md](references/pdf-to-epub.md) before rendering, OCR, or reflowing.
+- Triage page boundaries, embedded text reliability, and archive junk first; convert clean text layers natively and scanned/broken layers via benchmarked local OCR (using `python-environment` for OCR/imaging dependencies).
+- Avoid silent edge-stroke erasure, dust-speck indent collapse, and sparse-page baseline drift; cross-check the full book (for scans, pair a secondary OCR engine with automated full-book checks for missing characters, false paragraph splits/merges, unbalanced quotes/brackets, footnote pairing, and scan-verified anomalies) rather than trusting a small page sample.
+- Once the converted text, chapter/scene structure, footnotes, and semantic front matter pass the full-book OCR verification gate, proceed directly through steps 1–5 below to finish editorial polish, metadata, cover verification, and EPUB 3 / Folio delivery.
 
 ### 1. Audit the source EPUB
 
@@ -70,6 +78,7 @@ When splitting an omnibus or replacing a low-quality cover:
 
 ## References and scripts
 
+- Read [references/pdf-to-epub.md](references/pdf-to-epub.md) whenever the source work is a local or Folio PDF (born-digital or scanned) so PDF triage, safe cropping, dual-engine OCR cross-checking, paragraph reflow, and full-book QA run before final polishing.
 - Read [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md) before writing a book's OPF metadata, Light/Dark CSS safeguards, reader custom-font hooks, or cover selection logic.
 - Read [references/folio-workflow.md](references/folio-workflow.md) whenever the source book lives in (or should be published back to) the user's **Folio** library. Use `scripts/folio_sync.py` to list/audit Folio EPUBs across both normal and hidden scopes on demand, pull a target book locally, replace a single polished book in place (preserving `bookId`, visibility, shelf status, reading sessions, bookmarks, and highlights), or publish split volumes into the source's visibility scope while moving the source omnibus to Trash.
 - Run `python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]` after building to verify structural validity, link/asset integrity, metadata completeness, and optional text fidelity.

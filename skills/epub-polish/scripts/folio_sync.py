@@ -688,7 +688,13 @@ def fetch_books_across_scopes(
     return merged, total
 
 
-def resolve_single_book(client: FolioClient, book_id: str, query: str, scope: str = "all") -> dict[str, Any]:
+def resolve_single_book(
+    client: FolioClient,
+    book_id: str,
+    query: str,
+    scope: str = "all",
+    fmt: str = "epub",
+) -> dict[str, Any]:
     if book_id:
         last_status = 404
         last_data: dict[str, Any] = {}
@@ -700,17 +706,22 @@ def resolve_single_book(client: FolioClient, book_id: str, query: str, scope: st
             last_status, last_data = status, data
         raise RuntimeError(f"Book {book_id} not found ({last_status}): {last_data}")
 
-    books, _ = fetch_books_across_scopes(client, {"q": query, "format": "epub"}, scope=scope)
+    params: dict[str, str] = {"q": query}
+    if fmt and fmt != "all":
+        params["format"] = fmt
+    books, _ = fetch_books_across_scopes(client, params, scope=scope)
     if not books:
-        raise RuntimeError(f"No EPUB book in Folio matched query: {query!r}")
+        label = f"{fmt.upper()} " if fmt and fmt != "all" else ""
+        raise RuntimeError(f"No {label}book in Folio matched query: {query!r}")
     if len(books) > 1:
         exact = [b for b in books if b.get("title", "").strip().lower() == query.strip().lower()]
         if len(exact) == 1:
             return exact[0]
-        lines = [f"Multiple EPUB books matched {query!r}; specify --book-id:"]
+        lines = [f"Multiple books matched {query!r}; specify --book-id:"]
         for b in books:
             hid = " [hidden]" if b.get("hidden") else ""
-            lines.append(f"  {b['id']}  {b['title']}  ({b.get('author', '')}){hid}")
+            bfmt = b.get("format", "")
+            lines.append(f"  {b['id']}  [{bfmt}] {b['title']}  ({b.get('author', '')}){hid}")
         raise RuntimeError("\n".join(lines))
     return books[0]
 
@@ -1088,12 +1099,20 @@ def cmd_pull(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     with FolioClient(args.host, args.remote_port, args.direct_url, transport=args.transport) as client:
-        book = resolve_single_book(client, args.book_id or "", args.query or "", scope=args.scope)
+        book = resolve_single_book(
+            client,
+            args.book_id or "",
+            args.query or "",
+            scope=args.scope,
+            fmt=getattr(args, "format", "epub"),
+        )
         bid = book["id"]
-        orig_name = book.get("originalFilename") or f"{bid}.epub"
-        safe_name = re.sub(r'[\\/:*?"<>|]+', "_", orig_name).strip() or f"{bid}.epub"
-        if not safe_name.lower().endswith(".epub"):
-            safe_name += ".epub"
+        book_fmt = (book.get("format") or "epub").lower()
+        expected_ext = ".pdf" if book_fmt == "pdf" else ".epub"
+        orig_name = book.get("originalFilename") or f"{bid}{expected_ext}"
+        safe_name = re.sub(r'[\\/:*?"<>|]+', "_", orig_name).strip() or f"{bid}{expected_ext}"
+        if not safe_name.lower().endswith(expected_ext):
+            safe_name += expected_ext
         dest = out_dir / safe_name
         if dest.exists() and not args.overwrite:
             dest = out_dir / f"{dest.stem}_{bid[-6:]}{dest.suffix}"
@@ -1119,6 +1138,8 @@ def cmd_pull(args: argparse.Namespace) -> int:
         "readingSeconds": book.get("readingSeconds", 0),
         "coverSource": book.get("coverSource"),
         "sha256": actual_sha,
+        "format": book_fmt,
+        "filePath": str(dest),
         "epubPath": str(dest),
         "metaPath": str(meta_path),
     }
@@ -1285,8 +1306,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp_pull = sub.add_parser("pull", help="Download a Folio book original + metadata snapshot")
     sp_pull.add_argument("--book-id", default="", help="Exact Folio book ID (b_...)")
     sp_pull.add_argument("--query", "-q", default="", help="Search query when unique")
+    sp_pull.add_argument("--format", default="epub", help="Format filter when using --query (default: epub; use 'pdf' or 'all')")
     sp_pull.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope to search (default: all)")
-    sp_pull.add_argument("--out-dir", required=True, help="Local directory to save source EPUB and metadata JSON")
+    sp_pull.add_argument("--out-dir", required=True, help="Local directory to save source EPUB/PDF and metadata JSON")
     sp_pull.add_argument("--overwrite", action="store_true", help="Overwrite existing filename in out-dir")
     sp_pull.set_defaults(func=cmd_pull)
 

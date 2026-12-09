@@ -20,10 +20,11 @@ When the user asks to polish, audit, split, or upgrade books stored in their per
 
 ### 1. Discover and audit books on demand
 
-Check recently uploaded books or scan the library for rough EPUBs (EPUB 2, missing/low-res covers, missing metadata, hard-coded dark ink, broken device font URLs, Calibre/legacy CSS, or candidate omnibuses):
+Check recently uploaded books (use `--format all` or `--format pdf` when locating PDF sources) or scan the library for rough EPUBs (EPUB 2, missing/low-res covers, missing metadata, hard-coded dark ink, broken device font URLs, Calibre/legacy CSS, or candidate omnibuses):
 
 ```sh
 python3 scripts/folio_sync.py list --recent 10
+python3 scripts/folio_sync.py list --format all --query "书名"
 python3 scripts/folio_sync.py audit --recent 10
 python3 scripts/folio_sync.py audit --only-issues
 python3 scripts/folio_sync.py audit --query "三体"
@@ -31,10 +32,12 @@ python3 scripts/folio_sync.py audit --query "三体"
 
 ### 2. Pull a target book from Folio
 
-Download the original EPUB (SHA-256 verified) plus a `<book_id>.folio.json` snapshot of its current Folio state (`shelfStatus`, `progressPercent`, `readingSeconds`, `coverSource`, `tags`):
+Download the original EPUB or PDF (SHA-256 verified, preserving `.epub` / `.pdf` extension) plus a `<book_id>.folio.json` snapshot of its current Folio state (`shelfStatus`, `progressPercent`, `readingSeconds`, `coverSource`, `tags`):
 
 ```sh
 python3 scripts/folio_sync.py pull --query "三体" --out-dir ./work/source
+# pull a PDF source by format or exact book ID:
+python3 scripts/folio_sync.py pull --format pdf --query "神秘的杀手" --out-dir ./work/source
 # or by exact ID when multiple titles match:
 python3 scripts/folio_sync.py pull --book-id b_... --out-dir ./work/source
 ```
@@ -70,3 +73,5 @@ Verify the new volumes in the active library and match the original book ID in `
 ```sh
 python3 scripts/folio_sync.py upload ./work/out/book-polished.epub
 ```
+
+- **Folio PDF source -> converted & polished EPUB delivery**: Because PDF and EPUB are distinct formats in Folio, do not call `replace` against a PDF `bookId`. After finishing [pdf-to-epub.md](pdf-to-epub.md) and all `epub-polish` checks, either use `publish-split --source-book-id <pdf_book_id> ./work/out/book.epub` (which uploads the polished EPUB into the source PDF's visibility scope and moves the source PDF safely to Trash once upload succeeds—pass `--keep-source` if the user wants to keep the PDF active) or `upload` the EPUB and confirm before trashing the PDF. Verify both the active EPUB (`audit`) and the trashed PDF ID (`list --trashed --json`).

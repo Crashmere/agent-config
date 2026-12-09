@@ -1,4 +1,4 @@
 interface:
   display_name: "EPUB Polish"
-  short_description: "Bespoke single-book EPUB 3 polishing, splitting, covers, and metadata"
-  default_prompt: "Use $epub-polish to analyze this EPUB, design a book-specific typography and formatting plan, complete its bibliographic metadata, source verified flat covers, and validate the finished EPUB 3."
+  short_description: "Convert PDF/OCR books and polish, split, or upgrade EPUB 3 editions"
+  default_prompt: "Use $epub-polish to convert this PDF (if needed, with full-book OCR verification) and polish it into a bespoke EPUB 3 edition with complete bibliographic metadata, verified flat covers, and Light/Dark visual checks."
