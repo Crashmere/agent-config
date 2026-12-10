@@ -1108,7 +1108,7 @@ def cmd_pull(args: argparse.Namespace) -> int:
         )
         bid = book["id"]
         book_fmt = (book.get("format") or "epub").lower()
-        expected_ext = ".pdf" if book_fmt == "pdf" else ".epub"
+        expected_ext = f".{book_fmt}" if re.fullmatch(r"[a-z0-9]+", book_fmt) else ".epub"
         orig_name = book.get("originalFilename") or f"{bid}{expected_ext}"
         safe_name = re.sub(r'[\\/:*?"<>|]+', "_", orig_name).strip() or f"{bid}{expected_ext}"
         if not safe_name.lower().endswith(expected_ext):
