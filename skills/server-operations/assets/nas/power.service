@@ -5,7 +5,7 @@ ConditionPathExists=/sys/firmware/acpi/platform_profile
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh /opt/server-context/assets/nas/apply-power.sh
+ExecStart=/bin/sh /root/agent-config/skills/server-operations/assets/nas/apply-power.sh
 RemainAfterExit=yes
 NoNewPrivileges=yes
 ProtectHome=yes
