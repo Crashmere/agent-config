@@ -1,7 +1,7 @@
 import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { access, mkdir, mkdtemp, readFile, rename, rm, symlink } from 'node:fs/promises';
-import { constants } from 'node:fs';
+import { constants, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -12,7 +12,8 @@ import { assert, Failure, json, outputFile } from './runtime.mjs';
 const sourcePaths = ['cmd', 'internal', 'web', 'go.mod', 'go.sum'];
 export async function sourceInfo(options) {
   assert(['darwin', 'linux'].includes(process.platform) && ['arm64', 'x64'].includes(process.arch), 'Local preview supports macOS/Linux on arm64 or x64.', 'preview_platform_unsupported');
-  const repo = resolve(options.repo || process.env.YUYAN_REPO || join(homedir(), 'ali/Yuyan'));
+  const defaultRepo = existsSync(join(homedir(), 'src/Yuyan')) ? join(homedir(), 'src/Yuyan') : join(homedir(), 'ali/Yuyan');
+  const repo = resolve(options.repo || process.env.YUYAN_REPO || defaultRepo);
   const git = args => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', timeout: 10000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   assert(!git(['status', '--porcelain', '--untracked-files=normal', '--', ...sourcePaths]), 'Commit or isolate Yuyan code changes before preparing/using a preview build.', 'preview_source_dirty');
   const sourceRevision = git(['rev-parse', 'HEAD']);

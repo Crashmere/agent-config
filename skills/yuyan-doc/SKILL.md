@@ -9,7 +9,7 @@ Work with the user's own knowledge base through the existing HTTP API; store doc
 
 ## Entry point and connection
 
-The local machine needs Node.js 22+, a Yuyan checkout, and its existing web dependencies. The default checkout is `~/ali/Yuyan`; use `--repo` or `YUYAN_REPO` to specify another location. Scripts do not automatically install dependencies, pull code, or modify the project. Follow `software-installation` for missing dependencies; do not fall back to skipping schema validation.
+The local machine needs Node.js 22+, a Yuyan checkout, and its existing web dependencies. The default checkout resolves `YUYAN_REPO`, then `~/src/Yuyan` (on `nas`), then `~/ali/Yuyan`; pass `--repo` to override. Scripts do not automatically install dependencies, pull code, or modify the project. Follow `software-installation` for missing dependencies; do not fall back to skipping schema validation.
 
 ```sh
 YUYAN_DOC="$HOME/agent-config/skills/yuyan-doc/scripts/yuyan-doc.mjs"
@@ -19,7 +19,7 @@ node "$YUYAN_DOC" doctor
 
 Use `doctor` for initial setup or diagnosis after connection or format-loading failures. For normal tasks, run the required command directly; do not repeat it before and after every read or write.
 
-If the skill is installed elsewhere, use the absolute path to `scripts/yuyan-doc.mjs` beside this SKILL.md. By default, use the trusted SSH alias `vps` to open a temporary tunnel, bound only to the local loopback address, to `127.0.0.1:18084` on VPS. Its reverse forward reaches the single Yuyan instance on NAS; close the local tunnel when the command ends. Use `--ssh nas` for direct LAN maintenance or `--ssh ali` for the temporary ALI compatibility forward. `YUYAN_SSH` sets the default alias. When starting remote work, follow `server-operations` and explicitly read that host's `/opt/AGENTS.md` in this session. Do not change authentication, SSH permissions, or service configuration, or write directly to SQLite.
+If the skill is installed elsewhere, use the absolute path to `scripts/yuyan-doc.mjs` beside this SKILL.md. When running on `nas` directly, pass `--server http://127.0.0.1:18084/yuyan/` (or set `YUYAN_SERVER`) to reach Yuyan locally without SSH. From another machine, the default uses the trusted SSH alias `vps` to open an ephemeral loopback tunnel to `127.0.0.1:18084` on VPS (reaching Yuyan on NAS); use `--ssh nas` on the home LAN or `--ssh ali` for compatibility (`YUYAN_SSH` sets the default alias). Do not change authentication, SSH permissions, or service configuration, or write directly to SQLite.
 
 For testing or another configured endpoint, use `--server http://127.0.0.1:19084/yuyan/` or set `YUYAN_SERVER`; this option takes precedence over SSH. Public links use the hostname resolved from trusted SSH configuration: `vps` uses HTTPS 8443, while `nas` and compatibility `ali` use HTTPS 443. Do not hardcode a public address. Set the link base with `--public-url`/`YUYAN_PUBLIC_URL` for another alias or endpoint. For direct access to authenticated HTTPS, `--cookie-file` reads a single-line Cookie value; do not print or commit that file. Continuing to use SSH is normally sufficient. `--timeout` is in milliseconds and defaults to 120000; set it to 0 for long transfers of large attachments.
 

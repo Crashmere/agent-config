@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
@@ -26,7 +27,8 @@ export function at(doc, path) {
 let loaded;
 export async function formatTools(repoArg) {
   if (loaded) return loaded;
-  const repo = resolve(repoArg || process.env.YUYAN_REPO || join(homedir(), 'ali/Yuyan'));
+  const defaultRepo = existsSync(join(homedir(), 'src/Yuyan')) ? join(homedir(), 'src/Yuyan') : join(homedir(), 'ali/Yuyan');
+  const repo = resolve(repoArg || process.env.YUYAN_REPO || defaultRepo);
   const web = join(repo, 'web');
   try {
     const require = createRequire(join(web, 'package.json'));

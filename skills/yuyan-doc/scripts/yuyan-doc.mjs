@@ -35,7 +35,7 @@ preview --snapshot FILE --out NEW_DIRECTORY
     [--media-map FILE] [--media-dir DIRECTORY] [--offline]
     [--browser webkit|chromium] [--theme light|dark]
 
-Common: --repo PATH (default YUYAN_REPO or ~/ali/Yuyan)
+Common: --repo PATH (default YUYAN_REPO, ~/src/Yuyan, or ~/ali/Yuyan)
         --ssh ALIAS (default YUYAN_SSH or vps; uses an ephemeral SSH tunnel)
         --server URL (YUYAN_SERVER; bypass SSH, useful for isolated instances)
         --public-url URL (YUYAN_PUBLIC_URL; document links)

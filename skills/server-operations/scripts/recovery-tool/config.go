@@ -109,7 +109,7 @@ func LoadConfig(path string) (Config, error) {
 			return c, errors.New("missing expected application: " + expected)
 		}
 	}
-	c.Apps = append(c.Apps, App{ID: "serverportal", Root: "/opt/serverportal", Repo: "https://github.com/Crashmere/ServerPortal", Units: []string{"serverportal.service", "serverportal-agent.service"}})
+	c.Apps = append(c.Apps, App{ID: "serverportal", Root: "/opt/serverportal", Repo: "https://github.com/Crashmere/ServerPortal", Units: []string{"serverportal.service"}})
 	for _, a := range c.Apps {
 		for _, u := range a.Units {
 			if !regexp.MustCompile("^" + regexp.QuoteMeta(a.ID) + `(?:-[a-z0-9-]+)?\.(?:service|timer)$`).MatchString(u) {
