@@ -66,6 +66,7 @@ After the user reviews the concepts, resolve remaining workflow, visual density,
 - **No artificial frontend-only ceiling**: Refactor frontend components, CSS/tokens, backend endpoints, or data models whenever needed to achieve zero-friction, smooth interaction. Confirm breaking API or database schema changes during Stage 3 before editing.
 - Keep UI modules cleanly separated instead of bloating monolithic view/style files.
 - Respect project and global `AGENTS.md` rules (including web keyboard/focus policies and safety constraints).
+- When implementing or polishing interactive transitions (sliding tabs, collapsible regions, mount/exit presence, status text swaps, rolling counters, inline undo bars, or cancellable JS animations), consult [references/motion-recipes.md](references/motion-recipes.md) and reuse the repository's existing CSS/token motion layer rather than introducing heavy animation libraries.
 
 ### 5. Dual-viewport functional and visual verification
 
@@ -81,4 +82,5 @@ After the user reviews the concepts, resolve remaining workflow, visual density,
 ## References
 
 - Read [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) during Stage 1 (UX critique), Stage 2 (prototype design), and Stage 5 (screenshot visual review).
+- Read [references/motion-recipes.md](references/motion-recipes.md) during Stage 2 (when validating interactive motion feel in prototypes) and Stage 4 (when implementing zero-dependency React, Vue, or CSS/WAAPI interaction primitives).
 - Read [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md) when initializing a total-to-part plan (Mode A) or writing a fresh-session handoff prompt (Stage 6).
