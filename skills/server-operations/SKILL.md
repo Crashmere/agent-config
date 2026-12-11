@@ -28,5 +28,6 @@ Confirm with the user before:
 
 - [Application inventory, deploy contract, GPU & UI conventions](references/inventory.md)
 - [Hosts, gateways, HTTPS, reverse tunnels, and `nas-proxy`](references/hosts.md)
+- [VPS personal proxy (`vps-proxy` and `nas-proxy`)](references/vps-proxy.md)
 - [External T7 backup and recovery](references/backup.md)
 - [Known pitfalls and troubleshooting](references/pitfalls.md)

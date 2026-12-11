@@ -42,5 +42,5 @@ Always identify the target explicitly as `nas`, `vps`, or `ali` when discussing 
 ## `vps` proxy (`vps-proxy.service`)
 
 - `/usr/local/bin/sing-box` (1.14.4), config at `/etc/vps-proxy/config.json`, running under the existing `xray` system user on TCP 443 (VLESS + REALITY + Vision, SNI `www.nvidia.com`, firewalld allows SSH, 80, 443, 8443).
-- Canonical client node URI and Hiddify settings live in private Yuyan document **833** (`VPS配置`, never in Git). Keep `assets/vps/sing-box-config.json.template`, `scripts/render-vps-proxy.py`, and `scripts/install-vps-proxy.sh` for rebuilding.
+- Canonical client node URI and Hiddify settings live in private Yuyan document **833** (`VPS配置`, never in Git). See [VPS personal proxy](vps-proxy.md) for full configuration, systemd hardening, and rebuild scripts (`assets/vps/sing-box-config.json.template`, `scripts/render-vps-proxy.py`, `scripts/install-vps-proxy.sh`).
 - Never copy Ubuntu APT/snap/UFW assumptions onto AlmaLinux `vps`.
