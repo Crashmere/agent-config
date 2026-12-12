@@ -1,7 +1,7 @@
-"""Build reviewable hybrid DOCX from cached layout and explicit review overrides.
+"""基于缓存版面信息与显式复核覆盖配置构建可审校的混合 DOCX。
 
-Text and reliable native tables are editable. Complex regions remain lossless
-source crops. No external document conversion service is used.
+正文与可靠原生表格保留为可编辑对象，复杂区域保留无损原图裁切。
+不使用任何外部文档转换服务。
 """
 from pathlib import Path
 import json,re,sys,hashlib,copy,math
@@ -63,7 +63,7 @@ def image_region(doc,pdfpage,rect,folder,index,cursor,left=42):
     pix.save(path)
     w=rect[2]-rect[0];h=rect[3]-rect[1]
     if rect[1]>pdfpage.rect.height/scale-24:
-        # Small source footer outside the body area must not force a new page.
+        # 位于正文区域之外的页脚小图不得撑出新页。
         p=paragraph(doc,line=1);run=p.add_run();font(run,size=1)
         run.add_picture(str(path),width=Pt(w),height=Pt(h));anchor_picture(run,rect[0],rect[1])
         return cursor
@@ -71,7 +71,7 @@ def image_region(doc,pdfpage,rect,folder,index,cursor,left=42):
     p.paragraph_format.line_spacing=1
     p.paragraph_format.left_indent=Pt(max(0,rect[0]-left))
     run=p.add_run();font(run,size=1);run.add_picture(str(path),width=Pt(w),height=Pt(h))
-    # Set description for assistive tools without adding duplicate OCR text.
+    # 为辅助工具写入说明文字，同时避免加入重复的 OCR 文本。
     run._r.xpath('.//wp:docPr')[0].set('descr',f'原PDF第{index}页保留区域，公式、图示或扫描表格')
     return max(cursor,rect[1])+h+1.5
 
@@ -85,8 +85,7 @@ def text_line(doc,l,cursor,replace=None,body_left=42):
     isocr=spans[0]['font']=='OCR'
     if isocr:size=10.5
     else:size=min(size,16)
-    # Native Chinese standards are single-column. Retain physical line breaks
-    # for accurate cross-page references and predictable editing.
+    # 中文原生技术标准多为单栏，保留物理换行以便准确核对跨页引用和稳定编辑。
     y=l['bbox'][1];lineh=max(11.2,size*1.17)
     p=paragraph(doc,y-cursor,lineh)
     x=l['bbox'][0]; p.paragraph_format.left_indent=Pt(max(0,x-body_left))
@@ -99,7 +98,7 @@ def text_line(doc,l,cursor,replace=None,body_left=42):
         p.paragraph_format.keep_with_next=False;p.paragraph_format.space_before=Pt(max(0,y-cursor));p.paragraph_format.line_spacing=Pt(lineh)
     width=595.276-42-max(body_left,x)
     if isocr or t!=l['text']:
-        # Estimate widths before Word; allow a small amount of compression.
+        # 在进入 Word 前估算行宽，仅允许小幅字号压缩。
         units=sum(1 if ord(c)>255 else .5 for c in t)
         size=min(size,width/max(units,1)*.99)
         font(p.add_run(t),size=max(6.5,size),bold=bold)
@@ -157,7 +156,7 @@ def native_table(doc,page,table,mp,cursor,left=42):
         if i1>i0+1 or j1>j0+1:cell=cell.merge(tbl.cell(i1-1,j1-1))
         cell.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
         chars=[c for c in raw if cr[0]<=c['x']<cr[2] and cr[1]<=c['y']<cr[3]]
-        # Group baselines, including small sub/superscript characters.
+        # 按基线分组，同时归入较小的上下标字符。
         groups=[]
         for c in sorted(chars,key=lambda c:(c['y'],c['x'])):
             g=next((g for g in groups if abs(g[0]['y']-c['y'])<max(3,c['size']*.45)),None)
@@ -202,7 +201,7 @@ def build(stem):
         height=page['height'];i=idx+1
         if idx:
             sec=doc.add_section(WD_SECTION_START.NEW_PAGE)
-            # Section-break paragraph should not create a visible extra line.
+            # 分节符所在段落不应产生可见多余空行。
             pp=doc.paragraphs[-1];pp.paragraph_format.line_spacing=Pt(1);pp.paragraph_format.space_after=Pt(0)
             pp.paragraph_format.space_before=Pt(0);font(pp.add_run(''),size=1)
         else:sec=doc.sections[0]
@@ -212,7 +211,7 @@ def build(stem):
         full_image=(i==1 and ov.get('cover_image',True)) or i in ov.get('full_image_pages',[])
         item={'page':i,'method':page['method'],'regions':[],'tables':[],'texts':[]}
         if full_image:
-            # Page image extends into margins, using an inline image at 0 margin.
+            # 整页图需延伸至页边，因此将页边距归零并先插入内联图片再转为页锚定。
             sec.left_margin=sec.right_margin=sec.top_margin=Pt(0);sec.bottom_margin=Pt(1)
             image_region(doc,pdf[idx],[0,0,595.276,height],folder,i,0,left=0)
             pp=doc.paragraphs[-1];pp.paragraph_format.line_spacing=Pt(1)
@@ -235,14 +234,14 @@ def build(stem):
                     r=l['bbox'];regions.append([max(40,r[0]-2),r[1]-2,min(555,r[2]+2),r[3]+2])
         if page['method']=='ocr':
             for l in page['lines']:
-                # Complex scientific typography or damaged recognition is safer
-                # as a source region than as plausible but incorrect plain text.
+                # 复杂科技排版或识别受损区域保留为原图更安全，
+                # 避免输出看似合理但实际错误的纯文本。
                 if (l.get('confidence',1)<.90 or re.search(r'[$_{}]',l['text'])) and l['bbox'][1]>90:
                     r=l['bbox']
                     if r[0]<555:regions.append([max(40,r[0]-3),max(20,r[1]-2),min(555,r[2]+3),r[3]+2])
         regions=merge_regions(regions)
-        # Any text removed from the editable layer must be fully inside its
-        # retained image. Expand to complete spans, never crop trailing glyphs.
+        # 所有从可编辑层剔除的文本都必须完整落在保留原图内；
+        # 扩展裁切框以覆盖完整 span，绝不裁掉末尾字形。
         for r in regions:
             for l in page['lines']:
                 for s in l['spans']:
@@ -260,7 +259,7 @@ def build(stem):
             n=copy.deepcopy(l);n['spans']=spans
             n['text']=(' ' if page['method']=='ocr' else '').join(s['text'] for s in spans).strip()
             if not n['text']:continue
-            # Broken title fonts beyond the cover are retained exactly as seen.
+            # 封面之外字体损坏的标题按原样保留为图片。
             if any(s['font'].startswith('FzBookMaker') for s in spans):
                 r=n['bbox'];regions.append([max(40,r[0]-2),r[1]-2,min(555,r[2]+2),r[3]+2]);continue
             events.append((n['bbox'][1],'text',n))

@@ -76,7 +76,7 @@ async function main(){
   plan --snapshot a.json [--snapshot b.json] [--exclude liked.json]
        [--dedupe-versions] [--allow-partial] --out plan.json
   overlap --snapshot a.json --snapshot b.json --out overlap.json
-All network commands accept --netease-base URL. No audio is downloaded.`);return;}
+所有联网子命令均支持 --netease-base URL。不会下载任何音频。`);return;}
   const base=bases(v).netease;let result;
   if(p[0]==='search-users'||p[0]==='search-songs'){
     if(!p[1])throw new Error('Search text required');const d=await fetchJSON(apiURL(base,'cloudsearch',{keywords:p[1],type:p[0]==='search-users'?1002:1,limit:30,offset:0}));

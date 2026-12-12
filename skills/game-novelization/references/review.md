@@ -1,74 +1,74 @@
-# Review and delivery
+# 复核与交付
 
-## Verify facts before polishing
+## 先核实事实，再做润色
 
-Review conclusions must correspond to prose, events, and evidence actually checked. Self-scores, file counts, character counts, or search counts cannot prove fidelity.
+复核结论必须对应实际核查过的正文、事件与证据。自评打分、文件数量、字数或搜索次数都不能证明忠实度。
 
-| Check | What to verify |
+| 检查项 | 核查内容 |
 |---|---|
-| Work and route | Edition, DLC, playthrough, custom protagonist, and selected branch agree; mutually exclusive outcomes are not spliced together |
-| Event coverage | Every mandatory event in the requested scope has a location; partial development is not mislabeled complete; exclusions have a route basis |
-| Main-story causality | Actors, prerequisites, choices, victory/defeat, costs, item acquisition, and ending match the evidence |
-| Information boundaries | Character knowledge, misbeliefs, and unknowns are correct; truths are not revealed early; original rumors do not become facts |
-| Character consistency | Dialogue meaning, attitude, motives, relationships, and abilities match the current state; no forced growth or romance arc |
-| Continuity | Time, travel, location, party, injuries, item ownership, and unfulfilled promises connect to preceding prose |
-| Medium conversion | No walkthrough log, UI oracle, unsupported death-and-reload sequence, or abilities beyond the established level; genuine in-world mechanisms remain |
-| New-reader comprehension | A reader who knows only preceding prose can tell where characters are, why they act, what objects are, and how clues connect; proper names are grounded on first appearance, recollections and callbacks have setup, and outside-game vocabulary does not masquerade as in-world names |
-| Whole-book consistency | Names of the same objects, places, equipment, and forms of address stay consistent across chapters; intentionally distinct similar objects remain distinct; name changes have been searched across the whole book |
-| Novelistic expression | Key scenes include action and consequences; action space is understandable; language is natural and pacing compatible with the original |
-| Original style | The style profile has original evidence; dialogue, emotion, and silence fit the current scene without being replaced by a streamer's voice or generic gratification-driven web-novel formulas |
-| Natural narration | Repeated actions, emotional annotations, identical dialogue voices, formulaic sentences, and redundant summaries have been judged by function; punctuation and rhetoric are not mechanically banned, and the whole text has not been reduced to fragments |
-| Before and after polishing | Negation, conditions, sequence, certainty, promises, foreshadowing, and character understanding remain consistent; specificity has not introduced actions, objects, backstories, or observation times |
-| Complete video review | The entire agreed scope has been examined segment by segment; navigation previews do not count as detailed viewing, brief and ambiguous details have been revisited/enlarged/reheard, coverage has not been voluntarily reduced to save tokens or time, and reading limits are recorded truthfully |
-| Video detail and narrative emphasis | Details are selected after sufficient observation, and useful details from key scenes enter the prose; anticipated summarization does not justify missed viewing, and abundant observation does not mean every detail belongs in the novel |
-| Delivery scope | The user's stopping point, spoiler boundary, and file permissions are respected; prose contains no internal IDs or review process |
+| 作品与路线 | 版本、DLC、周目、自定义主角与选定分支一致；未把互斥结果拼在一起 |
+| 事件覆盖 | 请求范围内的每条必经事件均有落位；部分展开未误标为已完成；排除项均有路线依据 |
+| 主线因果 | 行动者、前置条件、抉择、胜负、代价、物品获取与结局与证据相符 |
+| 信息边界 | 角色已知、误信与未知准确；未提前揭示真相；原作传闻未被写成事实 |
+| 人物一致 | 对话语义、态度、动机、关系与能力符合当前状态；无强加成长或感情线 |
+| 连贯性 | 时间、行程、地点、队伍、伤势、物品归属与未兑现承诺与前文衔接 |
+| 媒介转化 | 无攻略流水账、UI 播报、无依据的死后读档，或超出既定水准的能力；保留真实存在的世界内机制 |
+| 新读者理解 | 只看过前文正文的读者能看懂角色身在何处、为何行动、物件是什么、线索如何关联；专名初现即落地，回忆呼应有铺垫，游戏外词汇未伪装成世界内名称 |
+| 全书一致 | 同一物件、地点、装备的名称与称呼跨章一致；有意区分的同类物件保持区分；改名已全书检索核对 |
+| 小说化表达 | 关键场景有行动与后果；动作空间可理解；语言自然，节奏贴合原作 |
+| 原作风格 | 风格档案有原作证据支撑；对话、情绪与沉默契合当前场景，未被主播口吻或通用爽文套路替代 |
+| 自然叙述 | 重复动作、情绪注解、同质化对话腔、套话句式与冗余总结均已按功能判断；未机械禁用标点与修辞，全文未被拆成零碎短句 |
+| 润色前后对比 | 否定、条件、顺序、确定度、承诺、伏笔与角色认知保持一致；具象化未凭空引入动作、物件、过往或观察时机 |
+| 视频完整细看 | 整个约定范围均已逐段查看；导航预览未计入细看，短暂及存疑细节已复看/放大/重听，未为省 token 或时间主动缩减覆盖，阅读局限已如实记录 |
+| 视频细节与详略 | 充分观察后再筛选细节，关键场景的有用细节已融入正文；预期概括未成为漏看的理由，观察充分也未导致无选择堆砌 |
+| 交付范围 | 遵守用户指定的落点、剧透边界与文件权限；正文中无内部 ID 或复核过程痕迹 |
 
-Check coverage and dependencies at outline stage, then check what actually happens after drafting. Listing an event in an outline does not mean the prose has reached it; mentioning a boss does not mean the battle and aftermath have been conveyed.
+大纲阶段核查覆盖与依赖，起草后再核查正文实际写了什么。事件列在大纲里不等于正文已经写到；提了一句 Boss 也不等于交代了战斗与余波。
 
-## Continuity checks after expansion
+## 扩写后的连贯性检查
 
-Check actual prose according to the areas affected by changes. Read the preceding passage's ending state, added events, and following passage's start together rather than reviewing isolated new sentences.
+按改动波及的区域核查实际正文。将前段结尾状态、新增事件与后段开头合起来通读，而不是孤立审视新写句子。
 
-| Check | What to verify |
+| 检查项 | 核查内容 |
 |---|---|
-| Action progression | Whether inserted passages make arrival, door opening, boarding, or taking/placing objects happen twice; whether detail remains where the action occurs |
-| Space and sightlines | Whether a character is inside/outside or above/below at that moment; whether the relative positions of doors, obstacles, and characters support sightlines and action; do not invent a conflicting direction for a description |
-| Objects and abilities | Who holds an object, whether a tool is active, whether a light source is blocked, and whether someone has returned to a vehicle; effects after stowing, returning, or switching off must follow the original rules |
-| Knowledge and judgment | Information is acquired before recognition based on it; established facts are not rewritten as first discoveries; retrospective narration does not name destinations or answers learned only later; preserve guesses, conditions, negation, and certainty, and do not turn inability now into inability forever |
-| Recollections and callbacks | For “第一次”, “曾经”, or a callback, check the original scene's actual actions, observations, and understanding; do not retroactively turn this round's intended meaning into an earlier experience. Check that promises and relationship changes receive appropriate follow-through without converting every incidental detail into mandatory foreshadowing |
-| Time and state | After memories, dreams, transformations, time loops, or other shifts, recheck body, equipment, senses, and environment under this work's rules rather than assuming inheritance from the previous state |
-| Paragraph transitions | After insertion, “它、那里、刚才” still refer to the correct objects; speakers, sequence, and words such as “再次、仍然” match the current state |
+| 动作推进 | 插入段落是否让抵达、开门、登乘或拿放物件发生两次；细节是否留在动作原本发生之处 |
+| 空间与视线 | 角色当时在室内还是室外、高处还是低处；门、障碍物与人物的相对位置是否支撑视线与动作；未为描写硬造冲突方位 |
+| 物件与能力 | 谁拿着物件、工具是否开启、光源是否被遮挡、人物是否已回到载具；收起、归还或关闭后的效果是否遵循原作规则 |
+| 认知与判断 | 先获知信息再据此辨认；既定事实未重写成初次发现；回顾叙述未说出后来才得知的目的地或答案；保留猜测、条件、否定与确定度，不把“此刻做不到”写成“永远做不到” |
+| 回忆与呼应 | 出现“第一次”“曾经”或呼应时，核对原场景的实际动作、观察与理解；不把本轮想表达的意味追授给早期经历。检查承诺与关系变化是否有恰当承接，同时不把每个顺手细节强行变成必收伏笔 |
+| 时间与状态 | 经历回忆、梦境、变形、时间循环或其他切换后，按本作规则重新核查身体、装备、感官与环境，不默认继承前态 |
+| 段落衔接 | 插入后“它、那里、刚才”仍指向正确对象；说话者、先后次序以及“再次、仍然”等词与当前状态吻合 |
 
-Then check whether added passages provide perceptible space, experience, or emotional depth. Repeated turning, confirming, lingering, or restating an expressed meaning can increase length while leaving a scene thin. Preserving every original quote, increasing character count, and matching saved results prove only their respective checks, not this round's narrative quality. Already developed scenes and deliberately brief endings may remain unchanged.
+随后检查新增段落是否真正提供了可感知的空间、体验或情绪深度。反复转身、确认、徘徊或重述已经表达过的意思只会拉长字数，却让场景依旧单薄。保留每句原台词、字数增加以及保存回执一致，只分别证明各自单项，不代表本轮叙事质量。已经展开充分的场景与刻意简短的结尾可以保持不动。
 
-## Handle problems
+## 处理问题
 
-- **Fidelity blockers**: wrong edition/route, missing key events, changed decisions or endings, premature revelations, or unsupported decisive additions. Repair or verify first; if that is impossible, mark affected parts as awaiting verification and deliver completable portions with the specific gap.
-- **Continuity problems**: character teleportation, duplicated items, disappearing injuries, regressed relationships, or incorrect old-draft summaries. Correct prose or state and recheck directly affected subsequent portions.
-- **Expression problems**: use [Natural narration and revision of formulaic prose](prose-revision.md) to locate specific problems, protect useful information, revise locally, and reread. Do not add facts to improve literary effect. Functional original long sentences, repetition, narration, and ornate rhetoric are not wrong merely because of their form.
+- **忠实度阻塞**：版本/路线错误、漏掉关键事件、改动抉择或结局、提前剧透，或无依据的决定性补充。优先修复或核实；无法解决时将受影响部分标为待核实，交付可完成部分并写明具体缺口。
+- **连贯性问题**：角色瞬移、物品复制、伤势凭空消失、关系倒退，或旧草稿摘要出错。修正正文或状态，并复查直接受影响的后续部分。
+- **表达问题**：使用[自然叙述与套话修订](prose-revision.md)定位具体问题、保护有用信息、局部修改并重读。不要为了文学效果编造事实。原作中有功能的长句、重复、旁白与华丽修辞，不会仅因形式本身而出错。
 
-Do not loop indefinitely over chapters that have passed review. After repairs, recheck affected facts and continuity. Ask only about the specific disagreement requiring an authorial decision, rather than repeating a whole book-setup questionnaire.
+对已通过复核的章节不要无限循环返工。修复后复查受影响的事实与连贯性。仅就确需作者拍板的具体分歧提问，不要把整套建书问卷重问一遍。
 
-Removing formulaic prose is an internal language check, not a completion decision based on hit counts, deletion ratios, or AI-detection scores. Natural passages compatible with the original may remain unchanged. If deletion reduces a passage to a synopsis or action list, restore the scene, atmosphere, and transitions from existing material.
+去套话属于内部语言核查，而不是依据命中次数、删除比例或 AI 检测分数的完工判定。贴合原作且自然的段落可原样保留。如果删改把段落削减成了梗概或动作清单，应从既有素材中恢复场景、氛围与过渡。
 
-## Record the actual verification scope
+## 如实记录实际核查范围
 
-For each chapter, record its mapping to original evidence, source locations, and review scope. Examples:
+每章记录其与原作证据的对应关系、来源位置与复核范围。例如：
 
-- “Checked cutscene segment 3 in S001 and the quest log in S004; participants, choices, and results for E005–E007 in this chapter match.”
-- “Checked only against user materials; the edition has not been confirmed online. Sources conflict on E008's participants, so this chapter remains awaiting verification.”
-- “Checked internal continuity with the preceding two chapters; fidelity to the original has not yet been verified.”
+- “已对照 S001 过场第 3 段与 S004 任务日志；本章 E005–E007 的参与者、抉择与结果相符。”
+- “仅对照用户提供材料核查；版本尚未联网确认。关于 E008 的参与者各来源存在冲突，本章暂记为待核实。”
+- “已核查与前两章的内部连贯性；与原作的忠实度尚未核验。”
 
-Do not promise complete fidelity to the original or verification across the entire web beyond what the evidence supports. Explain incomplete sources separately from deliberate original ambiguity.
+不要超出证据支持范围承诺“完全忠实原作”或“全网核验”。将资料不全与原作刻意留白分开说明。
 
-If the user requires a length, count by their definition. If none is given, specify Chinese-character count or body-text character count, excluding headings, planning, and review notes. Do not pass off an English space-delimited word count as a Chinese character count; meeting the length cannot substitute for complete plot coverage.
+若用户对篇幅有要求，按其口径统计；未指定口径时，明确注明按中文字数还是正文字符数统计，并排除标题、规划与复核笔记。不得把英文空格分词数冒充中文字数；达标字数也不能替代完整剧情覆盖。
 
-## Prose and accompanying information
+## 正文与伴随信息
 
-Keep normal chapter titles and paragraphs in the novel. Sources, event IDs, evidence cards, and check results belong only in a separate temporary workspace, cleaned up after task completion according to the project workflow. Do not attach them to the work or deliver research files alongside it. Leave the user's original inputs unchanged.
+小说中只保留正常章节标题与正文段落。资料来源、事件 ID、证据卡与检查结果只属于独立临时工作区，任务完成后按项目流程清理，不得附带在作品中或随小说一并交付。保持用户的原始输入文件不变。
 
-When delivering a novel in chat, provide the prose directly without introductions, sources, footnotes, character counts, completion claims, adaptation explanations, or review results before or after it. For file delivery, provide only actual novel file/document links. Check the delivery directory and exports for reference copies, appendices, hidden research files, and process reports.
+在聊天中交付小说时，直接给出正文，前后不加开场白、来源、脚注、字数、完工声明、改编说明或复核结果。文件交付时，只提供实际的小说文件或文档链接。检查交付目录与导出物，确保没有参考副本、附录、隐藏调研文件与过程报告。
 
-Resolve fidelity-affecting issues during the work or explicitly report a blocker. Do not conceal gaps to keep the final response clean, and do not replace verification with an end-of-novel disclaimer. If the user explicitly requests an outline, review, or research, this rule does not prevent completing that request.
+影响忠实度的问题应在工作过程中解决或明确报告阻塞。不要为了表面干净而隐瞒缺口，也不要用文末免责声明替代核实。如果用户明确要求大纲、复核报告或调研资料，本规则不妨碍完成该项请求。
 
-Before declaring the whole book complete, check mandatory/conditional main-story coverage from the opening to the selected ending, all key revelations, and unresolved issues. Report a complete adaptation only when every required chapter actually exists, key events are covered, and doubts affecting the ending are resolved.
+宣告全书完工前，核对从开篇到选定结局的必经/条件主线覆盖情况、全部关键揭示与未决事项。仅当每章均已实际落盘、关键事件已覆盖且影响结局的疑点均已解决时，才报告完整改编已完成。

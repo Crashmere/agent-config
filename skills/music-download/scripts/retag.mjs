@@ -9,7 +9,7 @@ import {coverSize, prepareCover} from './image.mjs';
 async function main() {
   const {values: v} = parseArgs({options: {source: {type: 'string'}, out: {type: 'string'}, lyrics: {type: 'string'},
     cover: {type: 'string'}, 'cover-size': {type: 'string', default: '1600'}, help: {type: 'boolean'}}});
-  if (v.help) {console.log('Usage: node retag.mjs --source AUDIO.flac|mp3 --out NEW_AUDIO [--lyrics LRC_TXT_OR_LYRICS_JSON] [--cover IMAGE] [--cover-size 1600|max]\nStream-copy existing audio, keep readable metadata and verify unchanged audio packets. Original is retained. No network requests.'); return;}
+  if (v.help) {console.log('Usage: node retag.mjs --source AUDIO.flac|mp3 --out NEW_AUDIO [--lyrics LRC_TXT_OR_LYRICS_JSON] [--cover IMAGE] [--cover-size 1600|max]\n无损流复制已有音频，保留可读元数据并核验音频数据包未改动。原文件保持不动，不发起任何网络请求。'); return;}
   if (!v.source || !v.out || !(v.lyrics || v.cover)) throw new Error('Specify source, new output, and lyrics or cover');
   const source = path.resolve(v.source), output = path.resolve(v.out), before = audioInfo(await probe(source));
   if (!['flac', 'mp3'].includes(before.codec) || path.extname(output).toLowerCase() !== '.' + before.codec) throw new Error('Keep native FLAC/MP3 and its extension');

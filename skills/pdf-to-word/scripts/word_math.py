@@ -1,4 +1,4 @@
-"""Small OOXML math builders for formulas manually verified against a source."""
+"""轻量 OOXML 数学公式构造辅助函数，用于经人工对照原图确认的公式。"""
 from docx.oxml import OxmlElement
 
 def text(value):
@@ -28,9 +28,9 @@ def fraction(numerator,denominator):
     return node
 
 def append_equation(paragraph,parts):
-    """Pass strings or newly created elements; OOXML nodes cannot be reused."""
+    """传入字符串或新创建的元素；OOXML 节点不可重复插入。"""
     node=_container('m:oMath',parts)
     paragraph._p.append(node)
-    # Fraction height must not be clipped by exact paragraph line spacing.
+    # 避免固定段落行距截断分式高度。
     paragraph.paragraph_format.line_spacing=1.25
     return node

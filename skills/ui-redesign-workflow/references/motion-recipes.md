@@ -1,22 +1,22 @@
-# Zero-Dependency Motion Recipes
+# 零依赖动效配方
 
-Consult this reference in **Stage 2** (when prototyping interactive feel) and **Stage 4** (when implementing micro-interactions). It codifies a portable, zero-dependency motion grammar built on CSS custom properties, CSS Transitions/Animations, and Web Animations API (WAAPI), matched to lean React and Vue codebases that avoid Tailwind or heavy runtime animation packages.
+在 **第 2 阶段**（原型验证交互手感）和 **第 4 阶段**（实现微交互）查阅本参考。本文沉淀了一套可移植、零依赖的动效语法，基于 CSS 自定义属性、CSS Transitions/Animations 与 Web Animations API（WAAPI），适配不引入 Tailwind 或重型运行时动画库的精简 React 与 Vue 代码库。
 
-## 1. Stack and adoption boundaries
+## 1. 技术栈与采用边界
 
-- **Reuse existing primitives first**: Before adding new helpers, inspect the repository for an existing motion module (such as `motion.tsx`, `motion.css`, `motion.ts`, or timing variables in `tokens.css`) and extend or harmonize it rather than creating a parallel layer.
-- **Zero-dependency default**: Do not add `framer-motion`, `motion`, `gsap`, or Tailwind solely for UI transitions unless the project already depends on them.
-- **Scope by surface role**:
-  - Apply full Layer-1 primitives to high-frequency interactive workspaces, media libraries, and playback shells.
-  - Keep text-editing canvases, long-form reading page turns, audio/video playback main loops (mobile heat/battery budget), and lightweight ops or table utilities quiet and minimal (`140-160ms` simple transitions and `tabular-nums` only).
-- **Accessibility and focus hygiene**:
-  - Honor `@media (prefers-reduced-motion: reduce)` and `matchMedia('(prefers-reduced-motion: reduce)')` in every JS-driven animation.
-  - Mark exiting overlays and collapsed regions with `inert` and `aria-hidden` so keyboard shortcuts and clicks cannot hit departing controls.
-  - Never rely on browser focus outlines or Tab-order workarounds; preserve global `AGENTS.md` keyboard and focus rules.
+- **优先复用现有原语**：新增辅助代码前，先检查仓库是否已有动效模块（如 `motion.tsx`、`motion.css`、`motion.ts` 或 `tokens.css` 中的时序变量），优先扩展或统一，不要另起一套平行层。
+- **默认零依赖**：除非项目本来就已依赖，否则不要单纯为 UI 过渡引入 `framer-motion`、`motion`、`gsap` 或 Tailwind。
+- **按界面角色分级应用**：
+  - 高频交互工作台、媒体库与播放壳层可完整采用第一层原语。
+  - 文本编辑画布、长文阅读翻页、音视频播放主循环（移动端发热与续航预算）以及轻量运维/表格工具应保持克制极简（仅用 `140-160ms` 简单过渡与 `tabular-nums`）。
+- **无障碍与焦点卫生**：
+  - 在所有 JS 驱动动画中同时遵守 `@media (prefers-reduced-motion: reduce)` 与 `matchMedia('(prefers-reduced-motion: reduce)')`。
+  - 对退场中的浮层与折叠区域标记 `inert` 与 `aria-hidden`，防止快捷键或点击误触正在离开的控件。
+  - 切勿依赖浏览器焦点外框或 Tab 顺序变通方案；严格遵守全局 `AGENTS.md` 中的键盘与焦点规则。
 
-## 2. Motion tokens and pattern mapping
+## 2. 动效 Tokens 与模式映射
 
-Define or align to these compact timing tokens in the project's `tokens.css` or `motion.css`:
+在项目的 `tokens.css` 或 `motion.css` 中定义或对齐以下精简时序 Tokens：
 
 ```css
 :root {
@@ -28,24 +28,24 @@ Define or align to these compact timing tokens in the project's `tokens.css` or 
 }
 ```
 
-Choose the smallest pattern that preserves spatial continuity:
+选用能保持空间连续性的最小模式：
 
-| Interaction trigger | Pattern | Key engineering constraint |
+| 交互触发场景 | 模式 | 关键工程约束 |
 |---|---|---|
-| Active tab, segmented control, or sidebar highlight shifts | **Sliding indicator** (`::before` + CSS vars) | Measure via `offsetLeft`/`offsetTop` chain (immune to `:active` press scale); use `0ms` duration on initial measurement so the pill never flies in from `(0, 0)`. |
-| Overlay, menu, drawer, toast, or selection dock unmounts | **Exit-safe presence** | React: hold departing node for `exitMs` with an `epoch` key so reopened forms never inherit departing draft state. Vue: use native `<Transition>`. Always set `inert` while exiting. |
-| Inline error banner, filter panel, accordion, or deleted row | **Grid height collapse** (`0fr <-> 1fr`) | Inner wrapper needs `min-height: 0; overflow: hidden` and `inert` when closed. Avoid animating pixel `max-height`. |
-| Button label, copy feedback, or header status swaps (`Start -> Verifying -> Done`) | **Blur-opacity micro-swap** | Keep to `140-180ms` and `blur(3px)` on small inline elements only; skip initial mount so page load never blurs in. |
-| Prominent KPI, balance, selection count, or pantry total updates | **Rolling digit reel** | Wrap in `tabular-nums`; key digit slots from the right (units place = `0`) so `9 -> 10` adds a leading column smoothly; keep `aria-label` on the outer span. |
-| Batch delete, archive, or code copy confirmation | **In-place reversible feedback** | Collapse deleted rows into an inline Undo bar (or Vue `<TransitionGroup>` FLIP move); pair `Copy -> Copied` with a brief highlight wash over the copied block. |
-| Detached floating toolbar, timeline jump, or custom FLIP | **Cancellable WAAPI helper** | Track active `Animation` in a `WeakMap` and `.cancel()` before starting the next; commit first position before enabling transitions on reused detached nodes. |
+| 激活 Tab、分段控件或侧边栏高亮切换 | **滑动指示条**（`::before` + CSS 变量） | 通过 `offsetLeft`/`offsetTop` 链测量（不受 `:active` 按压缩放干扰）；首次测量使用 `0ms` 时长，避免指示块从 `(0, 0)` 飞入。 |
+| 浮层、菜单、抽屉、Toast 或多选底栏卸载 | **安全退场驻留** | React：按 `exitMs` 驻留退场节点并用 `epoch` 作为 key，防止重新打开表单时继承退场草稿状态。Vue：使用原生 `<Transition>`。退场期间始终设置 `inert`。 |
+| 行内错误横幅、筛选面板、手风琴或已删除行 | **网格高度折叠**（`0fr <-> 1fr`） | 内层容器须设 `min-height: 0; overflow: hidden`，关闭时加 `inert`。避免用固定像素 `max-height` 做动画。 |
+| 按钮文案、复制反馈或顶栏状态切换（`Start -> Verifying -> Done`） | **模糊-透明度微切换** | 仅用于小型行内元素，控制在 `140-180ms` 与 `blur(3px)`；跳过首次挂载，避免首屏加载时整体模糊入场。 |
+| 核心 KPI、余额、已选数量或库存总数更新 | **滚动数字轮** | 外层使用 `tabular-nums`；数字位从右向左分配 key（个位为 `0`），使 `9 -> 10` 平滑新增高位列；外层 span 保留完整 `aria-label`。 |
+| 批量删除、归档或代码复制确认 | **就地可逆反馈** | 将被删行折叠为行内撤销条（或 Vue `<TransitionGroup>` FLIP 位移）；`Copy -> Copied` 配合对复制代码块的一闪高亮扫过。 |
+| 独立浮动工具条、时间轴跳转或自定义 FLIP | **可中断 WAAPI 辅助函数** | 用 `WeakMap` 追踪当前 `Animation`，启动新动画前先 `.cancel()`；复用独立浮层节点时先提交初始位置再启用过渡。 |
 
-## 3. Shared CSS foundation
+## 3. 共享 CSS 基础层
 
-Adapt class prefixes and colors to the target repository's token naming:
+按目标仓库的 Token 命名习惯适配类名前缀与颜色：
 
 ```css
-/* Smooth height collapse */
+/* 平滑高度折叠 */
 .motion-collapse {
   display: grid;
   grid-template-rows: 0fr;
@@ -57,7 +57,7 @@ Adapt class prefixes and colors to the target repository's token naming:
 .motion-collapse.is-open { grid-template-rows: 1fr; opacity: 1; }
 .motion-collapse-inner { min-height: 0; overflow: hidden; }
 
-/* Shared sliding indicator for tabs / segmented controls */
+/* Tab / 分段控件共享滑动指示条 */
 .motion-tabs {
   position: relative;
   isolation: isolate;
@@ -82,13 +82,13 @@ Adapt class prefixes and colors to the target repository's token naming:
     opacity var(--motion-fast) ease;
 }
 
-/* Tactile press feedback */
+/* 轻触按压反馈 */
 .motion-press:active:not(:disabled) {
   scale: 0.96;
   transition-duration: 70ms;
 }
 
-/* Small inline status / button label blur-swap */
+/* 小型行内状态 / 按钮文案模糊切换 */
 .motion-blur-in {
   display: inline-flex;
   align-items: center;
@@ -100,7 +100,7 @@ Adapt class prefixes and colors to the target repository's token naming:
   to { opacity: 1; filter: blur(0); transform: scale(1); }
 }
 
-/* Validation error horizontal shake */
+/* 校验失败水平抖动 */
 .motion-shake { animation: motion-shake 260ms var(--motion-ease); }
 @keyframes motion-shake {
   0%, 100% { transform: translateX(0); }
@@ -109,7 +109,7 @@ Adapt class prefixes and colors to the target repository's token naming:
   70% { transform: translateX(-2px); }
 }
 
-/* Vertical digit reel */
+/* 竖向滚动数字轮 */
 .motion-number {
   display: inline-flex;
   align-items: center;
@@ -139,9 +139,9 @@ Adapt class prefixes and colors to the target repository's token naming:
 }
 ```
 
-## 4. React 19 primitives (`motion.tsx`)
+## 4. React 19 原语（`motion.tsx`）
 
-Canonical zero-dependency primitives for React repositories (keep `epoch` keying in `MotionPresence` so reopening an editor or dialog never reuses departing local state):
+适用于 React 仓库的标准零依赖原语（保留 `MotionPresence` 中的 `epoch` key，确保重新打开编辑器或弹窗时不会复用正在退场的局部状态）：
 
 ```tsx
 import {
@@ -236,16 +236,16 @@ export function RollingNumber({ value, className = "" }: { value: string; classN
 }
 ```
 
-For `useSlidingIndicator`, climb `offsetParent` up to the tab container (ignoring button press transforms), observe the container and buttons with `ResizeObserver` + `MutationObserver`, schedule measurements via `requestAnimationFrame`, and set `--motion-indicator-duration` to `0ms` until the first non-zero width is recorded.
+对于 `useSlidingIndicator`，沿 `offsetParent` 向上累算至 Tab 容器（规避按钮按压 transform 影响），使用 `ResizeObserver` + `MutationObserver` 监听容器与按钮，通过 `requestAnimationFrame` 调度测量，并在记录到首个非零宽度前将 `--motion-indicator-duration` 保持为 `0ms`。
 
-## 5. Vue 3 primitives (`motion.ts`)
+## 5. Vue 3 原语（`motion.ts`）
 
-Vue 3 ships `<Transition>` and `<TransitionGroup>` natively, so do not re-implement `MotionPresence` or list FLIP:
+Vue 3 原生内置 `<Transition>` 与 `<TransitionGroup>`，因此不要重复造 `MotionPresence` 或列表 FLIP：
 
-- **Overlays and status blur-swaps**: Use `<Transition name="motion-blur" mode="out-in">` (omitting `appear` prevents initial-mount blur flash). Bind CSS enter/leave transitions to `.motion-blur-enter-active` / `.motion-blur-leave-active`.
-- **List reorder and undo restore**: Use `<TransitionGroup name="motion-list">` with `.motion-list-move { transition: transform var(--motion-standard) var(--motion-ease); }`.
-- **Sliding indicator composable**: Mirror the React `offsetParent` + `ResizeObserver` + `0ms`-first-measure pattern inside `watchEffect` + `onBeforeUnmount`, returning reactive CSS custom properties bound to `:style`.
-- **Cancellable WAAPI and detached floating-element guard**:
+- **浮层与状态模糊切换**：使用 `<Transition name="motion-blur" mode="out-in">`（不加 `appear` 以避免首屏挂载模糊闪烁），并将 CSS 入场/退场过渡绑定到 `.motion-blur-enter-active` / `.motion-blur-leave-active`。
+- **列表重排与撤销恢复**：使用 `<TransitionGroup name="motion-list">`，配合 `.motion-list-move { transition: transform var(--motion-standard) var(--motion-ease); }`。
+- **滑动指示条组合式函数**：在 `watchEffect` + `onBeforeUnmount` 中镜像 React 的 `offsetParent` + `ResizeObserver` + 首帧 `0ms` 模式，返回绑定到 `:style` 的响应式 CSS 自定义属性。
+- **可中断 WAAPI 与独立浮动元素防护**：
 
 ```ts
 const activeAnimations = new WeakMap<HTMLElement, Animation>();
@@ -265,12 +265,12 @@ export function animateInterruptible(
 }
 ```
 
-When a detached floating toolbar or popover reuses one DOM element across selections (such as a rich-text bubble menu), strip its transition class on hide/show, commit the initial coordinates (`void el.offsetWidth`) inside `requestAnimationFrame`, and add the following-transition class only afterward so reopening never slides across the screen from the previous selection.
+当独立浮动工具条或气泡菜单在多次选区之间复用同一个 DOM 元素（例如富文本气泡菜单）时，隐藏/显示时先移除其过渡类名，在 `requestAnimationFrame` 内提交初始坐标（`void el.offsetWidth`），之后再挂回跟随过渡类名，避免重新打开时从上一次选区位置横跨屏幕飞过来。
 
-## 6. Signature choreography protocol (Tier-2 hero interactions)
+## 6. 标志性编排协议（第二层核心交互）
 
-When a module genuinely benefits from bespoke multi-stage choreography (such as a card stack dropping into a folder, an inline diff reflow, or a copy highlight sweep):
+当某模块确实能从定制多阶段编排中获益（如卡片堆落入文件夹、行内 diff 重排或复制高亮扫过）：
 
-1. Keep a strict restraint budget: at most 1-2 signature interactions per product.
-2. Write out the state machine before coding: trigger -> intermediate state -> settle -> reverse or mid-flight interrupt behavior.
-3. Prototype in isolation during Stage 2 (interactive HTML or local dev route) and let the user click and tune duration, damping, and blur interactively; do not guess multi-stage 60fps timing solely from static screenshots or video frames.
+1. 严守克制预算：每个产品最多 1–2 处标志性交互。
+2. 编码前先写出完整状态机：触发 -> 中间态 -> 落定 -> 反向或中途打断行为。
+3. 在第 2 阶段单独做原型验证（可交互 HTML 或本地开发路由），让用户亲自点击并交互调校时长、阻尼与模糊度；不要仅凭静态截图或视频帧去盲猜多阶段 60fps 节奏。

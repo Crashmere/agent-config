@@ -19,7 +19,7 @@ type progress struct {
 	stop   chan bool
 }
 
-// Progress counts input bytes; compression output is reported separately.
+// 进度统计以输入字节数为准；压缩后的输出字节数单独汇报。
 func startProgress(ctx context.Context, phase string, total int64) (context.Context, func(bool)) {
 	p := &progress{phase: phase, start: time.Now(), stop: make(chan bool)}
 	p.total.Store(total)

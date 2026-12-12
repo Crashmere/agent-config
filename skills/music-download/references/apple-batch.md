@@ -1,23 +1,12 @@
-# Apple Batch Capture and Delivery
+# Apple 批量录制与交付
 
-Use this workflow for albums, newly downloaded Music songs, resumable captures,
-and per-song Lilt delivery. Playback capture is real-time: optimize preparation,
-recovery and transfer rather than speeding up playback or implying original-ALAC
-extraction. This reference adds orchestration to the existing recording,
-packaging and server-operations workflows; it does not replace their safeguards.
+处理整张专辑、新下载的“音乐”曲目、可断点续传的批量录制以及逐首上传至 Lilt 时，使用本工作流。播放录制必须按实时播放速度进行：优化重点应放在准备、恢复与传输环节，而非加速播放或暗示能提取原始 ALAC 流。本参考文档为既有的录制、封装与服务端运维流程补充编排规范，不替代其原有安全约束。
 
-## Plan once, prepare once
+## 一次规划，一次准备
 
-Read local Music library entries with one JXA/AppleScript call, recording each
-persistent ID, title, artist, album, disc/track number, duration and file location.
-Only the official app determines downloaded/playable status; encrypted `.movpkg`
-contents are not an audio-conversion input. Inspect the requested destination
-once and resolve already-present tracks by catalog IDs/ISRC and release/version,
-with artist, title, duration and album as supporting evidence. Title-only matching
-can confuse guest performances, live versions and re-recordings. Save this
-inventory and a namespaced ID plan in private task staging.
+通过单次 JXA/AppleScript 调用读取本地“音乐”资料库条目，记录每首曲目的 persistent ID、曲名、艺人、专辑、碟号/曲序、时长及文件路径。只有官方“音乐”应用能判断曲目是否已下载且可播放；加密的 `.movpkg` 内容不能作为音频转码输入。一次性检查目标交付位置，优先依据目录 ID/ISRC 与发行版本识别已存在曲目，并以艺人、曲名、时长及专辑作为辅助佐证。仅凭曲名匹配极易混淆客串演出、现场版与重录版。将该清单与带命名空间的 ID 计划保存在私密任务暂存目录中。
 
-Before routing audio, obtain materials for the selected missing songs:
+在切换音频路由前，先为选定缺失曲目批量获取配套素材：
 
 ```sh
 "$GAMDL_PYTHON" "$SKILL/scripts/apple/fetch_metadata.py" \
@@ -25,78 +14,32 @@ Before routing audio, obtain materials for the selected missing songs:
   --storefront cn --language zh-CN --output-dir "$WORK/materials"
 ```
 
-Use the actual storefront/language. The batch command processes IDs in one API
-session, caches albums within that session, and creates `materials/<song-id>/`.
-Single-song and metadata-only album commands remain supported. A lyric
-authorization failure retains fetched materials and stops the remaining batch;
-do not record before inspecting the returned issues. Missing lyrics and request
-failure remain distinct. On resume, select only IDs without validated bundles,
-and use a new output root; never infer completeness from directory existence.
+请填入实际使用的区域商店（storefront）与语言。该批量命令在同一 API 会话中依次处理各 ID，会话内自动缓存专辑数据，并生成 `materials/<song-id>/` 目录。单曲命令及仅元数据专辑命令仍然受支持。若发生歌词鉴权失败，已拉取的素材会被保留并立即中止剩余批次；检查返回的 `issues` 之前切勿开始录制。无歌词与请求失败仍须明确区分。断点续传时，仅挑选尚未通过校验的 ID，并使用新的输出根目录；切勿仅凭目录存在就推断素材已完整。
 
-Reuse one verified cover per storefront/catalog album ID, size and format.
-Preserve its provenance sidecar and actual dimensions. Fetch it through
-`covers.mjs --catalog`, not another audio download. Retain complete cached
-bundles; avoid logging or rereading entire nested catalog responses just to
-inspect title, IDs, lyric timing or status. Reuse installed tools, suitable Python
-environments and an inspected native helper rather than reinstalling or compiling
-for each track. Repeat a short capture only when the audio route, rate, helper or
-relevant processing settings change.
+同一 storefront、目录专辑 ID、尺寸与格式下，复用同一份已校验的封面文件。保留其来源伴随文件与实际像素尺寸。通过 `covers.mjs --catalog` 获取封面，而非另行下载音频。保留已完整缓存的素材包；避免仅为查看曲名、ID、歌词时间轴或状态就输出或重复读取整个深层嵌套的目录响应。复用已安装工具、合适的 Python 环境以及经核验的原生辅助程序，不要每首歌重复安装或重新编译。仅当音频路由、采样率、辅助程序或相关音效设置发生变化时，才需要重做短样试录。
 
-## Record, package, upload
+## 录制、封装、上传
 
-Use [Recording](recording.md) for device/player snapshots, processing controls,
-single-track queue isolation, readiness and recovery. Persist playlist ownership
-and expected contents before reuse; leave user-added entries untouched. Preserve
-the original streaming track's catalog URL/identity when it is not a library
-entry, so restoration can reopen that exact release at volume zero. Poll for
-the saved track and advancing position before seeking and pausing it.
+关于设备/播放器快照、音效控制、单曲队列隔离、就绪等待与异常恢复，遵循 [播放录制](recording.md)。复用临时歌单前必须持久化其归属信息与预期内容，避免误动用户自行添加的条目。若原有正在播放的流媒体曲目不属于本地资料库，需保留其目录 URL/身份标识，以便恢复时在零音量下重新打开该精确版本。先轮询确认目标曲目已加载且播放进度开始前进，再执行定位与暂停。
 
-Persist separate per-song phases with atomic JSON replacement:
+通过原子替换 JSON 文件的方式，分别持久化每首曲目的阶段状态：
 
-| Phase | Evidence required before advancing |
+| 阶段 | 进入下一阶段前必须具备的证据 |
 | --- | --- |
-| `prepared` | Unique library/catalog match; validated materials and issues |
-| `captured` | Expected player observations, closed WAV, full duration/decode/signal checks |
-| `packaged` | No-overwrite FLAC publication; format, tags, artwork, timing and PCM equality |
-| `uploaded` | Active remote track and verified original audio/metadata receipt |
+| `prepared` | 唯一的资料库/目录匹配；已校验素材包与 `issues` 列表 |
+| `captured` | 符合预期的播放器观测记录、正常关闭的 WAV、完整时长/解码/信号检查 |
+| `packaged` | 无覆盖发布 FLAC；格式、标签、封面、时间轴及 PCM 一致性校验通过 |
+| `uploaded` | 远端曲目处于激活状态，且原始音频与元数据回执校验通过 |
 
-Use `PlaybackMonitor` from `scripts/apple/playback.mjs` inside the managed
-controller. Read all monitored Music fields in one call per observation, rather
-than starting separate processes for every property. Its normal-EOF handling
-retains the last verified expected-song position when Music clears currentTrack.
-For a failed controller with a complete WAV, inspect the failure, player progress,
-isolated queue, full decoding and natural ending before accepting it. Duration
-alone cannot prove song identity. A reusable capture receipt prevents an upload
-failure or false EOF alarm from forcing another full-song recording.
+在受管控制器中复用 `scripts/apple/playback.mjs` 提供的 `PlaybackMonitor`。每次观测应在单次调用中读取所有需监控的“音乐”字段，不要为每个属性单独拉起进程。其正常播放结束（EOF）处理逻辑会在“音乐”清空 `currentTrack` 时保留最后一次经核验的预期曲目进度。若控制器报错退出但磁盘上已有完整 WAV，应综合排查失败原因、播放器进度、隔离队列状态、完整解码结果与自然结尾后再决定是否采纳；仅凭时长不能证明录制的就是目标歌曲。保留可复用的录制回执，可避免因上传失败或 EOF 误报而被迫整首重录。
 
-Use [Packaging](packaging.md); publish all tags and artwork before hashing the
-finished FLAC for upload. For guest credits missing from the catalog display,
-use verified performer evidence and retain original catalog credit separately;
-do not replace `ALBUMARTIST` with a guest singer. Prefer timed official standard
-or enhanced TTML. If only plain text remains, perform lyric-only enrichment
-through the existing matching workflow instead of redownloading audio. Keep the
-original timeline until a reliable per-song alignment or explicit offset exists.
-Use original-language display by default, or explicitly requested bilingual mode
-with complete official translations. Verify the published display lyric hash
-against the packaging receipt; nonempty/timed translated-only text must not pass
-as the expected original or bilingual lyric. For existing tracks, use the guarded
-lyrics-edit API and retain their identity instead of reuploading altered files.
+封装步骤详见 [元数据与 FLAC 封装](packaging.md)；务必先写完所有标签与封面，再计算最终 FLAC 哈希用于上传。若目录展示中缺失客串艺人署名，应依据经核验的演唱者证据补充，同时单独保留原始目录署名；切勿用客串歌手替换 `ALBUMARTIST`。歌词优先选用带时间轴的官方标准或逐字 TTML；若仅有纯文本，应走现有匹配流程单独补全歌词，而不是重新下载音频。在获得可靠的单曲实测对齐或明确手动偏移前，保持原始时间轴。展示歌词默认使用原文语言，或在明确要求时启用具备完整官方译文的双语模式。必须将远端已发布展示歌词的哈希与封装回执比对校验；非空或带时间轴的纯译文不得冒充预期的原文或双语歌词。对于曲库中已存在的曲目，使用带版本保护的歌词编辑 API 并保留其曲目 ID，不要重新上传修改后的文件。
 
-When the user requests upload after every song, finish and verify that upload
-before starting the next recording. Otherwise independent preparation may run
-ahead without changing playback or weakening checkpoints. Report capture specs
-separately from Music's download-quality preference: a 192 kHz ALAC setting does
-not establish a 192 kHz recording. Rounded `volumedetect` output of 0 dB is not a
-clipping verdict; inspect integer peak counts/runs when actual saturation needs
-diagnosis, and do not promise no clipping from a rounded peak alone.
+若用户要求每录制完一首即上传，必须在开始下一首录制前完成并验证该曲目的上传。否则，独立的准备工作可提前并行推进，但不得干扰当前播放或削弱各阶段检查点。汇报录制规格时必须与“音乐”的下载音质偏好区分开：设置为 192 kHz ALAC 下载并不代表录制结果就是 192 kHz。`volumedetect` 四舍五入后显示 0 dB 不能作为削波结论；需要排查真实饱和失真时应检查整型峰值计数与连续满幅段，也不能仅凭取整峰值就承诺无削波。
 
-## Lilt on NAS
+## 上传至 NAS 上的 Lilt
 
-Use `server-operations`, read `nas:/opt/AGENTS.md` and Lilt's current API/operations
-docs before live access. Prefer an existing authorized LAN route or a task-owned
-SSH loopback tunnel directly to NAS, not a public-gateway detour. Origin and
-authorization must already be valid; do not change public access or server Origin
-configuration to make an upload work. Preserve existing read-only viewing tunnels.
+遵循 `server-operations`，执行实际访问前先阅读 `nas:/opt/AGENTS.md` 以及 Lilt 当前的 API/运维文档。优先通过已授权的局域网直连或本次任务专属的直连 NAS SSH 回环隧道访问，避免绕道公网网关。Origin 与鉴权必须本身合法可用；切勿为迁就上传去修改公网访问策略或服务端 Origin 配置。保留已有的只读浏览隧道。
 
 ```sh
 node "$SKILL/scripts/apple/upload-lilt.mjs" --file "$FINAL_FLAC" \
@@ -104,44 +47,19 @@ node "$SKILL/scripts/apple/upload-lilt.mjs" --file "$FINAL_FLAC" \
   --origin "$ALLOWED_ORIGIN" --target nas --receipt "$WORK/upload.json"
 ```
 
-The base includes the API prefix, such as a trusted loopback URL ending in
-`/lilt/api`. Store the packaging command's JSON output as `$PACKAGE_RECEIPT`.
-The upload helper hashes the final file once, sends sequential chunks of at most
-32 MiB, validates durable acknowledgments, and reopens by fingerprint after an
-uncertain response or 409. Transient chunk failures have at most three retries;
-authorization/client errors stop. A rerun resumes from the server's offset and
-retains unfinished publication state. It does not delete or replace tracks.
+`--base` 需包含 API 前缀，例如以 `/lilt/api` 结尾的受信任回环地址。将封装脚本输出的 JSON 保存为 `$PACKAGE_RECEIPT`。上传辅助脚本会对最终文件一次性计算哈希，按单块不超过 32 MiB 顺序分片上传，校验服务端持久化确认，并在响应不确定或返回 409 时按指纹重新打开会话。瞬态分片失败最多重试三次；鉴权错误或客户端错误会立即中止。重跑同一命令会从服务端已确认偏移量续传，并保留未完成的发布状态；脚本绝不会删除或替换已有曲目。
 
-Publication checks include file hash/size, audio format, title/artist/album,
-duration, expected artwork/timed lyrics, original-audio Range `206` and `fLaC`
-signature, and cover accessibility. Duplicate recognition may return an owner-
-edited current version for a historical input hash: preserve that metadata and
-mark `expectedMetadataChecked: false` rather than claiming equality with the
-submitted package. Trash duplicates are not restored automatically. Explicit
-replacement/deletion remains a separately confirmed server-operations action.
+发布核验涵盖文件哈希/大小、音频格式、曲名/艺人/专辑、时长、预期封面与带时间轴歌词、原始音频 Range `206` 响应及 `fLaC` 文件头签名，以及封面可访问性。去重识别命中历史输入哈希时，服务端可能返回曲库所有者后续编辑过的当前版本：应保留远端现有元数据，并将 `expectedMetadataChecked` 标记为 `false`，不得宣称其与刚提交的封装包元数据完全一致。回收站中的重复项不会自动恢复。如需显式替换或删除曲目，属于必须单独确认的 `server-operations` 操作。
 
-## Recovery, completion and cleanup
+## 恢复、验收与清理
 
-Resume at the first unverified phase, not at the first song: validate and reuse
-an existing WAV, packaged FLAC or remote receipt before repeating work. Recover
-CoreAudio before relying on UI recovery. Attempt independent restoration steps
-even if one fails; capture success and restoration success are separate states.
-Maintain a standalone recovery entry point with the original snapshots available
-if the controller is terminated. Final acceptance follows settled player/device
-verification and active-library checks of this batch's IDs, not an old failure
-file, a previous receipt, or the whole library's total count.
+断点续传应从首个未验证通过的阶段继续，而不是从第一首歌重头再来：重复执行前先校验并复用既有的 WAV、封装 FLAC 或远端回执。优先恢复 CoreAudio，再依赖界面操作恢复播放器设置。各独立恢复步骤即使某一步失败也应继续尝试其余步骤；录制成功与环境恢复成功是两个独立状态。保持独立的恢复入口及原始快照随时可用，以防主控进程被强制终止。最终验收必须基于已稳定落地的播放器/设备复查结果，以及本批次所有曲目 ID 在激活曲库中的逐一核验，而不能依据旧错误文件、历史回执或整个曲库的总曲目数。
 
-Stop managed recorders/uploaders and close only task-owned tunnels. Keep local
-sources, recordings, companions, intermediate materials and recovery snapshots
-until the user approves their exact cleanup scope. The cleanup rules are in
-[Packaging](packaging.md); neither upload success nor a skill update authorizes
-deletion. Leave installed dependencies and credentials outside cleanup.
+结束时停止受管的录制与上传进程，仅关闭本次任务自行建立的隧道。在用户明确批准具体清理范围前，保留本地源文件、录音、配套素材、中间产物与恢复快照。清理规则见 [元数据与 FLAC 封装](packaging.md)；上传成功或 skill 更新都不构成删除授权。已安装依赖与凭据一律排除在清理范围之外。
 
-## Focused validation
+## 专项验证
 
-These checks use synthetic audio and mocked APIs; they neither play Music nor
-upload to NAS. Run them only for the affected code, using the existing selected
-environments without installing packages into global Python:
+以下自检使用合成音频与模拟 API，既不会触发“音乐”播放，也不会向 NAS 上传。仅针对改动波及的代码运行对应测试，并直接使用已选定的现有 Python 环境，切勿向全局 Python 安装依赖：
 
 ```sh
 node --test "$SKILL/scripts/apple/selftest.mjs"

@@ -1,4 +1,4 @@
-"""Focused synthetic checks; run packaging and metadata cases in their existing environments."""
+"""合成夹具专项自检；封装与元数据用例请在对应已有 Python 环境中运行。"""
 
 import asyncio
 from contextlib import redirect_stdout

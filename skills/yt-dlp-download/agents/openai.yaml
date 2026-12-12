@@ -1,4 +1,4 @@
 interface:
-  display_name: "YouTube Video Download"
-  short_description: "Download, resume, and verify complete YouTube videos"
-  default_prompt: "Use $yt-dlp-download to download this YouTube video, preserve its full video, audio, chapters, and available subtitles, and verify the final file."
+  display_name: "YouTube 视频下载"
+  short_description: "下载、续传并校验完整 YouTube 视频"
+  default_prompt: "使用 $yt-dlp-download 下载这个 YouTube 视频，保留完整视频、音频、章节与可用字幕，并对最终文件进行校验。"

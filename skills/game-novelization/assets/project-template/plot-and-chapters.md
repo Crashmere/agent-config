@@ -1,37 +1,37 @@
-# Main story and chapters
+# 主线与章节
 
-Internal temporary working file. Deliver corresponding content only if the user explicitly requests an outline; do not attach it to the final novel.
+内部临时工作文件。仅在用户明确要求大纲时交付对应内容；不得附带于最终小说。
 
-## Main-story events
+## 主线事件
 
-Use a stable E ID for each event; split large tables by plot segment. Distinguish mandatory main-story events, conditional main-story events, necessary side stories, and omissible loops.
+每条事件使用稳定的 E 编号；表格过大时按剧情段拆分。区分必经主线事件、条件主线事件、必要支线与可省略循环。
 
-| Event ID | Event and category | Prerequisite events/route conditions | Participants and decisions | Outcome/state changes | Information learned and revelation timing | Source/fact IDs |
+| 事件 ID | 事件与类别 | 前置事件/路线条件 | 参与者与抉择 | 结果/状态变化 | 获知信息与揭示时机 | 来源/事实 ID |
 |---|---|---|---|---|---|---|
 
-## Event coverage
+## 事件覆盖
 
-| Event ID | Treatment | Chapter location | Unwritten/partially covered/covered/route not applicable | Written stages and remaining content/reason for exclusion |
+| 事件 ID | 处理方式 | 所在章节 | 未写/部分覆盖/已覆盖/路线不适用 | 已写阶段与剩余内容/排除原因 |
 |---|---|---|---|---|
 
-## Chapter planning
+## 章节规划
 
-Copy the following chapter card as needed, retaining actual chapter numbers.
+按需复制以下章节卡，保留实际章节编号。
 
-### Chapter 001:
+### 第 001 章：
 
-- Status: planned
-- Event coverage:
-- Viewpoint character:
-- Scene start / current goal:
-- Original resistance, choices, and consequences:
-- What must happen in this chapter:
-- What must not be added or happen early:
-- Character knowledge / misbeliefs / unknowns:
-- Reader revelation ceiling:
-- Ending state / stopping point:
-- Gameplay to compress and necessary outcomes to retain:
-- Relevant sources / research gaps:
-- Original style of the current scene / useful video details and time ranges:
-- Detailed portions / summarized portions and narrative reasons:
-- Character-count requirement (leave unset unless specified by the user):
+- 状态：已规划
+- 覆盖事件：
+- 视角人物：
+- 场景起点 / 当前目标：
+- 原作阻力、抉择与后果：
+- 本章必须发生的内容：
+- 不得新增或提前发生的内容：
+- 角色认知 / 误解 / 未知信息：
+- 读者揭示上限：
+- 结尾状态 / 落点：
+- 待压缩玩法与须保留的必要结果：
+- 相关资料 / 调研缺口：
+- 当前场景原作风格 / 可用视频细节与时间段：
+- 详写部分 / 概括部分与叙事理由：
+- 字数要求（未由用户指定时留空）：

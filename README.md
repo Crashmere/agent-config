@@ -2,7 +2,7 @@
 
 个人维护的全局 Agent 指令与 Skills。
 
-个人 Skill 的说明、参考文档、元数据和模板指引以及本仓库共享 Agent 指令默认使用英语，除非用户明确指定或在 Skill frontmatter 中以 `metadata.authoring-language` 声明其他语言（如 `doc-writing` 使用 `zh-CN`）。必要的原文名称、界面标签、匹配值与输出示例保留原样。`README.md` 使用中文；上述默认规则不扩展到通用项目文档、技术方案文档、对话或其他面向用户的交付物。
+个人 Skill 的说明、参考文档、元数据、模板指引、脚本注释/帮助文本以及本仓库共享 Agent 指令默认使用中文，除非用户明确指定或在 Skill frontmatter 中以 `metadata.authoring-language` 声明其他语言。必要的专有名称、界面标签、命令、标识符、匹配值与输出示例保留原样。上述默认规则不扩展到通用项目文档、技术方案文档、对话或其他面向用户的交付物。
 
 ## 全局指令
 
@@ -16,7 +16,7 @@ Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求�
 
 ## 技术设计与文档
 
-- [doc-writing](./skills/doc-writing/SKILL.md)：指导技术方案设计权衡，以及技术方案文档、项目概览、复盘、技术回复、代码解释、注释与维护文档的编写和修订（中文）。
+- [doc-writing](./skills/doc-writing/SKILL.md)：指导技术方案设计权衡，以及技术方案文档、项目概览、复盘、技术回复、代码解释、注释与维护文档的编写和修订。
 - [ui-redesign-workflow](./skills/ui-redesign-workflow/SKILL.md)：Web 产品 UI/UX 重塑与全栈体验重构工作流，涵盖双轨体验诊断、交互式 HTML 原型发散、逐项决策对齐、双端视觉截图验收与跨会话接力提示词生成。
 
 ## 开发环境与软件管理

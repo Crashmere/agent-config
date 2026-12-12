@@ -1,52 +1,52 @@
-# Game story novelization project
+# 游戏剧情小说化项目
 
-Internal working template: use only in a separate temporary workspace; do not deliver with the novel.
+内部工作模板：仅在独立的临时工作区中使用，不得随小说交付。
 
-## Work and scope
+## 作品与范围
 
-- Full game title / original title:
-- Unique project identifier:
-- Edition / platform / DLC scope:
-- Route / ending / playthrough:
-- Protagonist and customizations affecting the plot:
-- Current delivery scope and stopping point:
-- Spoiler boundary:
+- 游戏全名 / 原名：
+- 项目唯一标识：
+- 版本 / 平台 / DLC 范围：
+- 路线 / 结局 / 周目：
+- 主角及影响剧情的自定义设定：
+- 当前交付范围与落点：
+- 剧透边界：
 
-## Expression agreements
+## 表达约定
 
-- Language: Simplified Chinese
-- Viewpoint: third-person limited; replace when another choice is explicit
-- Tone: preserve the original's character
-- Length / chapter requirements: follow the user's requirements; if unspecified, organize naturally around events
-- Side-story inclusion: include only portions supporting main-story causality, key character relationships, or ending prerequisites
-- Video review: prioritize complete detailed viewing and obtaining as much detail as possible; do not reduce sampling to save tokens or time. Gather sufficient material first, then allocate detail in the novel according to the story
+- 语言：简体中文
+- 视角：第三人称限知；如有其他明确选择则替换
+- 基调：保留原作气质
+- 篇幅 / 章节要求：遵循用户要求；未指定时按事件自然组织
+- 支线收录：仅收录支撑主线因果、关键人物关系或结局前提的部分
+- 视频细看：优先完整细看并尽量获取充分细节，不为节省 token 或时间而降低采样。先收集充分素材，再在小说中按故事需要分配详略
 
-## Original-style profile
+## 原作风格档案
 
-- Narrative tone and main emotions (may change with the plot):
-- Current narrative voice (distance, register, sentence rhythm; supporting scenes from the same game / approved passages in this book):
-- Character dialogue and forms of address:
-- Pacing, ambiguity, and revelation methods:
-- Impressions conveyed by visuals, space, environmental sounds, and score:
-- Themes expressed through original choices and costs:
-- Supporting sources / scenes / video time ranges:
-- Actionable style rules for this book (a few concrete agreements):
-- Functional rhetoric, pauses, repetition, or narration to preserve and their roles (record where present, without filling a quota):
-- Scene types requiring detail / repetitive processes that may be summarized:
+- 叙事基调与主要情绪（可随剧情变化）：
+- 当前叙述声音（叙述距离、语域、句式节奏；同款游戏佐证场景 / 本书已认可段落）：
+- 角色对话与称呼：
+- 节奏、留白与揭示方式：
+- 画面、空间、环境音与配乐传达的感受：
+- 原作通过抉择与代价表达的主题：
+- 佐证资料 / 场景 / 视频时间段：
+- 本书可执行风格规则（数条具体约定）：
+- 需要保留的功能性修辞、停顿、重复或旁白及其作用（有则记，不凑配额）：
+- 需要详写的场景类型 / 可概括处理的重复流程：
 
-## Choices the user has made
+## 用户已做出的选择
 
-| Item | Settled choice | Effect on the original | Basis/date |
+| 项目 | 已定选择 | 对原作的影响 | 依据/日期 |
 |---|---|---|---|
 
-## Pending decisions
+## 待决事项
 
-Record only unresolved differences affecting the current main story; recommendations are not user choices.
+仅记录影响当前主线且尚未解决的分歧；推荐方案不等于用户选择。
 
-## File index
+## 文件索引
 
-- Original research: source-notes.md
-- Main story and chapters: plot-and-chapters.md
-- Current progress: continuation-state.md
-- Actual prose path (outside the temporary workspace):
-- Chapter evidence and checks: chapter-log/
+- 原作调研：source-notes.md
+- 主线与章节：plot-and-chapters.md
+- 当前进度：continuation-state.md
+- 正文实际路径（位于临时工作区之外）：
+- 章节证据与核查：chapter-log/

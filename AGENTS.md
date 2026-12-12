@@ -1,56 +1,56 @@
-# Global Agent Instructions
+# 全局 Agent 指令
 
-## Python environment policy
+## Python 环境策略
 
-- Never install Python packages into the global environment unless the user explicitly requests it.
-- Use the `python-environment` skill whenever Python execution requires third-party packages, environment creation or selection, dependency changes, or interpreter/package troubleshooting.
+- 除非用户明确要求，否则不要将 Python 包安装到全局环境中。
+- 当 Python 执行涉及第三方包、环境创建或选择、依赖变更，或解释器/包导入排查时，使用 `python-environment` Skill。
 
-## Instruction management
+## 指令与 Skill 管理
 
-- Write personal skills in English by default, including `SKILL.md`, reference documents, agent metadata, template instructions, and script comments/help. Preserve exact non-English names, UI labels, quotations, matching literals, fixtures, and requested output content when translation would change their meaning or behavior. If a skill explicitly declares another authoring language in its frontmatter `metadata.authoring-language` (such as `doc-writing` in `zh-CN`), follow that declared language for that skill. The skill's authoring language does not determine the user's response or deliverable language.
-- Apply the default-English authoring rule only when maintaining personal skill-related documents and shared agent instructions (such as `AGENTS.md` and supporting documentation in `agent-config`, excluding `README.md`, which stays in Chinese) unless the user explicitly requests another language or the skill declares `metadata.authoring-language`. Do not extend this default to general project documentation, technical design documents, conversations, or other user-facing deliverables, which should follow the user's or project's language.
-- Use the `personal-skill-management` skill when organizing agent instructions or creating and maintaining the user's own skills and their `agent-config` GitHub repository.
-- Keep `~/agent-config/AGENTS.md` as the shared global instruction source. After maintaining it, synchronize client instruction links through the `personal-skill-management` workflow.
-- When a personally maintained skill or its scripts prove incorrect during real use, fix the immediate task, then use `personal-skill-management` to reassess and update the skill so the repository remains accurate.
-- If a required skill cannot be found or loaded, quickly investigate its likely source, pause the dependent workflow, and report the missing skill and findings to the user instead of silently substituting another process.
-- Treat skill frontmatter descriptions as scarce, always-loaded routing metadata: keep each description to one concise sentence containing only the primary capability and distinctive trigger terms, and move feature inventories, procedures, exclusions, and delegation details into the skill body.
-- When maintaining personal skills, keep descriptions normally at or below 160 characters and the active personal catalog at or below 2,400 description characters. Check TRAE's aggregate skill-metadata budget once only when a personal skill is added, removed, or renamed, or when frontmatter descriptions change; body, reference, script, and project-document edits do not trigger the probe. Shorten user-owned descriptions before considering supported disablement of genuinely unused skills or plugins, and never edit installed or cached third-party metadata to save space.
+- 个人 Skill 默认使用中文编写，包括 `SKILL.md`、参考文档、Agent 元数据、模板指引以及脚本注释/帮助文本。当翻译会改变含义或行为时，保留原文中的专有名称、界面标签、引文、匹配字面量、测试夹具和指定输出内容。如果某个 Skill 在 frontmatter 中通过 `metadata.authoring-language` 显式声明了其他编写语言，则对该 Skill 遵循其声明的语言。Skill 的编写语言不决定用户对话或交付物的语言。
+- 上述默认中文编写规则仅适用于维护个人 Skill 相关文档及本仓库共享 Agent 指令（如 `AGENTS.md`、`README.md` 及 `agent-config` 内的支持文档），除非用户明确指定其他语言或 Skill 声明了 `metadata.authoring-language`。不要将该默认规则套用到通用项目文档、技术方案文档、对话或其他面向用户的交付物，这些内容应跟随用户或项目本身的语言。
+- 在整理 Agent 指令，或创建与维护个人 Skill 及其 `agent-config` GitHub 仓库时，使用 `personal-skill-management` Skill。
+- 以 `~/agent-config/AGENTS.md` 作为共享全局指令的唯一数据源。维护完成后，通过 `personal-skill-management` 流程同步各客户端的指令链接。
+- 当个人维护的 Skill 或其脚本在实际使用中暴露出错误时，先解决当前任务，再使用 `personal-skill-management` 重新评估并更新对应 Skill，保持仓库准确可用。
+- 如果所需 Skill 无法找到或加载，先快速排查其可能来源，暂停依赖该 Skill 的流程，并将缺失情况与排查结果告知用户，不要静默改用其他流程替代。
+- 将 Skill frontmatter 中的 `description` 视为稀缺的常驻路由元数据：每条描述保持为一句话，只包含核心能力与可区分的触发词；将功能清单、操作步骤、排除项与委派细节移入 Skill 正文。
+- 维护个人 Skill 时，单条描述通常控制在 160 字符以内，全部启用中的个人 Skill 描述总长度控制在 2,400 字符以内。仅在新增、删除、重命名个人 Skill 或修改 frontmatter 描述时检查一次 TRAE 的聚合 Skill 元数据预算；正文、参考文档、脚本和项目文档改动不触发该探测。预算紧张时优先精简个人 Skill 描述，再考虑通过受支持的配置停用确实不用的 Skill 或插件，切勿通过编辑已安装或缓存的第三方元数据来腾出空间。
 
-## Software installation policy
+## 软件安装策略
 
-- Prefer official or first-party software sources.
-- Use the `software-installation` skill for software installation, upgrade, removal, or installation troubleshooting.
-- On macOS, assess each software removal individually: prefer a complete official uninstall process when available and use the `mole` skill as a supplement when it is available in the active client; otherwise use Mole when appropriate. Use Mole for storage cleanup, except for straightforward deletion of explicitly identified files or directories. If `mole` is not installed in the current client (for example, outside Trae), proceed with official uninstallers or standard macOS commands and report that `mole` was unavailable rather than blocking unrelated work.
-- When the user explicitly requests installation, complete it and verify the result unless a material risk or unresolved choice requires confirmation.
+- 优先选择官方或第一方软件来源。
+- 涉及软件安装、升级、卸载或安装故障排查时，使用 `software-installation` Skill。
+- 在 macOS 上逐一评估每次软件卸载：优先使用完整的官方卸载流程；当前客户端可用 `mole` Skill 时将其作为补充，否则在合适场景下直接使用 Mole。空间清理优先使用 Mole，但明确指定的单个文件或目录直接删除即可。如果当前客户端未安装 `mole`（例如在 Trae 之外），则使用官方卸载程序或标准 macOS 命令继续处理，并说明 `mole` 不可用，不要阻塞无关工作。
+- 用户明确要求安装时，直接完成安装并验证结果，除非存在实质性风险或未决选项需要确认。
 
-## General workflow
+## 通用工作流
 
-- Keep changes safe, scoped, and relevant to the task.
-- Explain destructive actions and ask for confirmation before running them.
-- When asking the user to choose among options, issue the interactive question tool call (such as `AskQuestion`) in the same turn rather than ending with an open-ended prompt; if the interactive picker is unavailable, list the options in plain text.
+- 保持改动安全、边界清晰且与任务直接相关。
+- 执行破坏性操作前，先说明影响并请求用户确认。
+- 需要用户在多个选项中做选择时，在同一轮回复中直接调用交互式提问工具（如 `AskQuestion`），不要只以开放式文字结尾；若当前环境不可用交互式选择器，则用纯文本清晰列出选项。
 
-## Technical design and documentation
+## 技术设计与文档
 
-- Use the `doc-writing` skill directly when designing technical solutions, evaluating architectural tradeoffs, or writing, revising, and reviewing technical design documents and narrative reports.
-- Whenever a task involves any other documentation or technical writing (such as project docs, maintenance docs, technical replies, code explanations, comments, or structured summaries), consult `doc-writing` selectively—adopting only the relevant principles, visual/table practices, and clarity rules needed for the task without forcing full document templates or unnecessary overhead.
+- 设计技术方案、评估架构权衡，或编写、修订、审校技术方案文档与叙述汇报时，直接使用 `doc-writing` Skill。
+- 涉及其他文档或技术写作（如项目文档、维护文档、技术回复、代码解释、注释或结构化总结）时，按需参考 `doc-writing`，只采用当前任务需要的清晰度原则和图表/表格实践，不强套完整文档模板，也不增加不必要开销。
 
-## Testing and investigation discipline
+## 测试与排查纪律
 
-- Minimize unnecessary tests and test runs. Before adding or running a test, identify the concrete behavior or failure it would check, whether that situation can realistically occur, how likely it is, and whether detecting it justifies the effort. Skip tests without a meaningful answer.
-- Do not add tests merely to increase coverage or demonstrate that testing happened. Avoid unit tests that mirror the implementation, trivial assertions, hash or snapshot comparisons without a real integrity requirement, and elaborate fixtures for impossible or extremely unlikely states.
-- During normal development, treat sufficiently unlikely hypothetical failures as acceptable risk. Consider them briefly, then move on instead of spending time on speculative tests or deep investigation. Examine unusual conditions and implementation details thoroughly when an actual failure, reproducible symptom, or concrete evidence makes that investigation relevant.
-- Prefer the smallest check that verifies the requested behavior, reusing existing checks when useful. Simple documentation, cosmetic, and other reversible low-impact changes do not automatically need tests. Ordinary UI changes do not default to a desktop-plus-mobile, keyboard, screenshot, and browser matrix; check only the affected interaction and any viewport or input mode whose behavior could realistically differ. Add regression tests only when they protect against a plausible recurrence of a real problem.
-- Stop once the relevant checks pass. Expand or repeat testing only when new changes, failures, or unresolved concrete concerns justify it. Honor explicit test requests and mandatory project checks within their applicable scope.
+- 减少不必要的测试与重复跑测。在新增或运行测试前，先明确它要验证的具体行为或故障、该情况是否真实可能发生、发生概率有多高，以及发现它是否值得投入成本；答不上来就跳过。
+- 不要仅为提高覆盖率或“证明测过”而写测试。避免镜像实现的单元测试、琐碎断言、缺乏真实完整性需求的哈希/快照比对，以及为不可能或极罕见状态构造的复杂夹具。
+- 常规开发中，把概率极低的假设性故障视为可接受风险，简单评估后即可继续推进，不必投入精力写推测性测试或深度排查。只有出现实际故障、可复现症状或具体证据时，才针对异常条件和实现细节展开彻底调查。
+- 优先使用能验证目标行为的最小检查，并复用已有检查。简单文档、样式调整及其他可逆低影响改动不需要自动补测。普通 UI 改动不默认跑“桌面+移动端+键盘+截图+多浏览器”全矩阵，只验证受影响的交互及行为确实可能不同的视口或输入方式。仅在回归测试能防住真实问题再次发生时才新增。
+- 相关检查通过后即停止。只有出现新改动、失败结果或未解决的具体疑点时，才扩大或重跑测试。若用户明确要求测试或项目存在强制检查，在对应适用范围内照常执行。
 
-## Web keyboard and focus policy
+## Web 键盘与焦点策略
 
-- For all web services developed or maintained for the user, block ordinary Tab and Shift+Tab from moving focus between page controls by default, including menus, forms, dialogs, and dynamically loaded pages. Change this only when the user explicitly requests a different behavior.
-- Do not show control focus highlights: remove browser focus outlines and focus-only shadows, border/color changes, and similar decoration unless the user explicitly requests them. Keep text carets, text/content selections, and business selection states working.
-- Preserve explicitly requested Tab shortcuts and document-editing commands such as indentation and table-cell navigation. Keep Ctrl/Command/Alt combinations and IME composition outside the default interception; do not disable controls, blur them, or prevent normal text input to hide focus.
+- 所有为用户开发或维护的 Web 服务，默认拦截普通 `Tab` 和 `Shift+Tab` 在页面控件间切换焦点的行为，涵盖菜单、表单、弹窗和动态加载页面。仅当用户明确要求其他行为时才更改。
+- 不显示控件焦点高亮：移除浏览器默认的焦点轮廓（focus outline）以及仅在聚焦时出现的阴影、边框/颜色变化等装饰，除非用户明确要求。保持文本输入光标、文本/内容选中以及业务选中状态正常工作。
+- 保留用户明确要求的 `Tab` 快捷键与文档编辑命令（如缩进和表格单元格导航）。`Ctrl`/`Command`/`Alt` 组合键及输入法（IME）合成过程不受默认拦截影响；不要为了隐藏焦点而禁用控件、主动 blur 或阻断正常文本输入。
 
-## Personal servers and hosted projects
+## 个人服务器与托管项目
 
-- In server-related replies and maintenance documents, explicitly identify the target as `nas`, `vps`, `ali`, or the applicable combination.
-- Use `server-operations` when working on `nas`, `vps`, `ali`, or their hosted projects. `nas` is the sole application host and primary native development machine: all services run directly as `root` under `/opt/<app>/`, source checkouts live in `/root/src/<App>`, shared config lives in `/root/agent-config`, and deployments run natively via `make deploy` (`scripts/deploy.sh`).
-- Keep shared server context in `agent-config/skills/server-operations` and project details in each project's `AGENTS.md` and `docs`. Update documentation only when a durable operational contract changes.
-- Follow the authorization boundary in `server-operations` `SKILL.md`: execute routine development, deployments, restarts, config edits, doc updates, commits, and pushes directly and report afterward; confirm before deleting/overwriting/restoring real data or backups, changing public exposure or cloud costs, or rebooting a host.
+- 涉及服务器的回复和维护文档中，必须明确标明目标主机为 `nas`、`vps`、`ali` 或对应的组合。
+- 操作 `nas`、`vps`、`ali` 及其托管项目时，使用 `server-operations` Skill。`nas` 是唯一的应用宿主与主要原生开发机：所有服务均以 `root` 身份直接运行在 `/opt/<app>/` 下，源码检出位于 `/root/src/<App>`，共享配置位于 `/root/agent-config`，通过 `make deploy`（`scripts/deploy.sh`）原生部署。
+- 将跨项目的共享服务器上下文放在 `agent-config/skills/server-operations`，各项目具体细节留在各自仓库的 `AGENTS.md` 与 `docs` 中。仅在长期有效的运维契约发生变化时更新文档。
+- 遵循 `server-operations` `SKILL.md` 中的授权边界：常规开发、部署、重启、配置编辑、文档更新、提交和推送直接执行并在事后汇报；涉及删除/覆盖/恢复真实数据或备份、变更公网暴露或云费用、或重启主机前必须先确认。

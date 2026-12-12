@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline regression tests for run_prompt.py."""
+"""run_prompt.py 的离线回归测试。"""
 
 from __future__ import annotations
 

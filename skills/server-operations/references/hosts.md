@@ -1,46 +1,46 @@
-# Hosts, Gateways, HTTPS, Tunnels, and Proxy
+# 主机、网关、HTTPS、隧道与代理
 
-Always identify the target explicitly as `nas`, `vps`, or `ali` when discussing server work.
+讨论服务器运维工作时，务必明确指明目标主机是 `nas`、`vps` 还是 `ali`。
 
-## Host summary
+## 主机总览
 
-| Host | Role | OS / Hardware | Key Services |
+| 主机 | 角色 | 操作系统 / 硬件 | 核心服务 |
 | --- | --- | --- | --- |
-| `nas` | Sole application host, authoritative data, native dev/build host, LAN HTTPS 443 | Ubuntu 26.04.1 LTS amd64 · ASUS G733 · Ryzen 9 5900HX · 64 GB RAM · 2×1 TB NVMe linear LVM (1.86 TiB `/`, no redundancy) · RTX 3070 Laptop GPU | 11 apps (18080–18090), `lilt-lyrics`, `nginx`, `nas-lan-tls.timer`, `nas-power`, `nas-proxy`, 8 `reverse-tunnel@*` units |
-| `vps` | Primary public HTTPS 8443 gateway + personal VLESS/REALITY proxy on TCP 443 | AlmaLinux 9.8 x86_64 · 2 vCPU · ~1 GiB RAM · 20 GiB disk | `nginx` (HTTP 80 ACME + HTTPS 8443), `certbot-renew.timer`, `vps-proxy.service` (`sing-box` 1.14.4 on TCP 443) |
-| `ali` | Compatibility public HTTPS 443 gateway forwarding to `nas` | Ubuntu 26.04.1 LTS amd64 · 2 vCPU · 1.7 GiB RAM · 40 GiB disk | `nginx` (HTTP 80 ACME + HTTPS 443), Certbot snap; legacy frozen pre-cutover `/opt` app files kept inactive; Aliyun HBR clients present |
+| `nas` | 唯一应用宿主机、权威数据存储、原生开发/构建主机、局域网 HTTPS 443 | Ubuntu 26.04.1 LTS amd64 · ASUS G733 · Ryzen 9 5900HX · 64 GB 内存 · 2×1 TB NVMe 线性 LVM（1.86 TiB `/`，无冗余） · RTX 3070 Laptop GPU | 11 个应用（18080–18090）、`lilt-lyrics`、`nginx`、`nas-lan-tls.timer`、`nas-power`、`nas-proxy`、8 个 `reverse-tunnel@*` 单元 |
+| `vps` | 主公网 HTTPS 8443 网关 + TCP 443 个人 VLESS/REALITY 代理 | AlmaLinux 9.8 x86_64 · 2 vCPU · ~1 GiB 内存 · 20 GiB 磁盘 | `nginx`（HTTP 80 ACME + HTTPS 8443）、`certbot-renew.timer`、`vps-proxy.service`（运行在 TCP 443 的 `sing-box` 1.14.4） |
+| `ali` | 兼容公网 HTTPS 443 网关，转发至 `nas` | Ubuntu 26.04.1 LTS amd64 · 2 vCPU · 1.7 GiB 内存 · 40 GiB 磁盘 | `nginx`（HTTP 80 ACME + HTTPS 443）、Certbot snap；保留切换前已冻结的旧 `/opt` 应用文件且处于停用状态；存在阿里云 HBR 客户端 |
 
-## `nas` platform details
+## `nas` 平台详情
 
-- **Native dev toolchain**: Go 1.26 (`golang-go`), Node.js v26.10.0 / npm (`/usr/local/node`), `make`, `gh` (authenticated as `Crashmere`), `git`, `sqlite3`, `python3`, `libvips`, `ffmpeg`, `exiftool`, `poppler-utils`/`poppler-data`, `smartmontools`, `nvme-cli`.
-- **Outbound proxy (`nas-proxy.service`)**: `/usr/local/bin/sing-box` (v1.14.4) reads `/etc/nas-proxy/config.json` (mode `0600`), listens as a mixed HTTP+SOCKS5 proxy on `127.0.0.1:7890`, routes private/LAN CIDRs direct, and sends external traffic through `vps` VLESS+REALITY. `/root/.bashrc` exports `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` with `NO_PROXY` for loopback/RFC1918; `/root/.gitconfig` and `/root/.ssh/config` route `github.com` through `127.0.0.1:7890`.
-- **Network**: Wi-Fi `wlp3s0` (DHCP, credentials in `/etc/netplan/00-installer-config.yaml`) and optional Ethernet `enp2s0` (`/etc/netplan/80-nas-ethernet.yaml`). If the LAN DHCP IPv4 changes, update SSH configs, `/etc/nas-ca` leaf SAN, ServerPortal `origins`/`onboarding.lanOrigin`, and LAN shortcuts together.
-- **Power & freeze mitigation**:
-  - `assets/nas/logind.conf` → `/etc/systemd/logind.conf.d/80-nas-server.conf` (lid closure stays awake).
-  - `assets/nas/apply-power.sh` + `nas-power.service` (80% charge cap, firmware `balanced`, boost off, C2/C3 disabled, keyboard backlight off).
-  - `assets/nas/grub-stability.cfg` → `/etc/default/grub.d/95-nas-stability.cfg` (`processor.max_cstate=1`).
-  - Persistent journal + 1-minute `sysstat` + `assets/nas/record-health.sh` (`nas-health` lines in journal).
-- **NVIDIA GPU**: signed Ubuntu `linux-modules-nvidia-595-server-open-<kernel>` + 595 headless userspace (Secure Boot enabled; internal display stays on `amdgpu`). When upgrading kernels, install the matching signed NVIDIA module package before rebooting.
-- **Local CA HTTPS**: private CA and leaf live under `/etc/nas-ca/`. `nas-lan-tls.timer` runs `assets/nas/renew-lan-tls.sh` to auto-renew the LAN IPv4 leaf certificate. Devices install the public CA root via `/portal/connect`.
+- **原生开发工具链**：Go 1.26（`golang-go`）、Node.js v26.10.0 / npm（`/usr/local/node`）、`make`、`gh`（已登录为 `Crashmere`）、`git`、`sqlite3`、`python3`、`libvips`、`ffmpeg`、`exiftool`、`poppler-utils`/`poppler-data`、`smartmontools`、`nvme-cli`。
+- **出站代理（`nas-proxy.service`）**：`/usr/local/bin/sing-box`（v1.14.4）读取 `/etc/nas-proxy/config.json`（权限 `0600`），在 `127.0.0.1:7890` 监听混合 HTTP+SOCKS5 代理，私网/局域网 CIDR 直连，外网流量经 `vps` 的 VLESS+REALITY 转发。`/root/.bashrc` 导出 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` 并为回环及 RFC1918 地址设置 `NO_PROXY`；`/root/.gitconfig` 与 `/root/.ssh/config` 将 `github.com` 路由经由 `127.0.0.1:7890`。
+- **网络**：Wi-Fi `wlp3s0`（DHCP，凭据位于 `/etc/netplan/00-installer-config.yaml`）和可选有线网卡 `enp2s0`（`/etc/netplan/80-nas-ethernet.yaml`）。若局域网 DHCP IPv4 发生变化，需同步更新 SSH 配置、`/etc/nas-ca` 叶子证书 SAN、ServerPortal 的 `origins`/`onboarding.lanOrigin` 以及局域网快捷方式。
+- **电源与死机缓解措施**：
+  - `assets/nas/logind.conf` → `/etc/systemd/logind.conf.d/80-nas-server.conf`（合盖保持唤醒）。
+  - `assets/nas/apply-power.sh` + `nas-power.service`（80% 充电上限、固件 `balanced` 模式、关闭睿频 boost、禁用 C2/C3 休眠态、关闭键盘背光）。
+  - `assets/nas/grub-stability.cfg` → `/etc/default/grub.d/95-nas-stability.cfg`（`processor.max_cstate=1`）。
+  - 持久化 journal 日志 + 每分钟 `sysstat` 采集 + `assets/nas/record-health.sh`（在 journal 中记录 `nas-health` 行）。
+- **NVIDIA GPU**：Ubuntu 官方签名的 `linux-modules-nvidia-595-server-open-<kernel>` + 595 无头用户态组件（启用 Secure Boot；内置屏幕维持由 `amdgpu` 驱动）。升级内核时，重启前必须先安装对应版本的已签名 NVIDIA 模块包。
+- **本地 CA HTTPS**：私有 CA 与叶子证书存放在 `/etc/nas-ca/`。`nas-lan-tls.timer` 运行 `assets/nas/renew-lan-tls.sh` 自动续期局域网 IPv4 叶子证书。终端设备通过 `/portal/connect` 安装公共 CA 根证书。
 
-## Reverse SSH tunnels (`nas` → `vps` and `ali`)
+## 反向 SSH 隧道（`nas` → `vps` 与 `ali`）
 
-`nas` runs 8 supervised `reverse-tunnel@<name>.service` units as `root` using `/etc/nas-tunnels/<name>.conf` and `/etc/nas-tunnels/{vps,ali}.key`:
-- `reverse-tunnel@vps` / `reverse-tunnel@ali`: ports `18080–18087` + management `22022 → nas:22` (`nas-via-vps` SSH alias).
-- Separate per-app tunnels for `curio-{ali,vps}` (`18088`), `lilt-{ali,vps}` (`18089`), and `folio-{ali,vps}` (`18090`).
-- All VPS tunnel instances apply `assets/nas/vps-tunnel-resilience.conf` (fixed 30-second retry).
-- Both gateways run `assets/gateway/30-nas-tunnel.conf` (`ClientAliveInterval 15`, `ClientAliveCountMax 3`) and bind forwarded ports to `127.0.0.1` only.
-- When adding a new app on `nas`, add `reverse-tunnel@<app>-{ali,vps}` from `assets/nas/application-tunnel.conf.template`, extend `PermitListen` and key `permitlisten` on each gateway, reload `sshd`, and install the app's `nginx-location.conf` on `nas`, `vps`, and `ali`.
+`nas` 以 `root` 身份运行 8 个受 systemd 托管的 `reverse-tunnel@<name>.service` 单元，使用 `/etc/nas-tunnels/<name>.conf` 和 `/etc/nas-tunnels/{vps,ali}.key`：
+- `reverse-tunnel@vps` / `reverse-tunnel@ali`：端口 `18080–18087` + 管理通道 `22022 → nas:22`（`nas-via-vps` SSH 别名）。
+- 按应用独立的隧道：`curio-{ali,vps}`（`18088`）、`lilt-{ali,vps}`（`18089`）以及 `folio-{ali,vps}`（`18090`）。
+- 所有 VPS 隧道实例均应用 `assets/nas/vps-tunnel-resilience.conf`（固定 30 秒重试）。
+- 两台网关均部署 `assets/gateway/30-nas-tunnel.conf`（`ClientAliveInterval 15`、`ClientAliveCountMax 3`），且仅将转发端口绑定到 `127.0.0.1`。
+- 在 `nas` 上新增应用时，基于 `assets/nas/application-tunnel.conf.template` 添加 `reverse-tunnel@<app>-{ali,vps}`，在各网关扩展 `PermitListen` 及密钥中的 `permitlisten`、重载 `sshd`，并在 `nas`、`vps`、`ali` 上安装该应用的 `nginx-location.conf`。
 
-## Shared Nginx & HTTPS templates
+## 共享 Nginx 与 HTTPS 模板
 
-- Role templates: `assets/nginx-nas.conf` (`nas` LAN HTTPS 443 + loopback HTTP 80) and `assets/nginx-gateway.conf` (`vps` HTTPS 8443 / `ali` HTTPS 443 + HTTP 80 ACME/redirects + loopback HTTP 80 inspection).
-- Shared auth include: `assets/nginx-portal-auth.conf` (`auth_request` to `portal_auth_upstream`, `client_max_body_size 0` on the subrequest, cookie renewal header forwarding).
-- All HTTPS servers set `http2_body_preread_size 4m` and preserve full `$http_host` (so `:8443` survives upstream) and `X-Forwarded-Proto`.
-- Application routes live in `/etc/nginx/app-locations/<app>.conf`, sourced from each project's `deploy/nginx-location.conf`.
+- 角色模板：`assets/nginx-nas.conf`（`nas` 局域网 HTTPS 443 + 回环 HTTP 80）和 `assets/nginx-gateway.conf`（`vps` HTTPS 8443 / `ali` HTTPS 443 + HTTP 80 ACME/重定向 + 回环 HTTP 80 巡检端点）。
+- 共享鉴权片段：`assets/nginx-portal-auth.conf`（通过 `auth_request` 请求 `portal_auth_upstream`，子请求设置 `client_max_body_size 0`，并透传 Cookie 续期响应头）。
+- 所有 HTTPS server 块均配置 `http2_body_preread_size 4m`，并保留完整的 `$http_host`（确保 `:8443` 透传到上游）及 `X-Forwarded-Proto`。
+- 应用路由位于 `/etc/nginx/app-locations/<app>.conf`，来源于各项目的 `deploy/nginx-location.conf`。
 
-## `vps` proxy (`vps-proxy.service`)
+## `vps` 代理（`vps-proxy.service`）
 
-- `/usr/local/bin/sing-box` (1.14.4), config at `/etc/vps-proxy/config.json`, running under the existing `xray` system user on TCP 443 (VLESS + REALITY + Vision, SNI `www.nvidia.com`, firewalld allows SSH, 80, 443, 8443).
-- Canonical client node URI and Hiddify settings live in private Yuyan document **833** (`VPS配置`, never in Git). See [VPS personal proxy](vps-proxy.md) for full configuration, systemd hardening, and rebuild scripts (`assets/vps/sing-box-config.json.template`, `scripts/render-vps-proxy.py`, `scripts/install-vps-proxy.sh`).
-- Never copy Ubuntu APT/snap/UFW assumptions onto AlmaLinux `vps`.
+- `/usr/local/bin/sing-box`（1.14.4），配置位于 `/etc/vps-proxy/config.json`，沿用现有的 `xray` 系统用户运行在 TCP 443（VLESS + REALITY + Vision，SNI 为 `www.nvidia.com`，firewalld 放行 SSH、80、443、8443）。
+- 权威客户端节点 URI 与 Hiddify 配置存放在私密 Yuyan 文档 **833**（`VPS配置`，绝不进入 Git）。完整配置、systemd 加固与重建脚本（`assets/vps/sing-box-config.json.template`、`scripts/render-vps-proxy.py`、`scripts/install-vps-proxy.sh`）见 [VPS 个人代理](vps-proxy.md)。
+- 切勿将 Ubuntu 的 APT/snap/UFW 假设套用到 AlmaLinux `vps` 上。

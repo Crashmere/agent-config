@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-Replace self-contained PDF labels using a flat mapping, not prose paragraphs.
+使用扁平映射替换独立的 PDF 短标签，不适用于正文段落排版。
 
-Usage:
+用法：
     python translate_pdf.py <input.pdf> <translations.json> <output.pdf> [--font <fontname>]
 
-Arguments:
-    input.pdf         Input PDF file path
-    translations.json JSON file with translation mappings: {"original": "translated", ...}
-    output.pdf        Output PDF file path
-    --font            Font name for target language (default: helv, use china-ss for Chinese, japan for Japanese)
+参数：
+    input.pdf         输入 PDF 文件路径
+    translations.json 翻译映射 JSON 文件：{"原文": "译文", ...}
+    output.pdf        输出 PDF 文件路径
+    --font            目标语言字体名称（默认：helv，中文使用 china-ss，日文使用 japan）
 """
 
 import json
@@ -28,14 +28,14 @@ except ImportError:
 def translate_pdf(input_path: str, translations: dict, output_path: str, fontname: str = "helv",
                   min_font_size: float = 8.0):
     """
-    Translate text in PDF using provided translation mappings.
+    使用给定的翻译映射替换 PDF 中的文本。
 
     Args:
-        input_path: Path to input PDF
-        translations: Dict mapping original text to translated text
-        output_path: Path for output PDF
-        fontname: Font name for translated text (helv, china-ss, japan, korea, etc.)
-        min_font_size: Refuse unreadable fitting below this point size (default 8).
+        input_path: 输入 PDF 路径
+        translations: 原文到译文的映射字典
+        output_path: 输出 PDF 路径
+        fontname: 译文字体名称（helv、china-ss、japan、korea 等）
+        min_font_size: 拒绝低于该磅值的不可读缩放（默认 8）。
     """
     if Path(input_path).resolve() == Path(output_path).resolve():
         raise ValueError("Save the translation to a new path; do not overwrite the source PDF.")
@@ -54,7 +54,7 @@ def translate_pdf(input_path: str, translations: dict, output_path: str, fontnam
         if key in normalized and normalized[key] != value:
             raise ValueError(f"Conflicting translations for the same trimmed label: {key!r}")
         normalized[key] = value
-    # extract_texts strips spans, so replacement must use the same normalization.
+    # extract_texts 会去除 span 首尾空白，因此替换时必须采用相同的规范化方式。
     translations = normalized
     font = pymupdf.Font(fontname)
     doc = pymupdf.open(input_path)
@@ -96,8 +96,8 @@ def translate_pdf(input_path: str, translations: dict, output_path: str, fontnam
                             else:
                                 text_color = (0, 0, 0)
 
-                            # Measure and render with the same embedded font. The PDF
-                            # built-in CJK font can use different Latin glyph widths.
+                            # 使用同一嵌入字体进行度量与渲染。PDF 内置 CJK 字体
+                            # 的拉丁字形宽度可能与常规字体不同。
                             lines = new_text.splitlines() or [""]
                             scale = 0.9 if fontname in ["china-ss", "china-ts", "japan", "korea"] else 1
                             rect = pymupdf.Rect(bbox)
@@ -123,17 +123,17 @@ def translate_pdf(input_path: str, translations: dict, output_path: str, fontnam
                             })
                             translated_count += 1
 
-        # Step 1: Remove old text with transparent fill
+        # 步骤 1：以透明填充遮盖旧文本
         for repl in replacements:
             rect = pymupdf.Rect(repl["bbox"])
             page.add_redact_annot(rect, fill=False)
 
         links = page.get_links()
         if replacements:
-            # Transparent fill alone does not preserve intersecting images or vectors.
+            # 仅设透明填充无法保留相交的图片或矢量图形。
             page.apply_redactions(images=0, graphics=0, text=0)
 
-        # Step 2: Insert translated text
+        # 步骤 2：写入译文文本
         for repl in replacements:
             bbox = repl["bbox"]
             fs = repl["font_size"]
@@ -144,7 +144,7 @@ def translate_pdf(input_path: str, translations: dict, output_path: str, fontnam
                 baseline += fs * 1.35
             writer.write_text(page, color=repl["text_color"])
 
-        # Redaction removes hyperlinks intersecting old text; preserve their targets.
+        # 遮盖会移除与旧文本相交的超链接，此处恢复其目标链接。
         remaining_links = page.get_links()
         for link in links:
             if not any(existing.get("uri") == link.get("uri") and
@@ -162,13 +162,13 @@ def translate_pdf(input_path: str, translations: dict, output_path: str, fontnam
 
 def extract_texts(input_path: str) -> list:
     """
-    Extract all unique text strings from PDF.
+    提取 PDF 中所有去重后的文本字符串。
 
     Args:
-        input_path: Path to input PDF
+        input_path: 输入 PDF 路径
 
     Returns:
-        List of unique text strings
+        去重后的文本字符串列表
     """
     doc = pymupdf.open(input_path)
     all_texts = set()
@@ -191,13 +191,13 @@ def extract_texts(input_path: str) -> list:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Replace simple PDF labels; use paragraph layout for prose")
-    parser.add_argument("input_pdf", help="Input PDF file")
-    parser.add_argument("translations_json", help="JSON file with translations")
-    parser.add_argument("output_pdf", help="Output PDF file")
-    parser.add_argument("--font", default="helv", help="Font name (helv, china-ss, japan, korea)")
+    parser = argparse.ArgumentParser(description="替换简单的 PDF 标签；正文段落请使用段落排版方案")
+    parser.add_argument("input_pdf", help="输入 PDF 文件")
+    parser.add_argument("translations_json", help="包含翻译映射的 JSON 文件")
+    parser.add_argument("output_pdf", help="输出 PDF 文件")
+    parser.add_argument("--font", default="helv", help="字体名称（helv、china-ss、japan、korea）")
     parser.add_argument("--min-font-size", type=float, default=8.0,
-                        help="Minimum allowed fitted type size in points (default 8)")
+                        help="允许自适应缩放的最小字号，单位磅（默认 8）")
 
     args = parser.parse_args()
 

@@ -1,113 +1,113 @@
-# Projects and continuation
+# 项目管理与续写
 
-## Work directory and temporary workspace
+## 作品目录与临时工作区
 
-Prioritize the user's designated work directory. If none is specified, use `game-novels/` under the current writing workspace. If the current directory is a skill repository, software source repository, or system directory, use `~/Documents/game-novels/` instead and state the location when saving begins. Do not commit novels, full source texts, or runtime state to the skill repository.
+优先使用用户指定的作品目录。未指定时，使用当前写作工作区下的 `game-novels/`。如果当前目录是技能仓库、软件源码仓库或系统目录，则改用 `~/Documents/game-novels/`，并在开始保存时说明路径。不得把小说正文、完整源文本或运行状态提交到技能仓库。
 
-Distinguish each work by game title, edition, and route, for example `game-novels/game-title/original-routeA/`. Check existing works first and reuse them when continuing, rather than making a new copy for each session. Keep different editions or mutually exclusive routes independent; they must not share chapter progress.
+按游戏名、版本与路线区分每部作品，例如 `game-novels/game-title/original-routeA/`。续写时先检查已有作品并复用，不要每次会话都新建副本。不同版本或互斥路线相互独立，不得共用章节进度。
 
-The final work directory contains only the novel text and normal chapter files, not research, outlines, state tables, or review attachments. Do not evade the novel-only delivery rule through hidden directories, appendices, or sidecar files. If the user explicitly requests an outline, review, or research, deliver according to that request.
+最终作品目录中只放小说正文与正常章节文件，不放调研、大纲、状态表或复核附件。不要用隐藏目录、附录或旁挂文件变相绕开“只交付小说”的规则。若用户明确要求大纲、复核或调研资料，按该请求交付。
 
-When internal material must be saved, create a separate temporary workspace for this task, record its actual path, and keep it outside the work directory. Copy templates from `assets/project-template/` as needed, without overwriting existing files or prebuilding empty character and faction encyclopedias:
+需要保存内部材料时，为本次任务创建独立的临时工作区，记录其实际路径，并放在作品目录之外。按需从 `assets/project-template/` 复制模板，不覆盖已有文件，也不预先搭建空的角色与势力百科：
 
 ```text
 task-temporary-workspace/
-├── project.md              # Work, edition, route, style, and user agreements
-├── source-notes.md         # Read sources, key facts, video evidence, and gaps
-├── plot-and-chapters.md    # Main-story events, dependencies, conditions, detail levels, and chapter mapping
-├── continuation-state.md   # Valid state and next steps for the current task
+├── project.md              # 作品、版本、路线、风格与用户约定
+├── source-notes.md         # 已读资料、关键事实、视频证据与缺口
+├── plot-and-chapters.md    # 主线事件、依赖、条件、详略层级与章节映射
+├── continuation-state.md   # 本次任务的有效状态与下一步
 └── chapter-log/
-    └── chapter-001.md       # Source mapping, review scope, and state changes
+    └── chapter-001.md      # 来源映射、复核范围与状态变化
 ```
 
-Save the prose separately in the work directory; internal files only reference its actual location. Copy the `chapter-log.md` template per chapter into the temporary log directory, not into the prose. For a short trial passage in chat, provide the prose directly without supporting records or a mandatory project setup. Respect any user prohibition on file creation.
+正文单独保存在作品目录中；内部文件只引用其实际路径。每章将 `chapter-log.md` 模板复制到临时日志目录，不要放进正文。聊天中的短试写段落直接给出正文即可，无需配套记录或强制建项。尊重用户关于不创建文件的任何限制。
 
-Compatibility with existing workspaces: `项目.md` → `project.md`, `原作资料.md` → `source-notes.md`, `主线与章节.md` → `plot-and-chapters.md`, `章节记录.md` → `chapter-log.md`, and `续写状态.md` → `continuation-state.md`. These are equivalent old and new template/workspace filenames; read and reuse existing files under their old names without requiring renaming. The new per-chapter log directory is `chapter-log/`; existing `章节记录/` directories and Chinese chapter filenames remain valid and must not be renamed merely for migration.
+兼容已有工作区：`项目.md` → `project.md`、`原作资料.md` → `source-notes.md`、`主线与章节.md` → `plot-and-chapters.md`、`章节记录.md` → `chapter-log.md`、`续写状态.md` → `continuation-state.md`。它们是等价的新旧模板/工作区文件名；读取并复用旧文件名即可，无需重命名。新的分章日志目录为 `chapter-log/`；既有的 `章节记录/` 目录与中文章节文件名同样有效，不得仅为了迁移而重命名。
 
-## Locating works in Yuyan
+## 在 Yuyan 中定位作品
 
-Use this only when the user requests saving to Yuyan or continuing a work there; local delivery conventions remain in effect. First read [yuyan-doc](../../yuyan-doc/SKILL.md) and its designated read/write references. Reuse that skill for connectivity, APIs, body format, revisions, and save verification.
+仅当用户要求保存到 Yuyan 或续写已在其中的作品时使用本节；本地交付约定仍然有效。先阅读 [yuyan-doc](../../yuyan-doc/SKILL.md) 及其指定的读写参考，复用该技能完成连通性、API、正文格式、版本修订与保存验证。
 
-The current archive hierarchy is the home-page group “游戏小说” → a separate novel knowledge base for each game → chapter documents. Existing novel knowledge bases use the naming form `《游戏名》`, with chapters directly at the root. Home-page groups and document directories within a knowledge base are different levels.
+当前归档层级为：首页分组“游戏小说” → 每款游戏各自独立的小说知识库 → 章节文档。既有小说知识库命名形式为 `《游戏名》`，章节直接位于根目录。首页分组与知识库内的文档目录属于不同层级。
 
-1. **Locate afresh every time.** Prioritize the document or location explicitly specified by the user. By default, read `book-groups` and `books`, find the home-page group “游戏小说” by name, and associate live knowledge bases through `bookIds`. Confirm the work using its game title, aliases, edition, and actual chapter content. Book-title brackets are only a name-matching clue, not proof of group membership; the same game's walkthrough knowledge base may be in “游戏攻略”.
-2. **Connect to the actual chapters.** Read the target `books/ID/tree`, verify chapter order, document IDs, and current parent directories, then read the current drafts to be handled. After knowledge-base or directory changes, old document IDs may still work while old knowledge-base IDs and parent mappings are stale. Use old handoffs only as lookup clues, update this task's temporary state from current responses, and do not restore an old combined “游戏小说” knowledge base or old game directories.
-3. **Create a separate knowledge base for a new work.** For existing works, reuse the knowledge base, name, and chapters. Once the absence of a corresponding work is confirmed and the user has requested saving, follow yuyan-doc's [knowledge-base operations](../../yuyan-doc/references/api.md#document-tree-and-knowledge-bases) to create a knowledge base within the home-page group “游戏小说”, including the current `groupId` in the request. If no name is specified, use `《游戏名》`. Distinguish coexisting editions or mutually exclusive routes in the name or directories without mixing progress.
-4. **Place chapters at the root by default.** Omit `--parent` for new root-level chapters; do not add a game-title wrapper directory. Follow existing volumes, route directories, other subdirectories, and user requirements without automatically dissolving or rearranging them. Write only novel prose and normal chapter titles in the knowledge base, not sources, outlines, review tables, or continuation state.
-5. **Verify unclear destinations first.** If the expected group is missing, multiple works cannot be distinguished, or creation fails, query again and use the user's specified location to resolve it. If still uncertain, ask about that item while retaining independently completable drafts. Do not fall back to a walkthrough library, an ungrouped destination, or a new old-style combined library. If a write result is unclear, inspect the actual result before acting.
-6. **Record and verify.** Temporary state may record verification time and mappings between the home-page group, knowledge base, parent directory, and chapter documents. Do not put real IDs, prose, or directory snapshots in the skill repository. Verify group membership after creating a knowledge base using yuyan-doc. After chapter structure changes, check the tree once for the combined changes. For ordinary prose updates, rely on its built-in read-back verification; on conflicts, reread the current draft without overwriting user edits.
+1. **每次重新定位。** 优先使用用户明确指定的文档或位置。默认先读取 `book-groups` 与 `books`，按名称找到首页分组“游戏小说”，并通过 `bookIds` 关联实时知识库。结合游戏名、别名、版本与实际章节内容确认作品。书名号仅作名称匹配线索，不能证明分组归属；同一游戏的攻略知识库可能位于“游戏攻略”。
+2. **衔接实际章节。** 读取目标 `books/ID/tree`，核实章节顺序、文档 ID 与当前父目录，再读回待处理的当前草稿。知识库或目录调整后，旧文档 ID 可能仍有效，但旧知识库 ID 与父目录映射可能已经过时。旧交接记录只作查找线索，根据当前响应更新本次任务的临时状态，不得恢复旧的合集式“游戏小说”知识库或旧的游戏子目录。
+3. **为新作品创建独立知识库。** 已有作品则复用其知识库、名称与章节。确认尚无对应作品且用户已要求保存后，按 yuyan-doc 的[知识库操作](../../yuyan-doc/references/api.md#文档树与知识库)在首页分组“游戏小说”下创建知识库，并在请求中带上当前 `groupId`。未指定名称时使用 `《游戏名》`。并存的不同版本或互斥路线通过名称或目录区分，不得混用进度。
+4. **章节默认置于根目录。** 新建根目录章节时省略 `--parent`，不要额外套一层游戏名目录。已有分卷、路线目录、其他子目录或用户明确要求的层级应予沿用，不得擅自拆散或重排。知识库内只写入小说正文与正常章节标题，不写入资料、大纲、复核表或续写状态。
+5. **去向不明时先核查。** 如果预期分组缺失、多部作品无法区分或创建失败，先重新查询并结合用户指定位置消解；仍不确定时只就该项询问，同时保留可独立完成的草稿。不得退而写入攻略库、未分组位置或新建旧式合集库。写入结果不明时，先查实际结果再行动。
+6. **记录与验证。** 临时状态中可记录核查时间，以及首页分组、知识库、父目录与章节文档之间的映射。不得把真实 ID、正文或目录快照写入技能仓库。创建知识库后用 yuyan-doc 验证分组归属。调整章节结构后，针对合并变更检查一次文档树。常规正文更新依赖其内置读回验证；遇到冲突时读回当前稿件，不得覆盖用户编辑。
 
-## Connect and start a new round
+## 衔接并开启新一轮
 
-Read this book's agreements, currently available state, the planned chapter, the previous chapter's actual ending, and relevant evidence. Do not reread the entire book every round or continue solely from a chat summary.
+读取本书约定、当前可用状态、规划章节、上一章实际结尾与相关证据。不要每轮重读全书，也不要仅凭聊天摘要续写。
 
-If the previous task finished and internal material was cleaned up, rebuild the current state from the actual prose, existing conversation, and original sources the user still provides. Do not retain a reference library without authorization merely to simplify continuation. Preserve the user's names and file layout. Ask only about an edition, route, or deliberate authorial deviation that truly cannot be determined.
+如果上一轮任务已结束且内部材料已清理，从实际正文、已有对话以及用户仍提供的原作资料重建当前状态。不要未经授权保留参考资料库以图续写省事。保留用户的命名与文件布局。仅就确实无法判定的版本、路线或刻意作者偏离提问。
 
-Focus on character location, party, life/death and injuries, item ownership, abilities, relationships/commitments, and known/misbelieved/unknown information. Record knowledge in the research separately from what a character knows, preserving the original revelation timing.
+重点核对角色地点、队伍、生死与伤势、物品归属、能力、关系/承诺，以及已知/误信/未知信息。将调研掌握的知识与角色当时的认知分开记录，守住原作揭示时机。
 
-When an internal summary contradicts the prose, trace the actual text. If the prose contradicts the original, distinguish an old-draft error, unverified research, and an explicit user deviation; do not automatically turn an old-draft error into canon. Do not alter the user's manuscript to accommodate a summary.
+内部摘要与正文矛盾时，追溯实际正文。正文与原作矛盾时，区分旧稿失误、未核实调研与用户明确偏离；不要自动把旧稿失误当成正史，也不要为了迁就摘要去改用户手稿。
 
-## Internal file responsibilities
+## 内部文件职责
 
-- `project.md` stores this book's settled agreements and style; a recommendation is not a user choice.
-- `source-notes.md` stores evidence and its categories; prose, summaries, and novelization additions are not external evidence.
-- `plot-and-chapters.md` stores stable event IDs and chapter mappings; renaming a chapter does not change an event's identity.
-- `continuation-state.md` stores valid progress for the current task, distinguishing original constraints from this book's additions.
-- `chapter-log/` stores per-chapter evidence, verification scope, and state deltas for current writing or revision. Reuse `章节记录/` in an existing workspace.
+- `project.md` 保存本书已定约定与风格；推荐方案不等于用户选择。
+- `source-notes.md` 保存证据及其类别；正文、摘要与小说化补充均不属于外部证据。
+- `plot-and-chapters.md` 保存稳定事件 ID 与章节映射；重命名章节不会改变事件身份。
+- `continuation-state.md` 保存本次任务的有效进度，区分原作约束与本书补充。
+- `chapter-log/` 保存本次写作或修订的分章证据、核查范围与状态增量。已有工作区复用 `章节记录/`。
 
-Split character, location, and faction entries only when material grows too large; their index also stays in the temporary workspace. Keep each game independent, without generalizing one book's setting or style to other works.
+仅当资料过大时再拆分人物、地点与势力条目，其索引同样留在临时工作区。每款游戏保持独立，不要把一本书的设定或风格泛化到其他作品。
 
-## Save order during writing
+## 写作过程中的保存顺序
 
-Track internal progress as planned / draft / awaiting verification / reviewed. User-confirmed is an additional status; no reply is not confirmation, and waiting for chapter-by-chapter approval is not the default.
+内部进度按 `已规划 / 草稿 / 待核实 / 已复核` 跟踪。“用户已确认”属于附加状态；未回复不算确认，逐章等审批也不是默认流程。
 
-1. Save the prose. If a critical factual gap exists, keep a temporary draft awaiting verification rather than placing it in the delivery directory as a final draft.
-2. Check fidelity, continuity, and expression, recording the events and evidence actually checked internally.
-3. Record this chapter's coverage, state changes, novelization additions, unresolved items, and ending position.
-4. Update events as unwritten / partially covered / covered / route not applicable, with locations and reasons.
-5. Update the valid state from actual prose and check results; unverified critical facts must not advance official continuation.
+1. 保存正文。如存在关键事实缺口，先作为待核实临时草稿保留，不要作为定稿放进交付目录。
+2. 检查忠实度、连贯性与表达，在内部记录实际核查的事件与证据。
+3. 记录本章覆盖情况、状态变化、小说化补充、未决项与结尾位置。
+4. 将事件更新为 `未写 / 部分覆盖 / 已覆盖 / 路线不适用`，并注明位置与原因。
+5. 依据实际正文与检查结果更新有效状态；未经核实的关键事实不得推进正式续写状态。
 
-After an interruption, verify the files saved to disk before resuming. Do not skip missing prose merely because a record says complete. If the original has not been checked, retain the verification gap internally and disclose it during the work if needed; do not conceal it through a note appended to the final novel.
+中断后恢复前，先核验磁盘上实际保存的文件，不要只因记录写着完成就跳过缺失正文。若尚未对照原作核查，在内部保留核查缺口并在需要时于工作过程中说明；不得通过在最终小说末尾附注来掩盖。
 
-Save video research batch by batch as well: first persist observations and blind spots, then update actual coverage, returned images not yet organized, and the next frame/timestamp. Use the media-continuation fields in `continuation-state.md`. Handle context handoffs and oversized-content errors according to [Media capacity and checkpoint recovery](media-context.md). A new session reads state and evidence for the current segment first, rather than reloading all images, OCR, or whole-book research.
+视频调研同样逐批保存：先将观察与盲区落盘，再更新实际覆盖表、已返回待整理图片以及下一帧/时间戳，使用 `continuation-state.md` 中的媒体续接字段。上下文交接与内容超限错误按[媒体容量与断点恢复](media-context.md)处理。新会话先读当前区段的状态与证据，而不是重新加载全部图片、OCR 或全书调研。
 
-## Revisions and propagation of changes
+## 修订与变更传导
 
-Distinguish expression changes from factual/route changes. Language adjustments may leave state intact; changes to events, character knowledge, injuries, items, promises, foreshadowing, or time require checking directly dependent later chapters.
+区分表达修改与事实/路线修改。语言微调通常无需改动状态；涉及事件、角色认知、伤势、物品、承诺、伏笔或时间的改动，必须检查直接依赖它们的后续章节。
 
-Repair within the authorized scope. Raise related out-of-scope issues during the work rather than quietly rewriting the whole book. After changing edition or route, recheck divergence points and coverage without reusing completion markers from the old route.
+在授权范围内修复。超出范围的关联问题在工作过程中提出，不要悄悄重写整本书。更改版本或路线后，重新核查分歧点与覆盖率，不得沿用旧路线的完成标记。
 
-Preserve the user's manual edits and do not delete old drafts to rebuild state. Save a separate revised draft when necessary, identify the final adopted version during the work, and point final delivery links only to the novel completed in this task. Keep work content and raw game sources out of the skill repository.
+保护用户的手动编辑，不要删除旧草稿来重建状态。必要时另存修订稿，在工作过程中明确最终采用版本，并使最终交付链接仅指向本次任务完成的小说。作品正文与原始游戏资料不得进入技能仓库。
 
-## Further revision of existing works
+## 进一步修订已有作品
 
-When the user requests another polishing round on an existing novel:
+当用户要求对已有小说再做一轮润色或修订时：
 
-1. **Set the baseline.** Locate the latest draft specified in the handoff or context. If delivery is to external documents, read all current drafts first and compare them chapter by chapter with local drafts. If the online draft has user edits, merge starting from it. Older drafts and historical exports are for comparison only and must not overwrite the current draft. Save pre-revision snapshots separately in this task's temporary workspace, and revise independent copies.
-2. **Read through before editing.** Read the authorized scope continuously as someone who has never played the game. Note comprehension gaps, motivation gaps, walkthrough-like narration, dragging or overexplained passages, and writing worth preserving. Handoff problem lists and experience are only leads; do not assume this round must lengthen or shorten the work, or defend the previous round's changes.
-3. **Choose the level from actual problems.** After multiple polishing rounds, a manuscript often has only targeted issues left; volume of changes is not a quality measure. Fix structure, information order, or character-knowledge errors before expression.
-4. **Handle cross-chapter effects.** After adding setup, removing premature knowledge, or standardizing names, search related terms and recollections across the book to confirm consistency. Verify additions involving original facts according to the research reference.
-5. **Write back and verify.** Generate the smallest diff against the pre-revision snapshots and do not write unchanged chapters. Where previews are available, first confirm that the preview exactly matches the final draft. Write in chapter order and inspect the destination tool's actual success receipts. On conflict, reread the current draft before preparing a patch. If the result is unclear, check whether the write actually happened before retrying. Read back and verify after all writes finish.
-6. **Clean up and deliver.** After confirming successful saving, clean up only this round's snapshots, patches, read-back files, and notes, retaining the latest final draft. The final response gives only actual links and necessary progress conclusions.
+1. **建立基线。** 定位交接记录或上下文中指定的最新稿件。若交付目标为外部文档，先读回全部当前线上稿件并与本地稿件逐章比对；如线上稿件包含用户编辑，以线上稿件为起点合并。旧稿与历史导出仅作对照，不得覆盖当前稿件。在本次任务的临时工作区单独保存修订前快照，并在独立副本上修改。
+2. **先通读再动笔。** 以没玩过游戏的读者视角连续通读授权范围，记录理解缺口、动机缺口、攻略腔、拖沓或过度解释之处，以及值得保留的好写法。交接问题清单与过往经验只作线索；不要预设本轮一定拉长或缩短篇幅，也不要为了维护上一轮改动而死守旧改法。
+3. **按实际问题定力度。** 经过多轮润色的手稿往往只剩定点问题；改动量不是质量指标。先修结构、信息顺序或角色认知错误，再修表达。
+4. **处理跨章影响。** 补了铺垫、去掉了提前泄露的认知或统一了名称后，全书检索相关词条与回忆以确认一致。涉及原作事实的新增内容须按调研参考核实。
+5. **写回并验证。** 基于修订前快照生成最小 diff，不写回未改动章节。有预览能力时先确认预览与最终稿件完全一致。按章节顺序写回并核查目标工具的实际成功回执。遇冲突先读回当前稿件再制作补丁；结果不明时先查是否已实际写入再重试。全部写回后读回验证。
+6. **清理并交付。** 确认保存成功后，只清理本轮生成的快照、补丁、读回文件与笔记，保留最新定稿。最终回复只给实际链接与必要进度结论。
 
-## Write handoff notes
+## 编写交接说明
 
-When the user requests a handoff, or the task clearly needs another session and temporary state will be cleaned up, make the notes sufficient for a new session to start without reading the old conversation:
+当用户要求交接，或任务明显需要换新会话且临时状态将被清理时，交接说明应足以让新会话无需阅读旧对话即可启动：
 
-- Work scope, edition and route, viewpoint, and the user's explicit requirements and latest feedback;
-- Latest-draft location and how to identify it, older-draft locations with a comparison-only note, and external document locations, IDs, and last successfully written versions;
-- What the previous round actually did and cleaned up, which sources remain, and which no longer exist;
-- Original boundaries and character-knowledge limits easily mishandled during expansion, noting that they require rechecking and do not represent the entire original;
-- Safety constraints for writing back and the user's workflow preferences.
+- 作品范围、版本与路线、视角，以及用户的明确要求和最新反馈；
+- 最新稿件位置及辨识方式、旧稿位置（注明仅供对照），以及外部文档位置、ID 和最近一次成功写入的版本；
+- 上一轮实际做了什么、清理了什么，哪些资料仍在、哪些已不存在；
+- 扩写中容易误触的原作边界与角色认知上限（注明仍须复核，不代表原作全貌）；
+- 写回安全约束与用户的工作流偏好。
 
-Handoff notes are working files for agents. Keep them outside the work directory and out of the novel.
+交接说明是供代理使用的工作文件，须保存在作品目录之外，不得混入小说。
 
-## Completion and cleanup
+## 完工与清理
 
-If the entire main story or multiple chapters are authorized, complete the full request rather than stopping at the outline. If actual output or tool limits intervene, save completed portions and a temporary continuation point, explain what truly remains, and do not call a synopsis or partial draft a complete novel.
+若整个主线或多章已获授权，应完成全部请求范围，不要停在大纲阶段。若受实际输出或工具限制所阻，保存已完成部分与临时续接点，如实说明真正剩余的内容，不要把梗概或残稿称为完整小说。
 
-After completing this request, first confirm the prose is saved and readable, then clean up the reference copies, source tables, video frames, audio extracts, evidence cards, plans, and review files generated for this task. Clean only clearly recorded temporary paths created by this task and no longer serving unfinished work. Do not delete user inputs, original downloads, videos, manuscripts, or other tasks' files. If cleanup scope is uncertain, do not delete, and do not deliver temporary research as attachments.
+完成本次请求后，先确认正文已保存且可读，再清理本次任务生成的参考副本、资料表、视频帧、音频提取物、证据卡、规划与复核文件。只清理本次任务创建、路径明确且不再服务于未完成工作的临时文件。不得删除用户输入、原始下载、视频、手稿或其他任务的文件。若清理范围存疑，宁可不删，也不要把临时调研作为附件交付。
 
-An unfinished large task may continue using separate temporary state. When it ends, do not automatically establish a permanent research library or leave hidden attachments. Future continuation rechecks the novel and the user's original sources.
+未完成的大型任务可继续依托独立临时状态推进。任务结束时，不要自动建立永久调研库或留下隐藏附件；未来续写时重新核对小说正文与用户提供的原作资料即可。
 
-Local novel files are the default delivery. For Yuyan or another user-designated destination, use the appropriate skill and actual success receipts, writing only the novel text. Without an external-write request, do not create knowledge bases, publish, or push the novel. The final chat response contains only the novel text or actual delivery links, without completion explanations, sources, character-count reports, or review results.
+本地小说文件为默认交付形式。涉及 Yuyan 或用户指定的其他目标时，使用对应技能并核查实际成功回执，且只写入小说正文。未经外部写入请求，不得创建知识库、发布或推送小说。最终聊天回复只包含小说正文或实际交付链接，不附带完工说明、资料来源、字数报告或复核结果。

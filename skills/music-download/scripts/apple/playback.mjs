@@ -1,4 +1,4 @@
-// The controller owns recording and restoration; this monitor only evaluates observed Music state.
+// 主控脚本负责录制与环境恢复；本监控器仅评估观测到的“音乐”应用状态。
 export class PlaybackMonitor {
   constructor({trackId, duration, probeSeconds, startupTimeout = 12, endTolerance = 1.5}) {
     if (!trackId || !(duration > 0)) throw new Error('Track identity and positive duration are required');
@@ -28,7 +28,7 @@ export class PlaybackMonitor {
     this.latestPosition = Math.max(this.latestPosition, current.track?.position ?? 0);
     if (current.state !== 'playing') {
       if (this.latestPosition < this.duration - this.endTolerance) throw new Error('Music stopped before the song ended');
-      // Music can clear currentTrack on normal stop; retain the last verified position.
+      // “音乐”应用正常停止时可能清空 currentTrack；保留最后一次经核验的进度。
       return {started: true, complete: true};
     }
     if (elapsed > this.startupTimeout + (this.probeSeconds ?? this.duration) + 10) {

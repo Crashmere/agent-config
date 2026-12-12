@@ -1,59 +1,59 @@
-# Research and canon evidence
+# 调研与原作考据
 
-## Identify the specific work
+## 确认具体作品
 
-Establish the game's original title, Simplified Chinese title, release/remake edition, platform differences, patches, DLC, route, and language. Do not assume interchangeability between an original and remake, a standalone story and crossover event, or different playthroughs. If no edition is specified, first check for plot differences: state the adopted scope if there are no material differences; ask about the relevant options only when differences exist.
+明确游戏的原名、简体中文译名、发行/重制版本、平台差异、补丁、DLC、路线与语言。不要想当然地把原版与重制版、独立剧情与联动活动，或不同周目混为一谈。若未指定版本，先检查是否存在剧情差异：无实质差异时直接说明所采用的范围；确有差异时再询问相关选项。
 
-Prioritize user-provided walkthroughs, screenshots, game text, and save-file routes when determining which experience is being adapted. Still distinguish original facts, MOD content, and user-created settings within them. Record user-authorized changes as adaptation choices, not official canon.
+判断本次改编对应哪段游玩体验时，优先依据用户提供的攻略、截图、游戏文本与存档路线，同时仍须区分其中的原作事实、MOD 内容与用户自设。将用户授权的改动记录为改编选择，而非官方原作设定。
 
-## Select and read sources
+## 选择与阅读资料
 
-Choose the most direct evidence for each fact rather than ranking sources solely by site name:
+按每条事实选择最直接的证据，而不是只看网站名排序：
 
-1. Dialogue, cutscenes, quest logs, encyclopedias, and verifiable actual playthrough records from the target edition.
-2. Official story material, setting books, and release notes; identify whether they belong to this work, contain spoilers, and add anything beyond the game itself.
-3. Wikis with original-text citations, plot summaries, and full walkthroughs. For key deaths, betrayals, route locks, endings, or edition disputes, return to direct evidence where possible or cross-check independent sources.
-4. Use community discussions to discover leads and understand disputes. Fan works, edited speculation, MODs, and player headcanon cannot become verified main-story facts.
+1. 目标版本的对话、过场动画、任务日志、图鉴百科以及可核实的实况游玩记录。
+2. 官方剧情资料、设定集与更新日志；核实其是否属于本作、是否含剧透，以及是否补充了游戏本体之外的内容。
+3. 带原文引用的 Wiki、剧情梳理与完整攻略。涉及关键角色生死、背叛、路线锁死、结局或版本争议时，尽量回到直接证据，或通过独立来源交叉核对。
+4. 社区讨论仅用于发现线索与了解争议。二创作品、剪辑猜测、MOD 与玩家脑补不能成为经过核实的主线事实。
 
-Search using the Chinese, English, and original-language game titles, focusing on characters, quests, cutscenes, routes, and endings relevant to the gap. For Chinese terminology, check the official localization rather than merely converting Traditional Chinese characters to Simplified Chinese. Without a reliable official translation, consistently use a common or provisional translation and record the original at first mention.
+使用中文、英文及原语言游戏名检索，聚焦与缺口相关的角色、任务、过场、路线与结局。中文术语须核对官方本地化译名，而不是直接将繁体字转为简体字。若无可靠官方译名，统一采用常用译名或暂定译名，并在首次出现时记录原文。
 
-Actually read the relevant content. For videos, record the title, URL, timestamps, and segments watched. If only a transcript is available, state that the evidence comes solely from the transcript; do not claim to have verified actions or visuals. For files, record paths and pages/lines/paragraphs. Mark inaccessible pages as unread and use an available source instead. Without search capability, work from user materials and disclose the lack of external verification.
+务必实际阅读相关内容。视频类资料须记录标题、URL、时间戳与观看片段；如果只有字幕转录，须注明证据仅来自转录文本，不得声称已核实动作或画面。文件类资料须记录路径及页码/行号/段落。无法访问的页面标记为未读，并改用可用来源。缺乏联网检索能力时，基于用户资料开展工作并说明缺少外部核验。
 
-A single chain of reposts is not multiple-source evidence. Do not impose a source quota for every ordinary description, or reject a clear original cutscene because a second source is unavailable. Focus verification effort on doubts with substantial consequences.
+同一条搬运链不算多源印证。不要对每句普通描写强加来源配额，也不要因找不到第二来源而否定清晰的原作过场。把核查精力集中在后果重大的存疑之处。
 
-## Record facts and their authority
+## 记录事实及其权威性
 
-Assign IDs such as `S001` to sources actually used, recording title, link/path, edition/route, location, and access date. Assign IDs such as `F001` to important reusable facts.
+为实际使用的来源分配 `S001` 这类编号，记录标题、链接/路径、适用版本/路线、位置与访问日期。为可复用的重要事实分配 `F001` 这类编号。
 
-| Category | Use |
+| 类别 | 用途 |
 |---|---|
-| Original fact | Supported by evidence and applicable to the current edition/route; may constrain the prose |
-| Claim/rumor within the original | Confirms only that a character/document makes the claim, not that it is true |
-| Reasonable inference | Derived from evidence rather than directly stated; cannot independently determine a main-story outcome |
-| Novelization addition | A non-decisive detail added for expression; maintain consistency only within this book |
-| User-selected adaptation | A route, custom-character setting, or deviation from the original explicitly chosen by the user; retain its scope and basis |
-| Awaiting verification | Do not write it as an established fact in the affected prose |
+| 原作事实 | 有证据支持且适用于当前版本/路线；可约束正文写作 |
+| 原作内说法/传闻 | 仅证实某角色或文献如此宣称，不证明内容属实 |
+| 合理推论 | 基于证据推演而非原文直述；不能独立决定主线结果 |
+| 小说化补充 | 为表达需要增加的非决定性细节；仅在本书内保持一致 |
+| 用户选定改编 | 用户明确选定的路线、自定义角色设定或对原作的偏离；保留适用范围与依据 |
+| 待核实 | 不得在受影响的正文中写成既定事实 |
 
-Facts may also be marked applicable, conflicting, or superseded by a newer edition. When superseding a fact, retain the edition to which the old entry applies; a newer edition must not retroactively overwrite an adaptation of an older one. Judge source authority separately from in-world narrative reliability: an unreliable narrator in the game may still be lying.
+事实还可标注为适用、存在冲突或已被新版本取代。新版本取代旧条目时，保留旧条目适用的版本；新版本不得追溯覆盖对旧版本的改编。将资料来源的权威性与作品内部叙述的可靠性分开判断：游戏中的不可靠叙述者仍可能在撒谎。
 
-A minimal fact entry includes its content, category, source and location, scope of applicability, who knows it when, and when the original reveals it to the reader/player. Do not use one omniscient setting entry as a substitute for both character knowledge and reader revelation timing.
+一条最简事实记录应包含：内容、类别、来源与位置、适用范围、谁在何时得知，以及原作何时向读者/玩家揭示。不要用一条全知设定条目同时替代角色认知与读者揭示时机。
 
-## Resolve conflicts and research gaps
+## 解决矛盾与调研缺口
 
-First compare work/edition, route, period, translation, missing transcript lines, speaker, and MOD status. Correct directly when the evidence resolves the issue. When two sources conflict, retain both sources and affected events; do not vote by popularity or narrative convenience.
+先比对作品/版本、路线、时间段、翻译、缺失的字幕行、说话者以及 MOD 状态。证据能解决的问题直接修正。当两份来源相互冲突时，保留双方来源及受影响事件；不要按热度或叙事便利表决。
 
-If the issue remains unresolved, distinguish:
+若问题仍未解决，须作区分：
 
-- **Critical factual gap**: life or death, decision motive, time of joining the party, key item, ability acquisition, route condition, or ending. Pause dependent chapters or passages and state the specific gap. Continue the shared opening and independent research/planning where possible.
-- **Noncritical expression gap**: an ordinary sound, action transition, or sensory description without plot significance. Add a small amount when it creates no new rule, injury, weather-dependent mechanism, or future obligation; do not ask about every sentence.
-- **Deliberate ambiguity in the original**: mark it as intentional, rather than treating it as missing information that must be uncovered and filled in.
+- **关键事实缺口**：生死、抉择动机、入队时间、关键物品、能力获取、路线条件或结局。暂停依赖该事实的章节或段落，并说明具体缺口。尽可能继续推进共通开篇以及独立的调研/规划。
+- **非关键表达缺口**：不具剧情意义的普通声响、动作衔接或感官描写。在不引入新规则、伤势、依赖天气的机制或后续义务的前提下，可少量补充；不必逐句询问。
+- **原作刻意留白**：明确标为刻意留白，不要当作必须查清填满的缺失信息。
 
-If the user requests a trial draft despite insufficient information, clearly identify it as a trial and state its limited scope. Do not claim it passed verification or advance the official main-story state. Turning vague guesses into definite prose does not improve credibility.
+如果用户在资料不足时仍要求先写试写稿，须明确标示为试写稿并说明其有限范围，不得宣称已通过核实或推进正式主线状态。把含糊猜测写成斩钉截铁的正文并不能提高可信度。
 
-## Control research scope
+## 控制调研范围
 
-For a complete adaptation, first establish the main-story skeleton from the opening to the selected ending; add character voices, on-scene actions, and quest connections chapter by chapter. Before the outline is settled, there is no need to collect every collectible, dialogue branch, or side-story encyclopedia entry.
+完整改编时，先建立从开篇到选定结局的主线骨架；再逐章补充角色口吻、现场动作与任务衔接。大纲未定前，无需搜集所有收集品、对话分支或支线图鉴条目。
 
-Existing `game-guide` material or the user's knowledge base may provide leads. Reassess whether it supports the current plot facts. Do not copy every operational detail from a walkthrough, or automatically trigger walkthrough collection and knowledge-base ingestion to write a novel.
+已有的 `game-guide` 资料或用户知识库可提供线索，但须重新评估其是否支撑当前剧情事实。不要把攻略中的每条操作细节都照搬进小说，也不要为了写小说而自动触发攻略收集与知识库入库。
 
-Respect user-imposed spoiler boundaries; do not read ahead on your own to ensure whole-book coverage. Record where research coverage ends and complete that scope first. A full-main-story project without spoiler restrictions may research the finale, but the novel must still reveal information gradually as the original does.
+严格遵守用户划定的剧透边界；不要为了追求全书覆盖而自行提前阅读后续内容。记录调研覆盖的截止点，先完成该范围。无剧透限制的全主线项目可以调研至终局，但小说正文仍须按原作节奏逐步揭示信息。

@@ -1,4 +1,4 @@
-"""Exercise CLI budgeting and failure paths without images or model requests."""
+"""在无真实图片和模型请求的条件下测试 CLI 预算检查与失败路径。"""
 
 import json
 import subprocess

@@ -1,4 +1,4 @@
-"""TraeX available-history snapshots; no source writes, no model summarization."""
+"""TraeX 可用历史快照打包器；不写入源文件，不调用模型摘要。"""
 import datetime as dt
 import hashlib
 import json
@@ -24,8 +24,8 @@ def readable(item):
     if isinstance(content, str): return content
     if isinstance(content, list) and all(isinstance(p,dict) and p.get('type') in ('text','input_text','output_text') and isinstance(p.get('text'),str) for p in content):
         return '\n'.join(p['text'] for p in content)
-    # Multimodal blocks, tool arguments/results and unknown fields stay visible
-    # as JSON, and the original source also retains their exact representation.
+    # 多模态块、工具参数/结果与未知字段以 JSON 形式保留可见，
+    # 同时原始源文件也按字节保留其精确结构。
     return json.dumps(item, ensure_ascii=False, indent=2)
 
 
@@ -42,7 +42,7 @@ def rollout_messages(path):
     seen = set()
     for line in path.open(errors='replace'):
         try: record = json.loads(line)
-        except ValueError: continue  # Exact unfinished/malformed bytes remain in the source artifact.
+        except ValueError: continue  # 未写完或格式损坏的原始字节仍完整保留在源文件产物中。
         kind = record.get('type'); payload = record.get('payload',{})
         if not isinstance(payload, dict): continue
         if kind == 'response_item': items = [payload]
@@ -75,8 +75,7 @@ def archive_thread(thread, rollout, history, source, directory, source_label=Non
             if history is not None:
                 for row in history.execute('SELECT * FROM thread_items WHERE thread_id=? ORDER BY rollout_ordinal,item_id',(thread['id'],)):
                     output.write(json.dumps(dict(row),ensure_ascii=False)+'\n');count+=1
-        # Use the projection for the readable conversation; retain both sources
-        # to recover revisions/compactions and additional fields later.
+        # 使用投影生成可读对话，同时保留两份原始数据，便于后续恢复修订、压缩与额外字段。
         sources.append(projection);names.append('thread-items.jsonl')
         turns=Path(temp)/'trae-turns.jsonl'
         with turns.open('x') as output:

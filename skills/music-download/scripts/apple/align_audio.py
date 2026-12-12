@@ -1,4 +1,4 @@
-"""Estimate recording delay from independent normalized waveform correlations."""
+"""通过多个独立时间窗口的归一化波形相关性估算录音延迟。"""
 
 import argparse
 import json
@@ -35,7 +35,7 @@ def estimate(recording, reference, start, window, max_offset):
     energy = np.dot(ref, ref)
     if energy < 1e-9:
         raise ValueError("Silent reference window")
-    # FFT convolution supplies every sliding dot product without a quadratic loop.
+    # 利用 FFT 卷积一次求得所有滑动点积，避免二次复杂度循环。
     size = 1 << (len(capture) + len(ref) - 2).bit_length()
     dots = np.fft.irfft(np.fft.rfft(capture, size) * np.fft.rfft(ref[::-1], size), size)
     dots = dots[len(ref)-1:len(capture)]

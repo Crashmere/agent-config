@@ -1,4 +1,4 @@
 interface:
-  display_name: "UI Redesign Workflow"
-  short_description: "End-to-end web UI/UX redesign, HTML prototypes, and handoffs"
-  default_prompt: "Use $ui-redesign-workflow to audit, prototype with interactive HTML, align decisions, refactor full-stack UI/UX, visually verify across desktop and mobile, and generate a fresh-session handoff prompt."
+  display_name: "UI 重构工作流"
+  short_description: "端到端 Web UI/UX 重构、HTML 原型与交接"
+  default_prompt: "使用 $ui-redesign-workflow 完成界面诊断、可交互 HTML 原型设计、决策对齐、全栈 UI/UX 重构、桌面与移动端视觉复核，并生成新会话交接提示词。"

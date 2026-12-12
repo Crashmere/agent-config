@@ -1,24 +1,22 @@
 #!/usr/bin/env python3
 """
-Folio <-> epub-polish bridge CLI.
+Folio <-> epub-polish 同步桥接 CLI。
 
-Connects to the personal Folio service over an authorized SSH session
-(default host: `nas`, remote loopback `127.0.0.1:18090`) using Python's
-standard library only.
+通过已授权的 SSH 会话连接到个人 Folio 服务（默认主机：`nas`，远端回环地址
+`127.0.0.1:18090`），仅使用 Python 标准库。
 
-By default (`--transport auto` / `ssh-exec`), requests are bridged over a
-single persistent SSH stdio helper directly to `127.0.0.1:18090` on the host,
-which starts in <1s and works even when the SSH key sets `no-port-forwarding`.
-Use `--transport tunnel` for local `-L` TCP forwarding or `--direct-url` when
-running directly on the Folio host.
+默认模式（`--transport auto` / `ssh-exec`）通过单条持久 SSH stdio 辅助进程
+直连目标主机上的 `127.0.0.1:18090`，启动耗时小于 1 秒，且在 SSH 密钥设置了
+`no-port-forwarding` 时依然可用。使用 `--transport tunnel` 可启用本地 `-L`
+TCP 端口转发；直接在 Folio 宿主机上运行时可使用 `--direct-url`。
 
-Subcommands:
-  list           List/search EPUB books in Folio
-  audit          On-demand EPUB quality audit (runs over loopback on the host)
-  pull           Download a Folio book's original EPUB + metadata snapshot
-  replace        Upload a polished EPUB and replace an existing Folio book in place
-  publish-split  Upload split volume EPUBs and move the source omnibus to Trash
-  upload         Upload one or more new polished EPUBs into Folio
+子命令：
+  list           列出/搜索 Folio 中的电子书
+  audit          按需执行 EPUB 质量审计（在宿主机回环地址上运行）
+  pull           下载 Folio 书籍原件与元数据快照
+  replace        上传精修 EPUB 并原地替换 Folio 中已有书籍
+  publish-split  上传拆分后的分卷 EPUB 并将源合集移入回收站
+  upload         上传一本或多本新精修的 EPUB 到 Folio
 """
 from __future__ import annotations
 
@@ -41,7 +39,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-CHUNK_SIZE = 16 * 1024 * 1024  # 16 MiB (Folio limit is 32 MiB)
+CHUNK_SIZE = 16 * 1024 * 1024  # 16 MiB（Folio 上限为 32 MiB）
 DEFAULT_SSH_HOST = os.environ.get("FOLIO_SSH_HOST", "nas")
 DEFAULT_REMOTE_PORT = int(os.environ.get("FOLIO_REMOTE_PORT", "18090"))
 DEFAULT_TRANSPORT = os.environ.get("FOLIO_TRANSPORT", "auto")
@@ -160,7 +158,7 @@ def find_free_port() -> int:
 
 
 class FolioClient:
-    """HTTP client talking to Folio directly, over SSH stdio bridge, or via SSH -L tunnel."""
+    """与 Folio 通信的 HTTP 客户端，支持直连、SSH stdio 桥接或 SSH -L 隧道。"""
 
     def __init__(
         self,
@@ -347,7 +345,7 @@ class FolioClient:
             self._start_ssh_exec()
             return self
 
-        # auto: prefer ssh-exec (fast, works with no-port-forwarding); fall back to tunnel only if remote python3 is missing
+        # auto：优先使用 ssh-exec（启动快且兼容 no-port-forwarding）；仅在远端缺少 python3 时回退至 tunnel
         try:
             self._start_ssh_exec()
             return self
@@ -957,7 +955,7 @@ for b in books:
                         issues.append(f"lowres_cover({w}x{h})")
                         score += 2
 
-                # Inspect CSS for hardcoded dark ink, device font URLs, calibre/epubBuilder artifacts
+                # 检查 CSS 中的硬编码深色字色、设备字体 URL 以及 calibre/epubBuilder 残留
                 has_dark_ink = False
                 has_bad_font = False
                 has_rough_gen = False
@@ -979,7 +977,7 @@ for b in books:
                     issues.append("calibre_or_legacy_css")
                     score += 1
 
-                # Sample up to 8 XHTML docs for blank/<title>未知</title> and noteref presence
+                # 抽样检查最多 8 个 XHTML 文档的空白/<title>未知</title> 与 noteref 情况
                 bad_titles = 0
                 sample = xhtml_paths[:8] if len(xhtml_paths) <= 8 else (xhtml_paths[:4] + xhtml_paths[len(xhtml_paths)//2 : len(xhtml_paths)//2 + 4])
                 for xp in sample:
@@ -1266,69 +1264,69 @@ def cmd_upload(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="Folio <-> epub-polish sync CLI")
-    p.add_argument("--host", default=DEFAULT_SSH_HOST, help="SSH alias for Folio host (default: nas)")
-    p.add_argument("--remote-port", type=int, default=DEFAULT_REMOTE_PORT, help="Remote Folio loopback port (default: 18090)")
-    p.add_argument("--direct-url", default="", help="Direct Folio HTTP origin (skips SSH, e.g. http://127.0.0.1:18090)")
+    p = argparse.ArgumentParser(description="Folio <-> epub-polish 同步 CLI")
+    p.add_argument("--host", default=DEFAULT_SSH_HOST, help="Folio 宿主机的 SSH 别名（默认：nas）")
+    p.add_argument("--remote-port", type=int, default=DEFAULT_REMOTE_PORT, help="远端 Folio 回环端口（默认：18090）")
+    p.add_argument("--direct-url", default="", help="直接访问的 Folio HTTP 地址（跳过 SSH，如 http://127.0.0.1:18090）")
     p.add_argument(
         "--transport",
         default=DEFAULT_TRANSPORT,
         choices=["auto", "ssh-exec", "tunnel"],
-        help="SSH transport mode (default: auto -> persistent SSH stdio bridge; use 'tunnel' for ssh -L)",
+        help="SSH 传输模式（默认：auto -> 持久 SSH stdio 桥接；使用 'tunnel' 启用 ssh -L）",
     )
 
     sub = p.add_subparsers(dest="command", required=True)
 
-    sp_list = sub.add_parser("list", help="List or search books in Folio")
-    sp_list.add_argument("--query", "-q", default="", help="Filter by title/author/series")
-    sp_list.add_argument("--series", default="", help="Filter by exact series name")
-    sp_list.add_argument("--format", default="epub", help="Format filter (default: epub; use 'all' for all)")
-    sp_list.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope (default: all)")
-    sp_list.add_argument("--recent", type=int, default=0, help="Show the N most recently added books")
-    sp_list.add_argument("--sort", default="", choices=["", "title", "progress", "added"], help="Sort order")
+    sp_list = sub.add_parser("list", help="列出或搜索 Folio 中的书籍")
+    sp_list.add_argument("--query", "-q", default="", help="按书名/作者/系列筛选")
+    sp_list.add_argument("--series", default="", help="按精确系列名筛选")
+    sp_list.add_argument("--format", default="epub", help="格式筛选（默认：epub；传 'all' 表示全部）")
+    sp_list.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="可见范围（默认：all）")
+    sp_list.add_argument("--recent", type=int, default=0, help="显示最近添加的 N 本书")
+    sp_list.add_argument("--sort", default="", choices=["", "title", "progress", "added"], help="排序方式")
     sp_list.add_argument(
         "--trashed", action="store_true",
-        help="List trashed books instead (Folio ignores query, series, and format filters in Trash)",
+        help="改为列出回收站中的书籍（Folio 在回收站模式下会忽略 query、series 和 format 筛选）",
     )
-    sp_list.add_argument("--json", action="store_true", help="Output raw JSON")
+    sp_list.add_argument("--json", action="store_true", help="输出原始 JSON")
     sp_list.set_defaults(func=cmd_list)
 
-    sp_audit = sub.add_parser("audit", help="On-demand EPUB quality audit on Folio library")
-    sp_audit.add_argument("--query", "-q", default="", help="Filter by title/author/series")
-    sp_audit.add_argument("--series", default="", help="Filter by exact series name")
-    sp_audit.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope (default: all)")
-    sp_audit.add_argument("--recent", type=int, default=0, help="Audit only the N most recently added EPUBs")
-    sp_audit.add_argument("--book-id", action="append", help="Audit specific book ID(s)")
-    sp_audit.add_argument("--only-issues", action="store_true", help="Hide clean low-priority books")
-    sp_audit.add_argument("--json", action="store_true", help="Output JSON")
+    sp_audit = sub.add_parser("audit", help="对 Folio 书库执行按需 EPUB 质量审计")
+    sp_audit.add_argument("--query", "-q", default="", help="按书名/作者/系列筛选")
+    sp_audit.add_argument("--series", default="", help="按精确系列名筛选")
+    sp_audit.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="可见范围（默认：all）")
+    sp_audit.add_argument("--recent", type=int, default=0, help="仅审计最近添加的 N 本 EPUB")
+    sp_audit.add_argument("--book-id", action="append", help="审计指定的 book ID（可重复）")
+    sp_audit.add_argument("--only-issues", action="store_true", help="隐藏无问题的低优先级书籍")
+    sp_audit.add_argument("--json", action="store_true", help="输出 JSON")
     sp_audit.set_defaults(func=cmd_audit)
 
-    sp_pull = sub.add_parser("pull", help="Download a Folio book original + metadata snapshot")
-    sp_pull.add_argument("--book-id", default="", help="Exact Folio book ID (b_...)")
-    sp_pull.add_argument("--query", "-q", default="", help="Search query when unique")
-    sp_pull.add_argument("--format", default="epub", help="Format filter when using --query (default: epub; use 'pdf' or 'all')")
-    sp_pull.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="Visibility scope to search (default: all)")
-    sp_pull.add_argument("--out-dir", required=True, help="Local directory to save source EPUB/PDF and metadata JSON")
-    sp_pull.add_argument("--overwrite", action="store_true", help="Overwrite existing filename in out-dir")
+    sp_pull = sub.add_parser("pull", help="下载 Folio 书籍原件及元数据快照")
+    sp_pull.add_argument("--book-id", default="", help="精确的 Folio book ID（b_...）")
+    sp_pull.add_argument("--query", "-q", default="", help="唯一匹配时使用的搜索关键词")
+    sp_pull.add_argument("--format", default="epub", help="配合 --query 使用的格式筛选（默认：epub；可用 'pdf' 或 'all'）")
+    sp_pull.add_argument("--scope", default="all", choices=["all", "normal", "hidden"], help="搜索的可见范围（默认：all）")
+    sp_pull.add_argument("--out-dir", required=True, help="保存源 EPUB/PDF 和元数据 JSON 的本地目录")
+    sp_pull.add_argument("--overwrite", action="store_true", help="覆盖 out-dir 中已存在的同名文件")
     sp_pull.set_defaults(func=cmd_pull)
 
-    sp_rep = sub.add_parser("replace", help="Upload a polished EPUB to replace an existing Folio book in place")
-    sp_rep.add_argument("--book-id", required=True, help="Target Folio book ID to replace in place")
-    sp_rep.add_argument("--epub", required=True, help="Path to verified polished EPUB")
-    sp_rep.add_argument("--preserve-custom-cover", action="store_true", help="Keep existing custom cover if present")
-    sp_rep.add_argument("--preserve-tags", action="store_true", help="Keep existing Folio tags instead of replacing from OPF")
+    sp_rep = sub.add_parser("replace", help="上传精修 EPUB 原地替换 Folio 中已有书籍")
+    sp_rep.add_argument("--book-id", required=True, help="待原地替换的目标 Folio book ID")
+    sp_rep.add_argument("--epub", required=True, help="经校验的精修 EPUB 路径")
+    sp_rep.add_argument("--preserve-custom-cover", action="store_true", help="保留已有的自定义封面（如有）")
+    sp_rep.add_argument("--preserve-tags", action="store_true", help="保留现有的 Folio 标签，不以 OPF 标签覆盖")
     sp_rep.set_defaults(func=cmd_replace)
 
-    sp_split = sub.add_parser("publish-split", help="Upload split volume EPUBs and move source omnibus to Trash")
-    sp_split.add_argument("--source-book-id", required=True, help="Original omnibus book ID in Folio")
-    sp_split.add_argument("--scope", default="", choices=["", "normal", "hidden"], help="Target visibility scope for split volumes (default: inherit from source)")
-    sp_split.add_argument("--keep-source", action="store_true", help="Do not trash the source omnibus after upload")
-    sp_split.add_argument("epubs", nargs="+", help="Paths to verified polished volume EPUBs (in order)")
+    sp_split = sub.add_parser("publish-split", help="上传拆分后的分卷 EPUB 并将源合集移入回收站")
+    sp_split.add_argument("--source-book-id", required=True, help="Folio 中原始合集的 book ID")
+    sp_split.add_argument("--scope", default="", choices=["", "normal", "hidden"], help="分卷的目标可见范围（默认：继承源书范围）")
+    sp_split.add_argument("--keep-source", action="store_true", help="上传完成后不将源合集移入回收站")
+    sp_split.add_argument("epubs", nargs="+", help="经校验的精修分卷 EPUB 路径（按顺序）")
     sp_split.set_defaults(func=cmd_publish_split)
 
-    sp_up = sub.add_parser("upload", help="Upload one or more polished EPUBs as new books in Folio")
-    sp_up.add_argument("--scope", default="normal", choices=["normal", "hidden"], help="Target visibility scope (default: normal)")
-    sp_up.add_argument("epubs", nargs="+", help="Paths to verified polished EPUBs")
+    sp_up = sub.add_parser("upload", help="将一本或多本精修 EPUB 作为新书上传至 Folio")
+    sp_up.add_argument("--scope", default="normal", choices=["normal", "hidden"], help="目标可见范围（默认：normal）")
+    sp_up.add_argument("epubs", nargs="+", help="经校验的精修 EPUB 路径")
     sp_up.set_defaults(func=cmd_upload)
 
     return p

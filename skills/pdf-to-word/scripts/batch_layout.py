@@ -1,7 +1,7 @@
-"""Reusable PDF layout extraction. Coordinates normalized to an A4-width page.
+"""可复用的 PDF 版面提取模块，坐标统一归一化至 A4 宽度页面。
 
-Automatic extraction is deliberately separated from review overrides. An OCR
-score is a routing signal, not a proof of accuracy. Source PDFs are read only.
+自动提取与人工复核覆盖配置严格分离。OCR 置信度仅作路由信号，
+不能证明识别准确。源 PDF 仅作只读访问。
 """
 from pathlib import Path
 import re, json
@@ -12,7 +12,7 @@ import cv2
 from pipeline_config import ROOT, WORK, source
 
 def route(pdf):
-    """Initial routing only; plausible but corrupt text still needs review."""
+    """仅作初始路由；看似正常但已损坏的文字层仍需人工复核。"""
     methods=[]
     for page in pdf:
         text=page.get_text();n=len(text.strip())
@@ -70,7 +70,7 @@ def native_lines(page,maps):
                 spans.append({'text':clean(s['text'],s['font'],maps),'bbox':r,
                     'size':s['size']*scale*size_scale,'font':s['font'],'flags':s['flags'],'origin':[v*scale for v in s['origin']]})
             if spans:lines.append({'bbox':[min(s['bbox'][0] for s in spans),min(s['bbox'][1] for s in spans),max(s['bbox'][2] for s in spans),max(s['bbox'][3] for s in spans)],'spans':spans})
-    # PDF often emits superscripts, Latin and Chinese on separate lines.
+    # PDF 常将上标、拉丁字符与汉字拆分到不同行对象中输出。
     groups=[]
     for l in sorted(lines,key=lambda l:(l['bbox'][1],l['bbox'][0])):
         r=l['bbox'];cy=(r[1]+r[3])/2

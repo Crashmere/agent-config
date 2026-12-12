@@ -1,4 +1,4 @@
 interface:
-  display_name: "Music Download"
-  short_description: "Acquire music, lyrics and album covers"
-  default_prompt: "Use $music-download to acquire the requested music, lyrics or album cover with matching versions, source provenance and verified outputs."
+  display_name: "音乐下载"
+  short_description: "获取音乐、歌词与专辑封面"
+  default_prompt: "使用 $music-download 获取所需音乐、歌词或专辑封面，确保版本匹配、来源清晰并完成输出校验。"

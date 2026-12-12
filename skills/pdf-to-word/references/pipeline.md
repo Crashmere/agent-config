@@ -1,35 +1,35 @@
-# Execution and configuration
+# 执行与配置
 
-## Contents
+## 目录
 
-- Workspace and dependencies
-- Main workflow commands
-- Document configuration
-- Second OCR engine and formula tools
-- Tool maintenance and validation
+- 工作区与依赖
+- 主流程命令
+- 文档配置
+- 第二套 OCR 引擎与公式工具
+- 工具维护与验证
 
-## Workspace and dependencies
+## 工作区与依赖
 
-Run the code in the repository's scripts directory directly, keeping work data outside the repository. PDF_WORD_WORKSPACE defaults to the current directory; the main entry point refuses to run if it is inside the skill repository. Do not create .venv, models, inputs, outputs, or OCR caches inside the skill directory.
+直接运行仓库 `scripts` 目录中的代码，并将工作数据保存在仓库之外。`PDF_WORD_WORKSPACE` 默认指向当前目录；若指向 skill 仓库内部，主入口会拒绝运行。切勿在 skill 目录内创建 `.venv`、`models`、输入、输出或 OCR 缓存。
 
-| Path in the task directory | Contents |
+| 任务目录路径 | 内容 |
 | --- | --- |
-| input/ | PDFs to convert; use a unique filename for each and retain provenance |
-| config/overrides.json | Optional document configuration; use the default policy when absent |
-| `work/batch/<filename>/` | Hashes, layout, OCR, images, audits, and check results |
-| work/batch/rendered/ | Previews actually exported by LibreOffice |
-| output/ | Word files, summary reports, and an optional delivery archive |
-| models/ | Default local OCR model cache; can point to a shared external path |
+| `input/` | 待转换的 PDF；每个文件使用唯一文件名并保留来源信息 |
+| `config/overrides.json` | 可选的文档级配置；缺失时使用默认策略 |
+| `work/batch/<filename>/` | 哈希、版面、OCR、图片、审计与检查结果 |
+| `work/batch/rendered/` | 由 LibreOffice 实际导出的预览 PDF |
+| `output/` | Word 成品、汇总报告及可选交付压缩包 |
+| `models/` | 默认本地 OCR 模型缓存；也可指向外部共享路径 |
 
-Use python-environment to select a healthy isolated environment, and confirm that PyMuPDF, python-docx, Pillow, OpenCV, RapidOCR, ONNX Runtime, and other dependencies import successfully. If installation is needed, use the verified dependency set in [scripts/requirements.txt](../scripts/requirements.txt) and follow that skill's installation method. Do not rebuild an existing usable environment just to run this skill.
+使用 `python-environment` 选择健康的隔离环境，并确认 PyMuPDF、python-docx、Pillow、OpenCV、RapidOCR、ONNX Runtime 等依赖均可正常导入。如需安装依赖，使用 [scripts/requirements.txt](../scripts/requirements.txt) 中经验证的依赖清单并按该 skill 的安装方式执行；不要仅仅为了运行本 skill 而重建已可用的现有环境。
 
-Use the docx skill's office/validate.py for XSD validation. By default, it is located at .trae/skills/docx/scripts/office/validate.py under the user's home directory; set DOCX_VALIDATOR to its actual installation path if needed. If a required skill is missing, investigate its source through personal-skill-management; do not skip validation and claim it passed.
+XSD 校验复用 `docx` skill 的 `office/validate.py`。默认路径为用户主目录下的 `.trae/skills/docx/scripts/office/validate.py`，必要时可通过 `DOCX_VALIDATOR` 指定实际安装路径。若缺少必需 skill，通过 `personal-skill-management` 排查其来源，切勿跳过校验却宣称通过。
 
-Export previews with LibreOffice; Microsoft Word activation is not required. SOFFICE can specify the executable path; otherwise, discovery uses PATH and macOS application paths. Current default Chinese fonts are Songti SC/Heiti SC, and the English font is Times New Roman. Outside macOS, first confirm fonts and the rendering environment. Apple Vision is available only on macOS.
+预览导出依赖 LibreOffice，无需激活 Microsoft Word。可通过 `SOFFICE` 指定可执行文件路径；未设置时自动查找 `PATH` 与 macOS 应用路径。当前默认中文字体为 `Songti SC` / `Heiti SC`，英文字体为 `Times New Roman`。在非 macOS 平台上运行前，须先确认字体与渲染环境。Apple Vision 仅在 macOS 上可用。
 
-## Main workflow commands
+## 主流程命令
 
-Run these examples in the actual task directory. Set PDF_WORD_SKILL and PDF_WORD_PY to the current skill location and isolated-environment interpreter; avoid copying paths from an old machine.
+在实际任务目录中运行以下示例。将 `PDF_WORD_SKILL` 与 `PDF_WORD_PY` 设为当前机器上的 skill 路径和隔离环境解释器，避免照搬旧机器路径。
 
 ~~~sh
 PDF_WORD_SKILL="$HOME/agent-config/skills/pdf-to-word"
@@ -39,46 +39,46 @@ export PYTHONDONTWRITEBYTECODE=1
 
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/convert_batch.py" --help
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/convert_batch.py" prepare
-# Compare layout.txt in work/batch with the source images before choosing configuration or OCR.
+# 在决定配置或 OCR 策略前，先将 work/batch 中的 layout.txt 与原图对照检查。
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/convert_batch.py" build
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/convert_batch.py" render
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/convert_batch.py" check
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/batch_coverage.py"
 ~~~
 
-Append a filename after a stage to process only that document, for example prepare example --mode ocr. The supported modes are auto, native, and ocr; mode affects only prepare or all. The all stage chains the main stages; its output still needs visual review and source-coverage checks. Do not blindly apply defaults to a full batch of an unfamiliar document type without trial conversion.
+在阶段名后追加文件名即可只处理单个文档，例如 `prepare example --mode ocr`。支持的模式为 `auto`、`native` 与 `ocr`；`--mode` 仅对 `prepare` 或 `all` 生效。`all` 阶段会串联执行主要阶段，但其输出仍需目视检查与源覆盖率核查。面对陌生文档类型时，切勿跳过试转直接对整批文件套用默认参数。
 
-Running build again overwrites generated Word files with the same names. Save user-edited files separately rather than making them rebuild targets. Caches are bound to source hashes, audits to Word hashes, and rendering records to Word and preview hashes. If a source file changes under the same name, use a new filename or remove that file's work directory only after confirming that the old cache may be deleted, then run prepare again.
+重复运行 `build` 会覆盖同名生成的 Word 文件；用户手工修改过的文件应另行保存，切勿作为重建目标。缓存绑定源文件哈希，审计绑定 Word 哈希，渲染记录绑定 Word 与预览哈希。若同名源文件发生变更，应改用新文件名，或仅在确认旧缓存可删除后移除对应工作目录，再重新运行 `prepare`。
 
-## Document configuration
+## 文档配置
 
-Use [assets/overrides.example.json](../assets/overrides.example.json) as a reference to create config/overrides.json in the task directory. The example illustrates the format only; do not copy its page counts or cover policy without inspection.
+参考 [assets/overrides.example.json](../assets/overrides.example.json) 在任务目录创建 `config/overrides.json`。示例仅展示格式结构，切勿未经检查直接照抄其中的页数或封面策略。
 
-| Field | Meaning |
+| 字段 | 含义 |
 | --- | --- |
-| source_sha256 | Source PDF hash; nonempty configuration must bind to the current source file |
-| cover_image | Defaults to true: preserve the first page as a cover image; explicitly set false when there is no cover |
-| page_methods | Optional native/ocr entries by physical page; length must equal the total page count |
-| full_image_pages | Additional pages to preserve as full-page images, numbered from 1 |
-| regions | Page-number strings mapped to lists of rectangles in [x0,y0,x1,y1] format |
-| replace | Text replacements verified against the source images; document-specific configuration, not automatically generalized |
+| `source_sha256` | 源 PDF 哈希；非空配置必须绑定到当前源文件 |
+| `cover_image` | 默认为 `true`（将首页保留为封面图）；无封面时显式设为 `false` |
+| `page_methods` | 可选的逐物理页 `native`/`ocr` 列表，长度必须等于总页数 |
+| `full_image_pages` | 额外需要保留为整页图的页码列表（从 1 开始编号） |
+| `regions` | 页码字符串到 `[x0,y0,x1,y1]` 矩形列表的映射 |
+| `replace` | 对照原图核实过的文本替换映射；属文档专属配置，不自动泛化 |
 
-Rectangles use the top-left corner as the origin and a normalized page width of 595.276 pt, with height calculated from the source aspect ratio. Crops must fully cover every text box replaced by an image; check captions and edge markers too. Preserving an image does not make its text editable.
+矩形坐标以左上角为原点，页面宽度归一化为 `595.276 pt`，高度按源页宽高比折算。裁切框必须完整覆盖被图片替代的所有文本框，同时核查图注与页边标记。保留为原图并不会让其中文字变得可编辑。
 
-| Environment variable | Purpose |
+| 环境变量 | 用途 |
 | --- | --- |
-| PDF_WORD_WORKSPACE | External task directory; defaults to the current directory |
-| PDF_WORD_MODELS | External model cache; defaults to models/ in the task directory |
-| SOFFICE | LibreOffice executable |
-| DOCX_VALIDATOR | Validation script from the installed docx skill |
+| `PDF_WORD_WORKSPACE` | 外部任务目录，默认为当前工作目录 |
+| `PDF_WORD_MODELS` | 外部模型缓存目录，默认为任务目录下的 `models/` |
+| `SOFFICE` | LibreOffice 可执行文件路径 |
+| `DOCX_VALIDATOR` | 已安装 `docx` skill 提供的校验脚本路径 |
 
-Keep source code read-only during execution. Use PYTHONDONTWRITEBYTECODE=1 to avoid generating caches in the source directory. Models download on first use according to the RapidOCR configuration. Point PDF_WORD_MODELS to an existing cache for reuse; do not copy models into the repository.
+执行期间保持源代码只读，使用 `PYTHONDONTWRITEBYTECODE=1` 避免在源码目录生成字节码缓存。模型首次运行时按 RapidOCR 配置自动下载；可将 `PDF_WORD_MODELS` 指向已有缓存目录复用，切勿将模型复制到仓库中。
 
-The generator substitutes default fonts, limits body and table font sizes, and heuristically aligns headers and first columns. It prioritizes content and stable pagination. When design fidelity matters, adjust against the source styling and validate; editability alone does not establish format fidelity.
+生成器会替换为默认字体、限制正文与表格字号，并启发式对齐表头与首列，以优先保障内容准确与分页稳定。若版式保真要求更高，应按源样式调优并验证；仅具备可编辑性不代表格式完全保真。
 
-## Second OCR engine and formula tools
+## 第二套 OCR 引擎与公式工具
 
-On macOS, you can compile the Vision helper into the task directory:
+在 macOS 上，可将 Vision 辅助工具编译至任务目录中：
 
 ~~~sh
 mkdir -p work/bin
@@ -87,29 +87,29 @@ work/bin/vision_ocr work/batch/example/page-*.png
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/batch_scan_review.py" example
 ~~~
 
-Scan comparison selects OCR pages from the layout and writes differences to scan-review.json. Each engine's strengths depend on language and glyphs; do not blindly overwrite the primary results with the second engine's output.
+扫描比对会从版面记录中筛选 OCR 页，并将分歧写入 `scan-review.json`。各引擎优势因语种与字形而异，切勿盲目用第二套引擎的输出直接覆盖主结果。
 
-word_math.py provides text, subscript, superscript, fraction, and append_equation functions for creating OMML after manual confirmation. It does not recognize PDF formulas. Each XML node can be inserted only once; assemble formulas with fresh elements, then verify subscripts, superscripts, fractions, and rendering. Exact line spacing may clip formulas.
+`word_math.py` 提供 `text`、`subscript`、`superscript`、`fraction` 与 `append_equation` 函数，用于在人工确认公式结构后构造 OMML。该脚本不识别 PDF 中的公式。每个 XML 节点只能插入一次，组装公式时必须传入新创建的元素，并验证上下标、分式与渲染效果；固定行距可能会截断公式。
 
-## Tool maintenance and validation
+## 工具维护与验证
 
-| Script | Responsibility |
+| 脚本 | 职责 |
 | --- | --- |
-| convert_batch.py / pipeline_config.py | Stage orchestration, external workspaces, hashes, and document settings |
-| batch_layout.py | Text, font repair, physical lines, tables, and OCR layout |
-| batch_convert.py | DOCX paragraphs, tables, headings, images, and pagination |
-| ocr_batch.py / vision_ocr.swift | Primary local OCR and optional second OCR engine |
-| batch_check.py / batch_coverage.py | Rendering and structure; source glyph and table coverage |
-| batch_scan_review.py | Scan-text disagreements and clues about region coverage |
-| package_results.py | Verify current file hashes and assemble the delivery archive without inventing manual review |
-| word_math.py | Helpers for editable mathematical structures |
-| smoke_pipeline.py | Validation with temporary synthetic input; no real documents retained |
+| `convert_batch.py` / `pipeline_config.py` | 阶段编排、外部工作区保护、哈希校验与文档配置 |
+| `batch_layout.py` | 文本提取、字体修复、物理行重建、表格与 OCR 版面解析 |
+| `batch_convert.py` | DOCX 段落、表格、标题、图片与分页构建 |
+| `ocr_batch.py` / `vision_ocr.swift` | 本地主 OCR 与可选第二套 OCR 引擎 |
+| `batch_check.py` / `batch_coverage.py` | 渲染与结构校验；源字形与表格单元格覆盖率核查 |
+| `batch_scan_review.py` | 扫描文本分歧与漏检区域线索 |
+| `package_results.py` | 校验当前文件哈希并打包交付归档，不虚构人工复核结论 |
+| `word_math.py` | 可编辑数学公式构造辅助函数 |
+| `smoke_pipeline.py` | 使用临时合成输入的端到端验证，不保留真实文档 |
 
-After changing the shared conversion workflow, run synthetic validation using an existing external environment and models; no real PDF is needed:
+改动共享转换流程后，利用既有外部环境与模型运行合成验证，无需真实 PDF：
 
 ~~~sh
 "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/smoke_pipeline.py"
-# Add --with-vision on macOS when the second OCR engine needs validation.
+# 在 macOS 上需要验证第二套 OCR 引擎时，追加 --with-vision。
 ~~~
 
-The self-check covers native text, editable numeric tables, Chinese scans, blank pages, rendering, XSD, coverage, hash protection, packaging, and formulas. Apple Vision is compiled and run in a temporary directory only with --with-vision. Explicitly report branches that were not run; do not expand checks to unrelated skills.
+自检覆盖原生文本、可编辑数字表格、中文扫描页、空白页、渲染、XSD、覆盖率、哈希保护、打包与公式。仅传入 `--with-vision` 时才在临时目录编译并运行 Apple Vision。如实汇报未执行的分支，不要将检查扩大到无关 skill。

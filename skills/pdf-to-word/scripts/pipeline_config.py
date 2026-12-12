@@ -1,4 +1,4 @@
-"""Workspace paths and optional, source-bound review settings."""
+"""工作区路径与可选的源文件绑定复核配置。"""
 import hashlib
 import json
 import os

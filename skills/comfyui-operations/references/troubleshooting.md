@@ -1,58 +1,58 @@
-# ComfyUI troubleshooting
+# ComfyUI 故障排查
 
-## Start with the failure class
+## 先按失败类别定位
 
 ```text
-Request rejected
-├── missing node or invalid input
-├── missing model
-└── invalid workflow/API conversion
+请求被拒绝
+├── 缺少节点或输入无效
+├── 缺少模型
+└── 工作流/API 转换无效
 
-Execution fails
-├── Python/native dependency failure
-├── CUDA, MPS, ROCm, DirectML, or CPU backend problem
-├── out of memory
-└── corrupt or incomplete model
+执行失败
+├── Python/原生依赖故障
+├── CUDA、MPS、ROCm、DirectML 或 CPU 后端问题
+├── 显存或内存不足（OOM）
+└── 模型损坏或不完整
 
-Execution succeeds but image is wrong
-├── model-family and graph mismatch
-├── wrong VAE or text encoder
-├── unsuitable sampler parameters
-├── prompt-conditioning issue
-└── stale or corrupted process/GPU state
+执行成功但图像异常
+├── 模型家族与工作流图不匹配
+├── VAE 或文本编码器错误
+├── 采样器参数不合适
+├── 提示词条件控制问题
+└── 进程/GPU 状态陈旧或损坏
 
-Image fails to load
-├── output was deleted
-├── cached execution returned an old filename
-├── wrong output type/subfolder
-└── `/view` returns 404
+图像无法加载
+├── 输出文件已被删除
+├── 缓存命中返回了旧文件名
+├── 输出类型或子目录错误
+└── `/view` 返回 404
 ```
 
-## Compare artifacts, not recollections
+## 对比产物，不要凭记忆
 
-ComfyUI PNG files commonly embed `prompt` and `workflow` JSON. Extract metadata from the last known-good and first bad outputs, then compare exact values and links. Check at least:
+ComfyUI 生成的 PNG 通常内嵌 `prompt` 与 `workflow` JSON。从最后一张已知正常图与第一张异常图中提取元数据，逐项比对精确参数与连线。至少核查：
 
-- checkpoint name and model family;
-- latent node type, width, height, and batch size;
-- model patches or alternate sampling nodes;
-- positive and negative CLIP sources;
-- VAE source;
-- seed and seed-control mode;
-- steps, CFG, sampler, scheduler, and denoise;
-- custom nodes and their versions.
+- checkpoint 名称与模型家族；
+- latent 节点类型、宽度、高度与 batch size；
+- 模型 patch 或替代采样节点；
+- 正向与负向 CLIP 来源；
+- VAE 来源；
+- seed 与 seed 控制模式；
+- steps、CFG、sampler、scheduler 与 denoise；
+- 自定义节点及其版本。
 
-Do not assume a saved workflow matches the graph embedded in an earlier image.
+不要默认已保存的工作流文件与早期图片中内嵌的图一致。
 
-## Noise or mosaic output
+## 噪点或马赛克输出
 
-Treat dense color noise or mosaic output as generated corruption, not a file-format problem, when the PNG opens correctly and has normal dimensions.
+当 PNG 可以正常打开且尺寸正常，却呈现密集彩色噪点或马赛克时，将其视为生成内容损坏，而非文件格式损坏。
 
-1. Check architecture first. For example, an SDXL/Pony checkpoint requires an SDXL-compatible graph. An SD3 latent node or an unrelated model-sampling patch can complete without a useful image.
-2. Replay the preserved baseline or known-good embedded API prompt. Keep a record of its original seed and parameters.
-3. Run with `--require-execution`. If the sampler is cached or the result points to a deleted file, change the seed in a working copy to force actual sampling.
-4. Replace prompts with concise neutral controls only after graph equivalence is established. If both ordinary and suspect prompts fail, prompt content is not the root cause.
-5. Restart ComfyUI and repeat with a fresh seed. If this restores correct images, inspect model/GPU memory state rather than rewriting the workflow.
-6. When repeated runs later corrupt output, test conservative startup flags supported by that ComfyUI version. On a CUDA system, relevant diagnostic flags may include:
+1. 首先核查模型架构。例如 SDXL/Pony checkpoint 需要兼容 SDXL 的工作流图；误用 SD3 latent 节点或无关的模型采样 patch 可能导致跑完却无法产出正常图像。
+2. 重放已保存基线或已知正常图片内嵌的 API 提示词，并记录原始 seed 与参数。
+3. 带 `--require-execution` 运行。如果采样器命中缓存或返回指向已删除文件，在工作副本中修改 seed 强制真正采样。
+4. 仅在确认图结构等价之后，再把提示词替换为简洁中性对照词。如果普通提示词与可疑提示词都失败，根因不在提示词内容。
+5. 重启 ComfyUI 并换新 seed 重测。如果重启后恢复正常，应排查模型/GPU 显存状态，不要贸然改写工作流。
+6. 若多次运行后输出再次损坏，逐一测试当前 ComfyUI 版本支持的保守启动参数。在 CUDA 系统上，常见诊断参数包括：
 
    ```text
    --disable-dynamic-vram
@@ -61,38 +61,38 @@ Treat dense color noise or mosaic output as generated corruption, not a file-for
    --disable-pinned-memory
    ```
 
-   Change the smallest plausible set. These are compatibility fallbacks, not universal defaults. Validate with several consecutive images and alternating prompt inputs before persisting them.
+   尽量使用最小改动组合。这些参数属于兼容性回退选项，不是通用默认值。持久化之前，连续生成多张图像并交替变化提示词以验证稳定性。
 
-## Deleted output and stale cache
+## 输出被删与陈旧缓存
 
-Deleting a PNG from `output/` does not clear ComfyUI's in-memory node cache. With a fixed seed and unchanged inputs, a new queue request may finish in `0.00` seconds, mark all nodes in `execution_cached`, and return the deleted filename. The frontend then requests `/view` and receives 404.
+从 `output/` 删除 PNG 并不会清空 ComfyUI 内存中的节点缓存。在固定 seed 且输入未变时，新的入队请求可能在 `0.00` 秒内完成，将所有节点标为 `execution_cached`，并返回已被删除的旧文件名；前端随后请求 `/view` 就会收到 404。
 
-Confirm all of these:
+同时确认以下四点：
 
-- `/history/<prompt_id>` reports success;
-- `execution_cached` includes the sampler and save path;
-- the returned output filename no longer exists;
-- `/view?filename=...&type=output` returns 404.
+- `/history/<prompt_id>` 报告成功；
+- `execution_cached` 包含采样器与保存路径；
+- 返回的输出文件名已不存在；
+- `/view?filename=...&type=output` 返回 404。
 
-Force a fresh run by changing the seed or another true upstream input. Use `randomize` for unrelated images or `increment` for reproducible sequences. Restart the service when the exact fixed seed and graph must be recomputed after its output was deleted.
+通过更改 seed 或其他真实上游输入来强制重新执行。生成无关图片时用 `randomize`，需要可复现序列时用 `increment`。若必须在输出被删后以完全相同的固定 seed 和图重新计算，重启服务。
 
-For API validation, use `scripts/run_prompt.py --require-execution`. A zero exit status then means the output is readable and at least one recognized sampler in its returned dependency graph has execution evidence. Use `--require-node <id>` when a critical node is not recognized automatically; each explicit node must exist, contribute to a returned output, and have execution evidence.
+做 API 校验时，使用 `scripts/run_prompt.py --require-execution`。退出码为 0 即表示输出可读，且返回输出依赖图中至少有一个已识别采样器具备执行证据。当关键节点未被自动识别时，使用 `--require-node <id>`；每个显式节点都必须存在、对返回输出有贡献并具备执行证据。
 
-## Model files
+## 模型文件
 
-- Compare source and destination byte lengths after large transfers. Use SHA-256 when corruption is suspected.
-- Inspect safetensors headers without loading full tensors when possible. Confirm the checkpoint contains the expected model, CLIP, and VAE components.
-- Distinguish a checkpoint from LoRA, VAE, ControlNet, text encoder, diffusion model, and upscaler files; place each in its corresponding directory.
-- Do not create a hard link when the requested outcome is a real move with no remaining source entry. Verify the final link count or file identity if hard-link behavior is in doubt.
+- 大文件传输后比对源与目标字节长度；怀疑损坏时校验 SHA-256。
+- 尽可能在不加载全部张量的情况下检查 safetensors 文件头，确认 checkpoint 包含预期的模型、CLIP 与 VAE 组件。
+- 区分 checkpoint 与 LoRA、VAE、ControlNet、text encoder、diffusion model、upscaler，分别放入对应目录。
+- 若用户意图是真正移动文件且不保留源目录条目，不要创建硬链接。对硬链接行为存疑时，核查最终链接数或文件标识。
 
-## Logs and successful-looking failures
+## 日志与“看似成功”的失败
 
-A completed progress bar proves that the sampler ran, not that the image is semantically valid. Collect:
+进度条走完只说明采样器跑完了，不代表图像语义正常。收集以下信息：
 
-- startup device, dtype, attention, and memory-management lines;
-- model, CLIP, and VAE load lines;
-- warnings about NaN, OOM, allocation, offload, or unsupported operations;
-- execution duration and cached-node list;
-- the actual output image and embedded metadata.
+- 启动时的设备、dtype、attention 与显存管理日志行；
+- 模型、CLIP 与 VAE 加载日志行；
+- 关于 NaN、OOM、显存分配、offload 或不支持算子的警告；
+- 实际执行耗时与缓存节点列表；
+- 实际输出图像及其内嵌元数据。
 
-Always inspect representative images after a stability test.
+每次稳定性测试后务必目视检查代表性输出图。

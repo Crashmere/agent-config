@@ -1,106 +1,45 @@
 ---
 name: music-download
-description: "Download music, lyrics, or covers via NetEase, Apple Music, and LRCLIB, including authorized Apple playback capture."
+description: "通过网易云音乐（NetEase）、Apple Music 和 LRCLIB 下载音乐、歌词或封面，并支持授权的 Apple Music 播放录制。"
 ---
 
-# Music Download
+# 音乐下载
 
-Acquire music and its supporting materials through one task-specific workflow.
-Reuse the NetEase download path and the Apple Music recording/packaging path;
-neither is an automatic fallback for the other.
+按具体任务需求，通过单一对应工作流获取音乐及其配套素材。复用网易云音乐下载路径与 Apple Music 录制/封装路径；两者互不作为自动兜底方案。
 
-## Choose the requested output
+## 按请求选择输出路径
 
-| Request | Read and run |
+| 请求类型 | 需阅读文档与运行脚本 |
 | --- | --- |
-| A NetEase song, playlists, exclusions, lossless download or resume | [NetEase download](references/netease.md) (and [NetEase API details](references/netease-api.md) when inspecting routes/endpoints); `scripts/netease/library.mjs` and `download.mjs` |
-| Only lyrics, TXT/LRC, translations or word timing | [Lyrics](references/lyrics.md); `scripts/lyrics.mjs` or `scripts/apple/fetch_metadata.py` |
-| Only an album/single cover | [Covers](references/covers.md); `scripts/covers.mjs` |
-| New authorized Apple Music playback recording on macOS | [Recording](references/recording.md), then [Packaging](references/packaging.md) |
-| Albums/new Apple downloads, resume, or per-song Lilt upload | [Apple batch workflow](references/apple-batch.md), then Recording/Packaging as needed |
-| An existing WAV/ALAC/FLAC recording | [Packaging](references/packaging.md); do not record again |
-| Add lyrics/artwork to an existing FLAC/MP3 | [Material enrichment](references/enrichment.md); `scripts/retag.mjs` |
+| 网易云音乐单曲、歌单、排除列表、无损下载或断点续传 | [网易云音乐下载](references/netease.md)（排查路由/接口时另见 [网易云 API 说明](references/netease-api.md)）；`scripts/netease/library.mjs` 与 `download.mjs` |
+| 仅获取歌词、TXT/LRC、翻译或逐字时间轴 | [歌词获取](references/lyrics.md)；`scripts/lyrics.mjs` 或 `scripts/apple/fetch_metadata.py` |
+| 仅获取专辑/单曲封面 | [封面获取](references/covers.md)；`scripts/covers.mjs` |
+| macOS 上新发起经授权的 Apple Music 播放录制 | 先看 [播放录制](references/recording.md)，再看 [元数据与 FLAC 封装](references/packaging.md) |
+| 专辑/新下载 Apple 曲目批量处理、续传或逐首上传 Lilt | [Apple 批量录制与交付](references/apple-batch.md)，按需结合播放录制与封装文档 |
+| 已有 WAV/ALAC/FLAC 录音文件 | [元数据与 FLAC 封装](references/packaging.md)；不要重新录制 |
+| 为已有 FLAC/MP3 补充歌词/封面 | [素材补全](references/enrichment.md)；`scripts/retag.mjs` |
 
-Lyrics-only work uses Node and curl, or the existing Gamdl environment for
-Apple lyrics. It does not fetch audio or artwork, control Music, or require
-FFmpeg/BlackHole. Cover-only work uses catalog/image requests and FFprobe/FFmpeg,
-not lyric, audio, donor or playback requests. Install missing tools only through
-`software-installation`; select Python environments through `python-environment`.
-Never install packages into global Python or modify a healthy Gamdl environment
-for tagging/alignment dependencies.
+纯歌词任务只需 Node 与 curl，或使用已有 Gamdl 环境获取 Apple 歌词，不下载音频或封面，不操控“音乐”应用，也不需要 FFmpeg/BlackHole。纯封面任务仅使用目录/图片请求与 FFprobe/FFmpeg，不发起歌词、音频、参考源或播放请求。缺失工具只能通过 `software-installation` 安装；Python 环境通过 `python-environment` 选择。切勿向全局 Python 安装依赖，也不要为打标/对齐依赖去修改健康可用的 Gamdl 环境。
 
-## Matching and source selection
+## 匹配与来源选择
 
-- Recover scope, destination, quality, requested language/format, cover size and
-  accepted substitutions from the conversation. Respect explicit sources.
-- Match title, main/featured artists, release, duration and ISRC where available.
-  Resolve Clean/Explicit, Remix, Live, acoustic, remaster and regional differences
-  before combining sources. Similar metadata establishes a candidate, not audio
-  identity. Keep provider IDs namespaced; do not equate NetEase and Apple IDs.
-- For an explicit platform link, begin with that platform. For unqualified TXT/LRC
-  requests, LRCLIB is a useful no-login first source. Prefer accessible Apple
-  official TTML when official text, translations or word timing are requested.
-  Skip unavailable credentials instead of initiating login for a public lyric task.
-- NetEase download companions can use matching LRCLIB lyrics when their platform
-  sources are unavailable. Report the community source; `--no-lrclib` disables it.
-  Multiple eligible releases remain candidates until reviewed. Authentication
-  failures stop that provider attempt; public fallbacks do not retry credentials
-  or imply permission to record or download audio.
-- Keep audio, catalog metadata, lyrics and cover provenance separate. Do not
-  relabel a community lyric as official or use another release's cover on the
-  downloaded release. Preserve `ARTIST` versus `ALBUMARTIST`, dates, label and
-  source IDs. Do not invent composer/songwriter credits or reinterpret one as
-  the other. Service-side library maintenance belongs to `server-operations`.
+- 从对话中还原任务范围、目标目录、音质要求、所需语言/格式、封面尺寸及已批准的替代规则，尊重用户明确指定的来源。
+- 尽可能核对曲名、主唱/合作艺人、发行版本、时长及 ISRC。合并多源素材前必须先区分 Clean/Explicit、Remix、Live、acoustic、remaster 及地区版本差异。元数据相似仅构成候选匹配，不代表音频为同一母带/版本。各平台 ID 必须带命名空间区分，切勿混同网易云与 Apple ID。
+- 若用户提供了明确平台链接，则从该平台入手。未指定平台的 TXT/LRC 请求可将 LRCLIB 作为免登录首选来源。当请求官方歌词文本、官方翻译或逐字时间轴时，优先使用可访问的 Apple 官方 TTML。对于公开歌词任务，若凭据不可用应跳过，不要因此触发登录流程。
+- 网易云下载配套歌词在平台源不可用时，可回退至匹配的 LRCLIB 歌词；需如实报告社区来源，传入 `--no-lrclib` 可禁用该回退。存在多个符合条件的发行版本时，审查前只能保留为候选。认证失败应立即停止该数据源的尝试；公开回退既不重试凭据，也不构成录制或下载音频的授权。
+- 严格区分音频、目录元数据、歌词与封面的来源归属。不得将社区歌词标注为官方歌词，也不得将其他发行版本的封面套用到已下载发行版本上。保留 `ARTIST` 与 `ALBUMARTIST` 的区分、发行日期、厂牌与来源 ID。不要凭空捏造作曲/词曲作者信息，也不要将两者互相改写。服务端曲库维护属于 `server-operations`。
 
-## Output and verification
+## 输出与校验
 
-- **Cover default:** target a 1600-pixel long edge, normally 1600 x 1600 for a
-  square. Preserve aspect ratio, never crop/stretch/upscale, and keep a smaller
-  source at its actual resolution. Support a requested size or `max`. The same
-  default applies to standalone and embedded artwork. Report actual dimensions
-  and format; requested server dimensions do not establish original image detail.
-- Preserve raw TTML/YRC/Lyricsfile and available plain/line/word variants. Keep
-  original and translated text separately. Use complete official translation
-  replacements when available; do not generate or relabel a translation as
-  official. Default embedded display lyrics to the original language; translated-only
-  display requires an explicit request. Distinguish unavailable text, request failure and instrumental songs;
-  empty responses and Meting placeholders are not lyrics.
-- Preserve source timestamps unless alignment is measured or an explicit offset
-  is supplied. For a recording, measure alignment per song; a previously used
-  offset is not reusable. Report source timing as unmeasured when there is no
-  matching local audio. LRC timing does not establish every player's word support.
-- Prefer native FLAC on NetEase; ask before unapproved MP3 fallback or release
-  substitution. Check actual codec, duration, trial markers and full decoding.
-  Never convert MP3 to FLAC and call it lossless. Playback capture preserves its
-  recording PCM after packaging, not the original stream/master or bit-perfect
-  playback. Preserve recording rate, channels and integer bit depth; floating PCM
-  quantization requires separate approval.
-- Embed FLAC `LYRICS` and native pictures; use MP3 ID3 `USLT` and cover frames.
-  Keep primary/synced/plain display fields consistent when editing, retaining original
-  and translated source variants separately. For requested bilingual Apple display,
-  use the keyed TTML path in Packaging/Material enrichment; stop on incomplete
-  translations instead of replacing the original or inventing pairings.
-  Verify actual display text/language, metadata, artwork and unchanged audio packets/PCM.
-  Standalone files get a source/status sidecar. Do not claim text accuracy from
-  a successful HTTP request or timeline parsing alone.
-- Keep task state, music, pictures and credentials outside this repository.
-  Use private staging, HTTPS, encoded arguments and bounded retries. Do not log
-  cookies, tokens or signed media URLs. Publish without overwriting unknown files.
-  Retain originals when enriching/packaging. Apple recordings require verified
-  device/player restoration and explicit approval of intermediate cleanup.
+- **默认封面规格：** 目标为长边 1600 像素（方形封面通常为 1600 x 1600）。保持原始宽高比，严禁裁剪、拉伸或放大；尺寸小于目标的源图按实际分辨率输出。支持用户指定尺寸或 `max`。该默认策略同时适用于独立封面与内嵌封面。输出需报告实际尺寸与格式；服务端按请求尺寸返回并不等同于原始图片具备该解析度。
+- 保留原始 TTML/YRC/Lyricsfile 及可用的纯文本/逐行/逐字变体。原文与译文分开保存。有完整官方译文时方可使用译文替换；不得自行生成译文或将其标为官方译文。内嵌展示歌词默认使用原文语言；仅在用户明确要求时才使用纯译文展示。明确区分无歌词、请求失败与纯音乐；空响应和 Meting 占位提示都不是有效歌词。
+- 除非已实测对齐或提供了明确偏移量，否则保留原始时间轴。对于录音文件，必须逐首实测对齐，不可复用此前曲目的偏移量。缺乏匹配的本地音频时，应将时间轴标注为未实测。LRC 时间轴并不保证所有播放器都支持逐字显示。
+- 网易云下载优先获取原生 FLAC；未经批准不得回退为 MP3 或替换发行版本。必须核验实际编码格式、时长、试听标记及完整解码。严禁将 MP3 转码为 FLAC 并宣称为无损。播放录制在封装后仅保证保留录音本身的 PCM，不代表提取了原始流/母带或比特精确回放。保留录音采样率、声道数与整型位深；浮点 PCM 量化需要单独批准。
+- FLAC 内嵌 `LYRICS` 与原生图片块；MP3 写入 ID3 `USLT` 与封面帧。编辑歌词时保持主展示/同步/纯文本展示字段一致，并将原文与译文源变体分开保留。若用户要求 Apple 双语展示，使用“元数据与 FLAC 封装”或“素材补全”中的按 key 配对 TTML 路径；译文不完整时立即停止，不得覆盖原文或自行臆测配对。验证实际展示文本/语言、元数据、封面及未改动的音频数据包/PCM。独立交付文件需附带来源/状态伴随文件（sidecar）。不能仅凭 HTTP 请求成功或时间轴解析通过就宣称文本准确无误。
+- 任务状态、音乐、图片与凭据一律放在本仓库之外。使用私密暂存目录、HTTPS、参数编码及有界重试。不得在日志中输出 Cookie、Token 或带签名的媒体 URL。发布文件时不得覆盖未知文件。素材补全与封装时必须保留原始文件。Apple 录制完成后必须核验设备与播放器已恢复，且中间文件清理需获用户明确批准。
 
-## Existing downloads and checks
+## 存量下载与自检
 
-NetEase schema-1 plans, `.mscd` journals and relative paths remain supported.
-Use the migrated `scripts/netease/` commands to resume; do not move user libraries
-or regenerate old plans simply because the skill name changed. Preserve original
-playlist positions, downloaded IDs, substitutions, gaps and failure reasons.
-Successful audio with missing lyrics needs explicit enrichment rather than a
-redownload; see [enrichment](references/enrichment.md).
+继续兼容网易云 schema-1 计划、`.mscd` 日志与相对路径。使用迁移后的 `scripts/netease/` 命令续传；切勿仅因 skill 更名就移动用户曲库或重新生成旧计划。保留原有歌单位置、已下载 ID、替代记录、计数缺口与失败原因。音频已成功但缺少歌词时，应走显式素材补全流程而非重新下载音频，详见 [素材补全](references/enrichment.md)。
 
-Read helper `--help` before use. After code changes, run
-`node --test scripts/netease/selftest.mjs scripts/selftest.mjs`; for Apple changes
-also use the focused checks in [Apple batch workflow](references/apple-batch.md).
-These use synthetic fixtures, not live playback. The native helper still needs a short sample and restoration
-check before its first actual recording. Use `personal-skill-management` for
-real-use corrections and repository/client synchronization.
+使用各辅助脚本前先阅读其 `--help`。修改代码后运行 `node --test scripts/netease/selftest.mjs scripts/selftest.mjs`；涉及 Apple 脚本改动时，同时执行 [Apple 批量录制与交付](references/apple-batch.md) 中的专项校验。这些自检均使用合成夹具而非真实播放。原生录制辅助程序在首次正式录制前仍需进行短样录制与恢复校验。实际使用中的修正以及仓库/客户端同步请通过 `personal-skill-management` 处理。

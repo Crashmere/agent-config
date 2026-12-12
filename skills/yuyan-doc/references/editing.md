@@ -1,8 +1,8 @@
-# Reading, writing, and targeted edits
+# 读取、编写与精准编辑
 
-Use `YUYAN_DOC` as defined in the entry point. Below, `work_dir` denotes this task's dedicated temporary directory; replace example IDs with actual query results. Keep the instance selected by `--server`/`YUYAN_SERVER` consistent throughout the task.
+下文中的 `YUYAN_DOC` 同入口说明，`work_dir` 表示本次任务的专用临时目录；实际执行时请将示例 ID 替换为真实查询结果。整个任务期间保持 `--server`/`YUYAN_SERVER` 指向同一实例。
 
-## Reading and locating content
+## 读取与定位内容
 
 ```sh
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/yuyan-doc.XXXXXX")
@@ -14,15 +14,15 @@ node "$YUYAN_DOC" read --doc 42 --scope keyword --keyword 超时
 node "$YUYAN_DOC" read --doc 42 --scope node --path 3/0
 ```
 
-- `full` returns complete native JSON by default; `outline` returns all headings and paths; `keyword` performs case-insensitive literal matching, returning at most 30 hits and indicating truncation.
-- A `node` path consists of `content` array indexes from the root, for example `3/0` = `doc.content[3].content[0]`; the root path is an empty string. The returned node hash can be an additional patch `expect` value.
-- `section` accepts only a top-level heading path and includes that heading up to, but not including, the next heading of the same or higher level. For headings inside containers, use `node` to read the enclosing container; do not assume they are top-level.
-- `--out` always writes a full snapshot regardless of the scope displayed on screen; use a new path for each output. Read results include a revision; ensure it matches the snapshot when preparing a patch.
-- `--format markdown` is only for full-document reading and may include HTML for complex formatting. Do not remove escapes or treat this reading output as a lossless editing snapshot.
+- 默认 `full` 返回完整原生 JSON；`outline` 返回所有标题及其路径；`keyword` 执行不区分大小写的字面匹配，最多返回 30 条命中并标记是否截断。
+- `node` 路径是从根节点起的 `content` 数组下标，例如 `3/0` 表示 `doc.content[3].content[0]`，根节点路径为空字符串 `""`。返回的节点哈希可作为补丁的额外 `expect` 校验值。
+- `section` 仅接受顶级标题路径，范围从该标题起直至下一个同级或更高级标题之前（不含后者）。对于容器内的嵌套标题，应使用 `node` 读取其外层容器，不要假定它是顶级标题。
+- 无论屏幕输出哪种 `scope`，`--out` 始终写入完整快照；每次输出请使用新路径。读取结果包含 `revision`，准备补丁时确保与快照一致。
+- `--format markdown` 仅适用于整篇阅读，复杂格式可能夹带 HTML。不要去掉其中的转义，也不要把这份阅读输出当作无损编辑快照。
 
-## Creating documents
+## 创建文档
 
-Query the knowledge base and parent first. If no destination is specified, infer it from the current task context; clarify only when several destinations are reasonable. The title is a separate field and need not be repeated as an H1 in the body.
+先查询知识库与父节点。未指定目标位置时根据当前任务上下文推断；仅当存在多个合理目标时才向用户确认。标题是独立字段，正文中不必重复写 H1。
 
 ```sh
 node "$YUYAN_DOC" create --book 1 --parent 10 --title '部署指南' --input "$work_dir/article.md" --format markdown --out "$work_dir/created.json"
@@ -31,32 +31,32 @@ node "$YUYAN_DOC" create --book 1 --title '新周记' --template TEMPLATE_ID
 node "$YUYAN_DOC" create --book 1 --template TEMPLATE_ID --work-month 2026-12
 ```
 
-`create` includes conversion and format validation. Without input, it creates an empty document. When `--template` and `--work-month YYYY-MM` are both specified, `--title` is optional and defaults to the template's generated work-month title (e.g. `2026年12月`). Groups have only a title and accept no body. Run `validate --input article.md --format markdown --out article.json` separately only to inspect the converted JSON in advance or troubleshoot format errors; it parses locally without accessing the service and is not a prerequisite for every creation. Images in Markdown must first be uploaded and reference `/assets/...`; `[[名称]]` must first be resolved to a real document link. Converter reports of degradation or unresolved bold prevent writing. Resolve diagnostics first, then use native JSON for confirmed formatting that Markdown cannot express.
+`create` 内置转换与格式校验；不传输入时创建空文档。同时指定 `--template` 与 `--work-month YYYY-MM` 时，`--title` 可省略，默认采用模板生成的工作月标题（如 `2026年12月`）。目录分组（`group`）仅有标题，不接受正文。仅在需要提前查看转换后的 JSON 或排查格式错误时单独运行 `validate --input article.md --format markdown --out article.json`；它在本地解析而不访问服务，并非每次创建的前置步骤。Markdown 中的图片必须先上传并引用 `/assets/...`；`[[名称]]` 必须先解析为真实文档链接。转换器若报告降级或未解析粗体，会阻断写入——先处理诊断信息，确属 Markdown 无法表达的格式再改用原生 JSON。
 
-## Markdown bold checks
+## Markdown 粗体检查
 
-The project converter already supports Chinese punctuation boundaries such as `**标签：**正文`. Internal whitespace in `**重点 **`, a missing closing `**`, and a single `*` in a body formula being confused with emphasis pairing are distinct problems. The converter reports remaining unescaped `**` using original text positions in the syntax tree. `fromMarkdown`, `validate`, and `create --format markdown` return `conversion_error` with line and column positions and stop before application writes.
+项目转换器已支持 `**标签：**正文` 等中文标点边界。诸如 `**重点 **` 内部多余空格、缺少闭合 `**`，以及正文公式里的单个 `*` 被误配对为斜体/粗体，属于不同问题。转换器会依据语法树中的原始文本位置报告残留的未转义 `**`。`fromMarkdown`、`validate` 与 `create --format markdown` 会返回带行列号的 `conversion_error`，并在应用写入前终止。
 
-- Correct a working copy against the original material. For example, change `**重点 **` to `**重点** `; escape a multiplication sign as `\*` to preserve it literally, or use inline code for a complete formula. When a closing marker is missing, establish the intended bold span before editing; do not blindly append a marker at the paragraph end.
-- Use code or `\*\*字面\*\*` when intentionally displaying Markdown syntax. Checks preserve code, formulas, HTML, link URLs, and escaped asterisks; not every `**` is an error. Native JSON does not automatically interpret or remove literal asterisks.
-- For residual markers in saved documents, return to the original import material to check them. Read the latest snapshot again and `replace` only affected paragraphs, preserving other marks, media, and links. Do not substitute already-escaped Markdown exports for the original source, or reimport the whole document over later edits.
-- Verify batch repairs in an isolated instance and run `edit --dry-run` before saving. Use the result snapshot to check that confirmed residual markers are gone and multiplication signs and code remain. Spot-check the corresponding reading sections only when fixing an actual display problem; do not download the entire knowledge base again.
+- 对照原稿修正工作副本。例如将 `**重点 **` 改为 `**重点** `；乘号转义为 `\*` 以保留字面含义，或把完整公式放进行内代码；缺少闭合标记时先确认原意加粗范围再补齐，不要盲目在段尾塞一个 `**`。
+- 若本意就是展示 Markdown 语法，请用代码块或 `\*\*字面\*\*`。检查会跳过代码、公式、HTML、链接 URL 与已转义星号，并非每个 `**` 都是错误。原生 JSON 不会自动解释或删除字面星号。
+- 修复已保存文档中的残留标记时，先回溯原始导入材料核实，再重读最新快照，仅 `replace` 受影响段落，保留其他 mark、媒体与链接。不要拿已经转义过的 Markdown 导出稿冒充原稿，也不要整篇重导覆盖后续编辑。
+- 批量修复应先在隔离实例验证，保存前跑 `edit --dry-run`。利用结果快照检查已确认的残留标记是否消除且乘号与代码保持完好。仅当修复实际显示问题时抽查对应阅读章节，不要重下整个知识库。
 
-These diagnostics belong to the shared converter; the skill reuses the project implementation rather than copying a second set of Markdown parsing rules. The older `migrate-strong` handles only differences between strict rules and Chinese punctuation rules; it cannot repair these source syntax problems.
+这些诊断属于共享转换器；本技能直接复用项目实现，绝不另抄一套 Markdown 解析规则。较早的 `migrate-strong` 只处理严格规则与中文标点规则之间的差异，无法修复上述源语法问题。
 
-## Migration semantics and screenshot handling
+## 迁移语义与截图处理
 
-When migration includes preserving layout, reducing screenshots, or repairing styles from the original editor, check the following against the source in addition to structural validation. Conversion or save success alone is not enough to establish completion.
+当迁移任务涉及保留版式、减少截图或修复原编辑器样式时，除了结构校验外还须对照原稿核查以下要点——仅凭转换或保存成功不足以代表完成。
 
-- **Distinguish code from text emphasis.** Authors may use inline code colors in editors such as Typora to emphasize ordinary text. List candidates with context first; after confirming the meaning, change such `code` to `textColor` (for example pink `#d63384`), preserving bold, links, and other marks. Do not globally remove code merely because it contains Chinese characters: Chinese strings in SQL, commands, identifiers, file paths, formulas, syntax placeholders, and query results may still be real code.
-- **Split mixed content.** For example, in “自增字段 itemnumber”, color only the explanatory text and keep `itemnumber` as code; do the same for Chinese explanations after parameter assignments. Preserve the text itself, code whitespace, and order. Do not change site-wide inline-code CSS to accommodate individual materials, or treat adding color alongside `code` as conversion to ordinary text.
-- **Inspect mixed screenshots.** Do not classify images only as text-only or keep-whole. Check combinations such as explanatory paragraphs plus diagrams, SQL editor areas plus execution plans, and tables plus graphics. Use the original image to reconstruct separable portions as body text, native tables, or code blocks. OCR is only an aid; check symbols, column alignment, and code. Keep necessary labels, arrows, and legends inside graphics.
-- **Crop according to the purpose.** When the user wants extracted text removed or uploaded content reduced, physically crop a working copy, `upload` it, and replace the media reference; keep the source for comparison. Reuse the `crop` attribute only for partial display during reading or complementary splits. Use the new file's real dimensions for `sourceWidth/sourceHeight`, set a sensible display width and `height:null` to avoid stretching or excessive enlargement, and do not leave SQL fragments outside the diagram area in the crop.
-- **Check completeness.** Before batch repairs, keep an inventory of classifications, transcriptions, and crop boundaries, then make targeted changes against the original snapshot. Combine changes in the same chapter to reduce repeated saves. Check that color changes have not rewritten text order, actual code, tables, or links, and that extracted text is no longer duplicated in images. After `verified:true`, reuse the result snapshot and perform only the necessary focused visual checks of this change's colors and image proportions.
+- **区分代码与文本强调。** 作者在 Typora 等编辑器中常借行内代码的颜色来强调普通文本。先结合上下文列出候选片段，确认语义后将这类 `code` 改为 `textColor`（如品红 `#d63384`），同时保留粗体、链接等其他 mark。切勿因为包含中文就全局去除 `code`：SQL、命令、标识符、文件路径、公式、语法占位符与查询结果里的中文字符串依然可能是真正的代码。
+- **拆分混合内容。** 例如“自增字段 itemnumber”，应只给说明文字上色，保留 `itemnumber` 为 `code`；参数赋值后的中文解释亦然。保留文本本身、代码空格与顺序。不要修改全站行内代码 CSS 来迁就个别素材，也不要把在 `code` 上叠加颜色当作已转成普通文本。
+- **审视混合截图。** 不要简单地把图片二分为“纯文字”或“整张保留”。检查说明段落加示意图、SQL 编辑区加执行计划、表格加图形等混合内容。对照原图将可分离部分还原为正文、原生表格或代码块；OCR 仅作辅助，务必核对符号、列对齐与代码。图形内必要的标注、箭头与图例应保留。
+- **按目的决定裁剪方式。** 当用户要求去除已提取文字或缩减上传内容时，对工作副本做物理裁剪、`upload` 后替换媒体引用，并保留原图供对照。仅在阅读局部展示或互补拆分时复用 `crop` 属性。新图应使用真实像素尺寸填写 `sourceWidth`/`sourceHeight`，设置合理的显示宽度与 `height:null` 以防拉伸或过度放大，且裁剪框内不要残留图外的 SQL 碎片。
+- **核对完整性。** 批量修复前维护一份分类、转录与裁剪边界清单，再针对原始快照做精准修改。合并同一章节的修改以减少重复保存。确认改色未打乱文本顺序、真正代码、表格或链接，且已提取的文字不再在图片中重复出现。返回 `verified:true` 后，复用结果快照仅对本次改动的配色与图片比例做必要的定向视觉检查。
 
-## Patch format
+## 补丁格式
 
-Save JSON in a separate patch file. `operations` apply sequentially to the preceding result, so adjust later indexes after insertion/deletion; editing separate locations from end to start is often useful. All operations are ultimately submitted in a single body save with a revision.
+将 JSON 写入独立的补丁文件。`operations` 会按顺序作用于前一步的结果，插入或删除节点后需相应调整后续下标；对互不重叠的位置从后往前编辑往往更省心。所有操作最终会随同版本号一次性保存。
 
 ```json
 {
@@ -70,50 +70,50 @@ Save JSON in a separate patch file. `operations` apply sequentially to the prece
 }
 ```
 
-| Operation | Fields | Meaning |
+| 操作 | 字段 | 含义 |
 |---|---|---|
-| `text` | path, text | Replace a text node's complete nonempty text, preserving its marks; remove empty text with splice on the parent |
-| `attrs` | path, attrs | Merge node attributes; set an attribute to null to restore its default where its definition permits |
-| `replace` | path, node | Replace one complete node; use this to change text marks while preserving other marks. Replacing the root path rewrites the whole document and must clearly fit the user's goal |
-| `splice` | path, index, deleteCount, nodes | Insert, delete, or replace consecutive children in the target container's content; nodes may be an empty array |
+| `text` | `path`, `text` | 替换一个文本节点的完整非空文本并保留其 marks；删除空文本应对父节点用 `splice` |
+| `attrs` | `path`, `attrs` | 合并节点属性；在定义允许时将某属性设为 `null` 可恢复默认值 |
+| `replace` | `path`, `node` | 替换单个完整节点；调整文本 marks 并保留其他 marks 时使用此操作。替换根路径会重写整篇文档，必须明确符合用户目标 |
+| `splice` | `path`, `index`, `deleteCount`, `nodes` | 在目标容器的 `content` 中插入、删除或替换连续子节点；`nodes` 可为空数组 |
 
-Add `expect` (the node hash returned by reading) to any operation to check its target before execution. To change the title, add `"title":"新标题"` at the top level; `operations:[]` is still required. Do not use raw PATCH renaming to bypass the revision protection described here.
+任意操作均可附带 `expect`（读取时返回的节点哈希），在执行前校验目标节点是否一致。需要修改标题时，在顶层添加 `"title":"新标题"`，且仍需保留 `operations:[]`。不要用裸 `PATCH` 改名来绕过这里的版本保护。
 
 ```sh
-# Preview batch rewrites, full replacements, or structural reorganization first; ordinary text edits can use edit directly.
+# 批量改写、整篇替换或结构重组前先预览；普通文字修改可直接 edit。
 node "$YUYAN_DOC" edit --snapshot "$work_dir/before.json" --patch "$work_dir/patch.json" --dry-run
 node "$YUYAN_DOC" edit --snapshot "$work_dir/before.json" --patch "$work_dir/patch.json" --out "$work_dir/after.json"
 ```
 
-Reusing an old snapshot causes a conflict; start the next round from the latest after.json. Patches that do not change content neither write nor increment revision. Images are inline nodes and belong in a paragraph in ordinary body content; tables, code, attachments, calendars, and columns are block nodes. Each calendar keeps its own periods in attrs; see [Document calendars](format.md#document-calendars). Every container must retain its minimum valid structure; for example, a collapsible block always contains a title and body, even when the title is empty.
+复用旧快照会触发冲突，下一轮编辑应基于最新的 `after.json`。未引起实质变更的补丁不会写入也不会递增 `revision`。图片属于行内节点，普通正文中必须放在 `paragraph` 内；表格、代码块、附件、日历与分栏属于块级节点。每个日历在 `attrs` 中独立保存自身事件，详见 [文档日历](format.md#文档日历)。所有容器都必须保留最小合法结构，例如折叠块即便标题为空也必须同时包含标题与正文子节点。
 
-Before creating/editing, the script checks that every image and attachment URL is accessible. Edits protect the original with `baseRevision` and `sessionRevision`, then read back and compare the title and complete body after saving and request a result snapshot. Success returns `verified:true`; the agent need not repeat these checks with another round of requests. A successful write followed by failure returns a receipt. If only recording the snapshot failed, check the current body, then call `api --method POST --path docs/42/snapshot` without resubmitting the body. Read the history list separately only when troubleshooting a snapshot failure or when the user requests history.
+创建或编辑前，脚本会校验所有图片与附件 URL 可访问。`edit` 通过 `baseRevision` 与 `sessionRevision` 保护原文，保存后回读比对标题与完整正文，并请求记录结果快照。成功会返回 `verified:true`，代理无需再发一轮请求重复核对。若写入成功但后续步骤失败，会返回回执（`writeReceipt`）；如果仅仅是记录结果快照失败，核查当前正文后直接调用 `api --method POST --path docs/42/snapshot`，无需重提正文。仅在排查快照失败或用户索要历史时单独读取历史列表。
 
-## Calendar string transfer
+## 日历字符串传输
 
-Use the local converter for clipboard strings; do not duplicate or hand-encode the format.
+使用本地转换器处理剪贴板字符串，不要自行复制逻辑或手工拼接格式。
 
 ```sh
 node "$YUYAN_DOC" calendar --input calendar-node.json --format string --out calendar.txt
 node "$YUYAN_DOC" calendar --input calendar.txt --format json --out imported-calendar.json
 ```
 
-The JSON input/output is one `calendar` node, not a full snapshot. To extract it, select the calendar from a fresh document snapshot by its content path. To import, use the decoded node in a `replace` operation at that path, or `splice` to insert a new independent component; preserve the surrounding document. The clipboard transport opens the imported calendar and does not preserve collapse state; normal JSON/HTML edits and exports preserve optional `attrs.collapsed`. Rename or fold the existing block by replacing only `attrs.title` or `attrs.collapsed` in a fresh-snapshot patch. Submit the ordinary `edit` using the fresh snapshot so conflicts and readback are handled normally. Apply valid strings directly within the user's requested scope; do not add a preview or confirmation. For invalid input, report the decoder's error and request corrected text. Conversion alone never writes a document.
+JSON 输入/输出是单个 `calendar` 节点，而非完整文档快照。提取时，从最新文档快照中按内容路径取出该日历节点；导入时，将解码得到的节点用于该路径的 `replace`，或用 `splice` 插入新的独立组件，同时保留周边文档不变。剪贴板格式导入后会展开日历、不携带折叠状态；常规 JSON/HTML 编辑与导出则保留可选的 `attrs.collapsed`。重命名或折叠现有日历块只需在最新快照补丁中修改 `attrs.title` 或 `attrs.collapsed`。使用最新快照执行普通 `edit` 即可正常走冲突保护与回读校验。在用户要求的范围内直接应用合法字符串，无需额外增加预览或确认；遇到非法输入时，向用户汇报解码器报错并请其提供修正文本。单纯格式转换绝不会写入文档。
 
-## Verification and stopping conditions
+## 校验与停止条件
 
-| Situation | Required checks and stopping conditions |
+| 场景 | 必须检查项与停止条件 |
 | --- | --- |
-| Ordinary creation, wording changes, polishing, code edits, or content changes in existing tables | Review content and user requirements before submission; deliver when create/edit returns `ok:true, verified:true`, without additional body/history reads or opening the reading page |
-| User requests a complete import, a specified character count, batch reorganization, or cross-document links | Check the relevant completeness, counts, order, or link targets once using inputs and `--out` snapshots; for tree changes, read the affected tree once more. Stop if no new issue remains |
-| This change introduces/alters a layout that requires rendering to judge, or the user explicitly requests layout acceptance | Prefer [Local preview](preview.md) with the saved snapshot. Check only affected sections and required viewports; after a fix, recheck only the affected portion. Use the real page to check online access behavior |
-| Errors, 409, writeReceipt, unconfirmed write outcomes, or actual defects found | Reread, repair, and verify according to the error and specific issue; do not use stopping rules to hide unfinished work |
+| 普通新建、措辞修改、润色、改代码或修改既有表格内容 | 提交前核对内容与用户要求；`create`/`edit` 返回 `ok:true, verified:true` 即交付，不追加全文/历史读取或打开阅读页 |
+| 用户要求完整导入、指定字数、批量重组或跨文档链接 | 利用输入文件与 `--out` 快照核查一次完整性、字数、顺序或链接目标；涉及目录树改动时再读一次受影响的目录树。无新问题即停止 |
+| 本次改动引入/修改了需要渲染才能判断的布局，或用户明确要求排版验收 | 优先用已保存快照运行 [本地预览](preview.md)，仅检查受影响章节与所需视口；修复后仅复查受影响部分。线上访问行为请在真实页面核查 |
+| 出现报错、409、`writeReceipt`、写入结果未确认或发现实际缺陷 | 依据报错与具体问题重读、修复并复验；绝不拿停止规则掩盖未完成工作 |
 
-The `--out` snapshot contains the full result already read back by the script. Prefer it for additional content checks rather than downloading the same body again. Repeated GETs just for reassurance, downloading each image to compute hashes, opening every link, exporting and reimporting, inspecting version lists, or running the project roundtrip are not ordinary document delivery steps. If the user explicitly requests byte-for-byte media integrity or a complete migration, perform one targeted verification for that requirement.
+`--out` 快照已经包含脚本回读得到的完整结果，追加内容核对时优先直接读取它，不要重复下载正文。仅仅为了图安心而反复 GET、逐张下载图片算哈希、逐个打开链接、导出再重导、查历史列表或跑项目往返测试，均不属于常规文档交付步骤。仅当用户明确要求逐字节媒体完整性或整库迁移验收时，才针对该要求执行一次定向核验。
 
-Visual checks can reveal layout problems that JSON consistency cannot prove absent, but need a clear purpose, such as imported image proportions on narrow screens or a merged table just changed. `preview` does not fetch the remote body or write to production; it reuses local media and reads missing images as needed. Attachments are checked only as cards. Its `checksPassed` only means automated checks found no rendering errors; inspect the screenshots relevant to this task. Allow at most one evidence-based correction/retry for a failed optional check, then disclose that visuals remain unverified and deliver the saved content. Do not switch to building proxies, installing browsers, or debugging the project runtime. Explicitly report any unresolved user-requested visual acceptance or known layout defect; do not claim full acceptance.
+视觉检查能发现 JSON 一致性无法排除的排版问题，但须有明确目的（如刚导入图片在窄屏上的比例、刚调整过的合并单元格表格）。`preview` 不会拉取远端正文或写入生产，而是复用本地媒体并按需补拉缺失图片；附件仅按卡片检查。`checksPassed` 仅说明自动检查未发现渲染错误，仍需目视审阅与本次任务相关的截图。可选检查失败时最多做一次基于证据的修正/重试，随后披露视觉尚未验证并交付已保存内容；不要转向搭代理、装浏览器或调试项目运行时。对于用户明确要求的视觉验收未完成或已知排版缺陷，必须如实报告，不得声称全面通过。
 
-## Media and export
+## 媒体与导出
 
 ```sh
 node "$YUYAN_DOC" upload --input ./diagram.png --kind image
@@ -122,14 +122,14 @@ node "$YUYAN_DOC" download --src /attachments/CONTENT_ID --out "$work_dir/report
 node "$YUYAN_DOC" export --doc 42 --out "$work_dir/export"
 ```
 
-upload returns media metadata and an insertable native node. Images can add attributes such as caption, shadow, crop, and placement; see the format reference. The tool streams file uploads. Images are limited to 25 MiB; the tool imposes no attachment size limit. Renaming an attachment changes only the current node's name, not the stored object. There is no workflow for downloading and executing attachments.
+`upload` 返回媒体元数据与可直接插入的原生节点。图片可附加 `caption`、`shadow`、`crop`、`placement` 等属性，详见格式参考文档。工具以流式方式上传文件；图片上限 25 MiB，工具不对附件大小设限。重命名附件仅改当前节点的 `name`，不改存储对象。不存在“下载并执行附件”的工作流。
 
-export exports the current single document's Markdown/HTML, native JSON, and actually referenced files, including service media referenced only by text links. Local file paths replace media links in Markdown; external links remain unchanged and are not downloaded. Document links remain usable web links. The output directory must not already exist. On failure, it may contain only partial files and must not be treated as a complete export; retry with a new directory. Export excludes child documents, history, the template library, and the database. For full-library exports or consistent backups, use Yuyan's existing project tools and server-operations.
+`export` 导出当前单篇文档的 Markdown/HTML、原生 JSON 以及实际引用的文件（包含仅被文本链接引用的站内媒体）。Markdown 中的站内媒体链接会替换为本地文件路径，外链保持原样且不下载，文档链接保留为可用网页链接。输出目录必须尚不存在；失败时目录中可能只有残缺文件，不可当作完整导出，应换新目录重试。单篇导出不包含子文档、历史版本、模板库与数据库；整库导出或一致性备份请使用 Yuyan 项目既有工具与 `server-operations`。
 
-Generate and review drawings locally with `drawing`. `upload --kind drawing` returns the complete block, which create/edit can insert; see [Editable drawings](drawing.md). Text inside drawings is derived from the scene and cannot be changed with text operations; use attrs for caption, width, or alignment. export also enumerates drawing packages and their image dependencies; keep the package and images in the same directory when reimporting.
+绘图请先在本地用 `drawing` 生成并审查。`upload --kind drawing` 返回完整块节点供 `create`/`edit` 插入，详见 [可编辑绘图](drawing.md)。绘图内文字由场景派生，无法用 `text` 操作修改；调整说明、宽度或对齐请用 `attrs`。`export` 也会列出绘图包及其依赖图片；重新导入时务必保持绘图包与依赖图片位于同一目录。
 
-## Format validation
+## 格式校验
 
-Commands such as `schema --node tableCell` read attributes and defaults from the current checkout. `validate` checks Tiptap parent/child structure, unknown attributes, and common attribute values without executing arbitrary HTML, code, or formulas. Valid structure does not prove table spans, diagram meaning, or layout match the user's intent. Check affected content according to [Verification and stopping conditions](#verification-and-stopping-conditions); existing complex blocks alone do not justify expanding to whole-document layout acceptance.
+`schema --node tableCell` 等命令直接从当前 Yuyan 检出读取属性定义与默认值。`validate` 检查 Tiptap 父子结构、未知属性与常见属性取值，不执行任意 HTML、代码或公式。结构合法并不代表表格跨行列、图示语义或排版符合用户意图，请按 [校验与停止条件](#校验与停止条件) 核对受影响内容；文档中已有复杂块本身并不构成扩大到全篇排版验收的理由。
 
-All writes undergo final server-side validation. Report the reason for incompatibility or garbage-collected media. Do not delete attributes you do not understand or convert complex containers to plain text merely to pass checks.
+所有写入最终都会经过服务端校验。遇到不兼容或媒体已被垃圾回收时如实报告原因；切勿为了通过校验而删除不理解的属性或把复杂容器降级成纯文本。

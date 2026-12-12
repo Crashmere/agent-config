@@ -1,40 +1,40 @@
-# Known issues and methods
+# 已知问题与方法
 
-Treat these lessons as clues with defined applicability, not rules for every PDF. Record observable symptoms, evidence for the cause, verified corrections, and limits for new findings. Add scripts when deterministic operations are needed rather than adding explanations while leaving tools broken.
+请将这些经验视为带有适用边界的排查线索，而非适用于一切 PDF 的死规则。沉淀新发现时，需写明可观察症状、成因证据、经验证的修正方法与适用局限。需要确定性处理时应直接补全或修复脚本，不要只写文档说明却把工具留在故障状态。
 
-| Symptom | Cause or diagnostic clue | Verified method and limits |
+| 症状 | 成因或诊断线索 | 经验证的方法与适用边界 |
 | --- | --- | --- |
-| Direct conversion in one pass splits the cover, joins English words, or loses formula denominators | Page-position data does not reliably become paragraph or formula structure | Use direct conversion as a trial baseline; use native extraction and reconstruction when needed. General converters still work for simple files; always inspect the result. |
-| A text layer exists but is incomplete | Some scanned PDFs have incomplete text layers | Compare against the visible source images and switch pages to OCR as needed; do not judge by character count alone. |
-| English in Founder (方正) E-* fonts becomes rare Chinese characters | Observed ToUnicode mappings incorrectly map CID 0x42–0x7B to U+7280–U+72FF | Under this condition, recover ASCII as CID−1. Aggregate across all pages and handle Identity-H aliases in font names. Do not generalize this pattern to other fonts or arbitrary Chinese characters. |
-| Reported font size is roughly twice the visible size, inflating page count | Anomalous font metadata | Estimate a scale from consecutive Chinese-character spans, character count, and font size; apply it only to clear anomalies. Verify against source images and actual rendering. |
-| English, Chinese, and subscripts or superscripts on one line are split into multiple blocks | The PDF splits content by font or baseline | Reconstruct physical lines from vertical overlap and baselines while preserving horizontal order. Multicolumn pages need separate column segmentation; do not apply single-column rules directly. |
-| Confusion between μ, γ, 氮/氨, 钴/钻, or c/C | OCR is unreliable for similar glyphs and specialized symbols | Compare the primary engine with a second engine and source images, especially for numeric units, chemical symbols, and variable case. Retain source images when uncertain. |
-| Both OCR engines misread a person's name | Blurred or rare glyphs | Use the complete source-image region; do not guess based on familiar names. General font-mapping repairs must not hard-code a particular person's name either. |
-| Websites, source credits, or markers at the bottom of a page disappear | Content lies outside the body crop boundary | Compare page edges; add page-anchored images when needed to avoid creating extra pages by inserting them into the body. |
-| Page dimensions are huge or crops are displaced | The scanned PDF's MediaBox differs from ordinary pages | Normalize width to 595.276 pt while preserving aspect ratio; use one coordinate system for all OCR, images, and crops. |
-| Covers or illustrations become thin lines | Word's exact line spacing is smaller than the image height | Use automatic line spacing for ordinary illustrations and page anchoring for full-page images. Check horizontal and vertical offsets as well as image dimensions. |
-| An entire text passage is removed, but its image crop cuts off the final characters | Exclusion is based on the text-box center while the crop is smaller than the full text box | Expand crops to include the full boundaries of all replaced text boxes, merge overlapping regions, and inspect the source image again. |
-| OCR body text gains extra line breaks and pages | Right indents follow short source lines and font size is unstable | Use a stable baseline font size and the available page width with limited scaling; reconsider the layout when substantial shrinking is needed. |
-| Subscripts or superscripts are too small | Applying Word subscript or superscript shrinks an already small source-PDF font again | Restore the baseline font size when applying Word subscript or superscript; verify the result in body text and tables. |
-| Legend numbers are mistaken for bold headings | Detection checks only for a leading number | Distinguish a section number plus title from a number followed by an explanation. Heading detection remains heuristic; review new formats. |
-| Chinese text disappears in headless LibreOffice | Fontconfig is not loaded correctly in the current macOS environment | Check Chinese fonts and explicitly set the Homebrew font configuration if needed. Do not treat its path as fixed across platforms. |
-| Word opens normally, but XSD validation fails | XML children such as table indentation, borders, or margins are out of specification order | Insert in schema order instead of appending arbitrarily; both actual rendering and structural validation must pass. |
-| Increasing left cell margins shifts the table left in the LibreOffice preview | Renderer table positioning interacts with cell margins and table indentation | Check the outer table position whenever margins change. Compensate with corresponding table indentation if needed, then check cell content. This was verified in a trial with a simple native table; it is not a fixed compensation value for every renderer. |
-| Zoom validation fails for a new default python-docx document | w:zoom lacks w:percent | Set percent explicitly, for example to 100; formula-helper tests also require compliant document settings. |
-| LibreOffice reports success, but the preview is still the old file | Conversion produced no new file and an old preview remains | Remove the identified derived target before conversion, confirm a new preview exists, and bind source-Word and preview hashes. Preserve inputs. |
-| Old OCR is reused after an input changes under the same name | Caching uses only the filename | Write a source fingerprint before OCR starts and reject reuse when the source changes. Consider cache-invalidation rules when adding engines or parameter policies too. |
+| 一步直接转换会割裂封面、把英文单词粘连或丢失公式分母 | 页面坐标信息难以可靠还原为段落或公式结构 | 可将直接转换用作试转基线；需要时改用原生提取与重建。通用转换器对简单文件仍可能有效，但务必目视检查结果。 |
+| 存在文字层但内容不完整 | 部分扫描版 PDF 附带了残缺文字层 | 与可见原图比对，按需将对应页面切为 OCR；切勿仅凭字符数判断文字层是否完整。 |
+| 方正（Founder）`E-*` 字体中的英文变成生僻汉字 | 实测其 ToUnicode 映射将 CID `0x42–0x7B` 错误映射到 `U+7280–U+72FF` | 仅在此条件下按 `CID - 1` 还原 ASCII。需跨全书汇总映射，并兼容字体名中的 `Identity-H` 别名。切勿将此规律外推至其他字体或任意汉字。 |
+| 报告的字号约为可见字号的两倍，导致页数暴涨 | 异常的字体元数据 | 通过连续汉字 span 的框宽、字数与标称字号估算缩放系数，仅对明显异常应用。须对照原图与实际渲染验证。 |
+| 同一行中的英文、中文及上下标被拆成多个块 | PDF 按字体或基线拆分文本输出 | 根据纵向重叠与基线重建物理行，并保持水平顺序。多栏页面需先独立分栏，不可直接套用单栏规则。 |
+| `μ`、`γ`、`氮/氨`、`钴/钻` 或 `c/C` 混淆 | OCR 对形近字形与专业符号不可靠 | 将主引擎与第二套引擎及原图比对，重点排查数值单位、化学符号与变量大小写。无法确定时保留原图。 |
+| 两套 OCR 引擎都认错人名 | 字形模糊或生僻字 | 保留完整原图区域；切勿凭常见姓名猜测。通用字体映射修复也不得硬编码特定人名。 |
+| 页底网址、出处说明或标记消失 | 内容落在正文裁切框之外 | 比对页面边缘；必要时添加页面锚定图片，避免插入正文流引发多余分页。 |
+| 页面尺寸巨大或裁切位置错位 | 扫描 PDF 的 MediaBox 与常规页面不同 | 保持宽高比将宽度归一化为 `595.276 pt`；所有 OCR、图像与裁切统一使用同一套坐标系。 |
+| 封面或插图被压成一条细线 | Word 固定行距小于图片高度 | 普通插图使用自动行距，整页图使用页面锚定。同时检查水平/垂直偏移与图片尺寸。 |
+| 整段文字已从文本层移除，但替代原图切掉了末尾字符 | 排除判定基于文本框中心，而裁切框小于完整文本框 | 扩大裁切框以完整包住所有被替换文本框的边界，合并重叠区域，并再次对照原图检查。 |
+| OCR 正文多出额外换行与页数 | 右缩进跟随较短的源行且字号不稳定 | 采用稳定基线字号和可用版心宽度，仅做小幅缩放；若需要大幅缩小才能放下，应重新审视版式。 |
+| 上下标过小 | 套用 Word 上下标格式会再次缩小源 PDF 本就偏小的字号 | 套用 Word 上下标时恢复基线字号，并在正文与表格中同时验证效果。 |
+| 图例编号被误判为加粗标题 | 标题检测仅检查开头数字 | 区分“章节号 + 标题”与“数字 + 说明文字”。标题检测仍属启发式规则，遇到新版式需复核。 |
+| 无头 LibreOffice 中中文消失 | 当前 macOS 环境下 Fontconfig 未正确加载 | 检查中文字体并在需要时显式指定 Homebrew 字体配置；不要将该路径视作跨平台固定路径。 |
+| Word 可正常打开，但 XSD 校验失败 | 表格缩进、边框或单元格边距等 XML 子节点顺序不符合规范 | 按 schema 顺序插入元素而非随意追加；真实渲染与结构校验必须同时通过。 |
+| 增大单元格左边距后，LibreOffice 预览中表格整体左移 | 渲染器的表格定位与单元格边距及表格缩进相互影响 | 每次调整边距后都要检查表格外框位置；必要时用相应表格缩进补偿，再检查单元格内容。该现象经简单原生表试验证实，但并非适用于所有渲染器的固定补偿值。 |
+| 新建默认 `python-docx` 文档的 zoom 校验失败 | `w:zoom` 缺少 `w:percent` 属性 | 显式设置 `percent`（例如 `100`）；公式辅助测试同样要求合规的文档设置。 |
+| LibreOffice 返回成功，但预览仍是旧文件 | 转换未生成新文件，旧预览文件残留在目标路径 | 转换前先删除确定的衍生目标预览，确认新预览已生成，并将源 Word 与预览哈希绑定。务必保护原始输入。 |
+| 同名输入文件更换后仍复用了旧 OCR 缓存 | 缓存仅按文件名索引 | 启动 OCR 前写入源文件指纹，源文件变化时拒绝复用。新增引擎或调整参数策略时也需同步考虑缓存失效规则。 |
 
-## Current capability limits
+## 当前能力边界
 
-- The default generator uses uniform fonts, body and table font-size caps, and heuristic header and first-column alignment. This can improve pagination stability for technical documents but does not guarantee preservation of the source design. For higher layout fidelity, extract source styles or add verified configuration; do not unconditionally apply a one-off fix to all new documents.
-- Validation has mainly covered Chinese single-column technical documents with stable physical page order. Multicolumn, vertical, handwritten, complex cross-page tables, and nested structures still require additional rules.
-- Heuristic scanned-table detection may miss tables. Standalone vector figures without a text layer may not appear in the image list. Visually confirm them before preserving or rebuilding them.
-- Character coverage compares counts and cannot establish order or meaning; numeric serialization checks cannot establish that OCR numbers are correct either.
-- Mapping physical lines to paragraphs helps preserve pagination but is unsuitable for extensive text reflow. Merge semantic paragraphs in a separate step when needed and review the entire rendered document.
-- The batch tools do not automatically convert formulas to OMML. Confirm formula structure manually before building editable formulas with word_math.py.
-- Current text and Word font settings favor macOS. Adapt fonts and tool paths before moving to another system, and record the new validation results.
+- 默认生成器采用统一字体、正文与表格字号上限以及启发式表头与首列对齐。这有助于提升技术文档的分页稳定性，但并不保证还原源文档设计。若追求更高版式保真度，应提取源样式或补充经验证的配置，切勿把一次性修补无条件套用到所有新文档。
+- 已有验证主要覆盖物理页序稳定的中文单栏技术文档。多栏、竖排、手写体、复杂跨页表格及嵌套结构仍需补充专门规则。
+- 启发式扫描表检测可能漏检表格；无文字层的独立矢量图也可能不会出现在图片列表中，必须目视确认后再决定保留或重建。
+- 字符覆盖率仅统计频次，不能证明顺序或语义正确；表格数字序列化校验同样不能证明 OCR 识别出的数字本身无误。
+- 按物理行映射段落有利于保持分页稳定，但不适合大规模文本重排。若需大幅重排，应通过独立步骤合并语义段落并通篇复查渲染结果。
+- 批处理工具不会自动将公式转为 OMML。使用 `word_math.py` 构造可编辑公式前，必须先人工确认公式结构。
+- 当前文本与 Word 字体配置偏向 macOS。迁移至其他操作系统前，需先适配字体与工具路径，并记录新的验证结果。
 
-## Maintaining these lessons
+## 维护这些经验
 
-When an uncovered problem appears, first verify the correction, then decide whether it reflects a general mechanism or a task-specific case. Revise affected existing entries and update the corresponding scripts, minimal synthetic validation, and execution instructions. Remove contradictory or obsolete rules, and do not retain real document content as examples. Complete repository synchronization through personal-skill-management; do not wait for another request to record lessons.
+遇到尚未覆盖的问题时，先验证修复方案，再判断其属于通用机制还是单任务特例。同步修订受影响的既有条目，并更新对应脚本、最小合成验证与执行说明。删除相互矛盾或过时的规则，切勿保留真实文档内容作为示例。通过 `personal-skill-management` 完成仓库同步，不要等另行要求才沉淀经验。

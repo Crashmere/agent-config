@@ -1,48 +1,48 @@
-# Media workflows and delivery
+# 媒体工作流与交付
 
-Use this reference for video/audio graphs, image conditioning, and multi-shot production. Discover the installed nodes and provider schemas as described in [cli.md](cli.md); the named examples below are not fixed model recommendations.
+涉及视频/音频工作流、图像条件控制以及多镜头制作时使用本参考。已安装节点与提供商 schema 的发现方式见 [cli.md](cli.md)；下文提及的具体名称仅为示例，不是固定的模型推荐。
 
-## Image editing and conditioning
+## 图像编辑与条件控制
 
-- ControlNet preprocessing produces an image representation; it does not produce the CONTROL_NET model. Match the preprocessor and model, then supply image, CONTROL_NET, and conditioning to the appropriate apply node.
-- For `ImageCompositeMasked`, the mask matches the source image's dimensions, not an arbitrary destination canvas. Check each mask-consuming node's semantics instead of assuming that all masks use the same size or polarity.
-- A replacement/fill API is not necessarily a low-denoise refinement API. Inspect whether strength/denoise exists before selecting it for an edit that must preserve the original.
-- Local model-based upscaling commonly uses `LoadImage` -> `UpscaleModelLoader` -> `ImageUpscaleWithModel` -> `SaveImage`. Verify actual model choices and preserve metadata when it is needed for replay.
+- ControlNet 预处理产出的是图像表征，而非 `CONTROL_NET` 模型本身。匹配预处理器与模型，再将图像、`CONTROL_NET` 与条件输入连接至对应的 apply 节点。
+- 对于 `ImageCompositeMasked`，mask 须与源图像尺寸一致，而非任意目标画布尺寸。逐个核对消费 mask 的节点语义，不要假设所有 mask 的尺寸或极性规则相同。
+- 替换/填充（replace/fill）类 API 不一定是低 denoise 精修 API。若编辑任务必须保留原图主体，选用前先核查是否存在 strength/denoise 参数。
+- 本地模型超分常见链路为 `LoadImage` -> `UpscaleModelLoader` -> `ImageUpscaleWithModel` -> `SaveImage`。核对实际模型选项，并在需要重放时保留元数据。
 
-## Video and audio graphs
+## 视频与音频工作流
 
-A node returning VIDEO is not automatically an output node. Connect it to a suitable terminal save node, such as `SaveVideo`, so a job exposes a downloadable artifact. For assembly, current core examples use `GetVideoComponents`, `BatchImagesNode`, `CreateVideo`, and `SaveVideo`; follow the installed schemas and autogrow input names.
+返回 `VIDEO` 的节点不会自动成为输出节点。必须将其连接到合适的终端保存节点（如 `SaveVideo`），任务才会暴露可下载产物。拼接视频时，当前核心示例使用 `GetVideoComponents`、`BatchImagesNode`、`CreateVideo` 与 `SaveVideo`；遵循已安装的 schema 与 autogrow 输入命名。
 
-Carry the actual frame rate from the video-components output into assembly. Discover its slot rather than assuming an output index across versions. Provider clips may have off-spec dimensions, duration, or frame rate; measure them before concatenating or matching an exact runtime:
+将 `GetVideoComponents` 输出的实际帧率传递给后续组装节点。从 schema 中查询其输出槽位，不要跨版本硬猜输出索引。提供商生成的片段可能存在非标准分辨率、时长或帧率，拼接或对齐精确总时长前先用工具实测：
 
 ```bash
 ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_frame_rate,duration -of json clip.mp4
 ```
 
-Text-to-video and image-to-video variants can share a model selector. Validate the chosen variant's required image/start/end-frame inputs before paying for a run. Motion prompts should express movement, camera behavior, and timing as well as the scene content.
+文生视频（text-to-video）与图生视频（image-to-video）变体可能共用一个模型选择器。付费运行前先核对所选变体必填的图像/首帧/尾帧输入。运动提示词除场景内容外，还应明确表达主体动作、运镜方式与时间节奏。
 
-For talking heads, feed the exact audio used in the final mix to the lip-sync node. Compare audio and video durations: trailing still frames can accumulate timing drift across clips. Trim or retime each shot before conforming, using an intentional pause rather than blindly concatenating padded outputs.
+制作口型同步（talking head）时，向口型同步节点输入最终混音所用的精确音频。比对音视频时长：尾部的静止填充帧在多段拼接后会累积时序漂移。成片对齐（conform）前逐镜裁切或变速，用刻意留白替代盲目拼接带填充的片段。
 
-Audio duration in text encoding and latent construction must agree for models that require both. Follow live enum values rather than a familiar notation: an ACE-Step workflow can require timesignature `"4"`, not `"4/4"`. Instrumental mode and conditioning wiring are model-specific; inspect a working template instead of transferring settings from another family.
+对于同时在文本编码与 latent 构建中要求音频时长的模型，两端时长必须一致。遵循实时枚举值而非惯常写法：例如 ACE-Step 工作流可能要求拍号 `"4"`，而不是 `"4/4"`。纯音乐模式与条件连线因模型而异；检查可正常运行的模板，不要照搬其他模型家族的设置。
 
-The reviewed cloud material reports that uploaded audio/video may not appear in `LoadAudio`/`LoadVideo` choices even when uploaded images appear in `LoadImage`. Check the current target choices before choosing an upload-to-loader handoff. In-graph generated audio, IMAGE, or VIDEO connections avoid that catalog dependency; local assembly is an alternative when a review boundary requires separate files.
+审阅的云端资料表明，即便上传的图像能出现在 `LoadImage` 选项中，上传的音视频也可能不会出现在 `LoadAudio`/`LoadVideo` 选项中。采用“上传再加载”衔接前，先核查当前目标的可选项。在图内直接连接生成的音频、`IMAGE` 或 `VIDEO` 可避开该目录依赖；需要独立审核文件边界时，也可改用本地组装。
 
-## Multi-shot production
+## 多镜头制作
 
-Establish the concept, causal beats, timings, and continuity plan before committing to expensive multi-shot renders. A shot list should explain what changes at each cut and how the audience recognizes the same people and locations. Preserve an explicitly requested technique or style; do not replace the brief with a preferred production method.
+在投入昂贵的多镜头渲染前，先确定创意概念、因果节拍、时长规划与连贯性方案。分镜表应说明每次切换发生了什么变化，以及观众如何认出相同的人物与场景。保留用户明确要求的技法或风格，不要用个人偏好的制作方式替换简报要求。
 
-Use a canonical character/location reference, reference-based reframing, or the previous shot's selected end frame when continuity matters. Reuse wardrobe, lighting, voice parameters, and framing constraints deliberately. Approve the hero still and voice candidate before propagating them into many paid shots.
+需要连贯性时，使用标准角色/场景参考图、基于参考图的重构图，或上一镜头选定的尾帧。有意识地复用服装、光线、音色参数与构图约束。先审定核心静帧与配音候选，再批量推进多个付费镜头。
 
-Keep recoverable project state: record the shot name and prompt id at submission, and record retries, rejected takes, canonical references, and decisions that make earlier outputs stale. Append a new retry id rather than overwriting the failed one. The CLI journal records runs, but does not know why a visually completed result was rejected.
+维护可恢复的项目状态：提交时即记录镜头名与 prompt id，并记录重试、弃用版本、标准参考以及令早期输出失效的决策。追加新的重试 id，不要覆盖失败记录。CLI 日志只记录运行，不知道为何某个视觉上完成的镜头被退回。
 
-Choose graph fan-out versus independent shots using [workflows.md](workflows.md). Independent paid shots can be retried and reviewed separately; shared in-graph stages avoid repeated transfers. A decision to rerender still needs to fit the user's spending and retry scope.
+参照 [workflows.md](workflows.md) 权衡单图扇出与独立分镜任务。独立付费镜头便于单独重跑与审片；共享图内阶段可减少重复传输。任何重渲染决策仍须落在用户的消费与重试授权范围内。
 
-At conform time, use measured clip durations, dimensions, frame rates, and audio windows. Trim/retime to the requested runtime, place voiceover within its beat, and duck music under speech. Loudness targets depend on the destination; a value such as -14 LUFS is a delivery choice, not a universal acceptance threshold.
+成片对齐时依据实测的片段时长、分辨率、帧率与音频时间窗操作：裁切/变速至目标时长、将旁白落入对应节拍，并在人声下压低配乐（duck）。响度目标取决于发布渠道；例如 -14 LUFS 属于交付选择，而非放之四海而皆准的验收门槛。
 
-## Present and verify the actual result
+## 展示并核验实际结果
 
-Show representative images or a video contact sheet, then the prompt/recipe and meaningful parameter changes. A path alone does not let the user judge the work. Keep the original media available as well as its preview.
+向用户展示代表性图片或视频缩略图拼图（contact sheet），再附上提示词/配方与关键参数变更。仅给文件路径无法让用户评判作品。预览之外同时保留原始媒体文件。
 
-`comfy preview` produces an image thumbnail, video contact sheet, or audio waveform. In the reviewed implementation, ffmpeg is bundled but ffprobe is not: without ffprobe, duration/fps/audio facts can be null and the contact sheet can cover only the first second. Check the metadata and timeline coverage before treating a preview as evidence about the whole clip. Use the software-installation skill if a missing media tool actually needs installation.
+`comfy preview` 可生成图片缩略图、视频拼图或音频波形。在审阅的实现中，内置了 ffmpeg 但未内置 ffprobe：缺少 ffprobe 时，时长/帧率/音频字段可能为 null，且拼图可能只覆盖第 1 秒。将预览当作整段片段的证据前，先核查元数据与时间轴覆盖范围。若确实需要安装缺失的媒体工具，使用 `software-installation` 技能。
 
-Inspect the affected frames, continuity transitions, duration, and final mixed sections. A waveform or volume measurement can reveal silence or buried speech; it does not establish pronunciation, accent, performance, or musical quality. Claim audio listening only when a supported tool actually provided it; otherwise ask the user to judge the sound.
+核查受影响的帧、转场连贯性、时长与最终混音段落。波形或音量测量能发现静音或人声被淹没，但不能证明发音、口音、表演或音乐质量。仅当受支持的工具实际提供了音频听觉检查时才宣称听过音频；否则请用户亲自评判声音效果。

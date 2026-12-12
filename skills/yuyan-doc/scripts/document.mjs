@@ -33,7 +33,7 @@ export async function formatTools(repoArg) {
   try {
     const require = createRequire(join(web, 'package.json'));
     const { register } = await import(pathToFileURL(require.resolve('tsx/esm/api')).href);
-    register(); // One loader: separate tsImport namespaces create incompatible ProseMirror classes.
+    register(); // 使用单一加载器：分开的 tsImport 命名空间会产生互不兼容的 ProseMirror 类。
     const load = path => import(pathToFileURL(join(web, path)).href);
     const { getSchema } = await import(pathToFileURL(require.resolve('@tiptap/core')).href);
     const { schemaExtensions } = await load('src/schema/extensions.ts');
@@ -43,7 +43,7 @@ export async function formatTools(repoArg) {
     const colors = await load('src/schema/colors.ts');
     const { blockColors } = await load('src/schema/blockContainers.ts');
     const { Window } = await import(pathToFileURL(require.resolve('happy-dom')).href);
-    // Only used for parsing supported HTML into Yuyan nodes; never executes imported scripts.
+    // 仅用于将受支持的 HTML 解析为 Yuyan 节点，绝不执行导入的脚本。
     const window = new Window({ settings: { enableJavaScriptEvaluation: false, disableCSSFileLoading: true, disableIframePageLoading: true } });
     globalThis.document = window.document;
     globalThis.DOMParser = window.DOMParser;

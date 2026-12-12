@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline regression tests for openai_image_with_cost.py."""
+"""openai_image_with_cost.py 的离线回归测试。"""
 
 from __future__ import annotations
 

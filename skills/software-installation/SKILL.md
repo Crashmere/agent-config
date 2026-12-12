@@ -1,45 +1,45 @@
 ---
 name: software-installation
-description: "Install, upgrade, uninstall, and troubleshoot apps, CLIs, runtimes, package managers, and macOS disk cleanup."
+description: "安全安装、升级、卸载与排查应用、CLI、运行时、包管理器（Homebrew/Winget/Scoop）及 macOS 磁盘清理。"
 ---
 
-# Software Installation
+# 软件安装与管理
 
-## Workflow
+## 工作流
 
-1. Identify the operating system, architecture, shell, and whether the software is already installed. Check how an existing copy was installed before changing it.
-2. Check project or workspace instructions and prefer an existing project-local toolchain when the software is a development dependency.
-3. Compare reasonable channels by source trust, platform integration, update behavior, version availability, reversibility, and conflicts with existing installations.
-4. Prefer the official or first-party source. Use a well-maintained platform package manager when it provides the official or clearly supported package.
-5. If the user explicitly requested installation or upgrade, proceed without asking them to repeat the decision. Ask only when an unresolved choice materially changes the result or the action introduces significant risk.
-6. Install with the narrowest privileges required. Do not use elevated privileges merely for convenience.
-7. Verify the installed binary or application, version, PATH resolution, and any health check that the software provides. Report the selected method and result.
+1. 识别操作系统、CPU 架构、Shell 环境以及软件是否已经安装。在修改之前，先查清已有副本的安装方式。
+2. 检查项目或工作区说明；若目标软件属于开发依赖，优先使用项目本地已有的工具链。
+3. 从来源可信度、平台集成度、更新机制、版本可用性、可回滚性以及与现有安装的冲突情况等维度，对比合理的安装渠道。
+4. 优先选择官方或第一方来源。当维护良好的平台包管理器提供官方包或明确受支持的包时，可使用该包管理器。
+5. 如果用户已明确要求安装或升级，直接推进，无需让用户重复确认决定。仅在存在会显著改变结果的未决选项，或操作会引入明显风险时才向用户询问。
+6. 使用所需的最小权限进行安装。不要仅仅为了图省事而提升权限。
+7. 验证已安装的二进制文件或应用、版本号、PATH 解析情况以及软件自带的健康检查。汇报所选安装方式和验证结果。
 
-## Method selection
+## 渠道选择
 
-- On macOS, consider Homebrew, the Mac App Store, and the vendor's signed installer. Prefer Homebrew for well-maintained CLI packages; prefer the vendor channel when it owns updates or requires deeper system integration.
-- On Windows, consider Winget, Scoop, and the vendor installer. Prefer Scoop for portable CLI tools; prefer Winget or the vendor installer for substantial GUI applications, drivers, and services.
-- On Linux, follow the distribution's package manager when versions are suitable; otherwise use the vendor's documented repository or installer.
-- For language-specific developer tools, prefer a project-local installation when practical. Use a global installation only when the tool is intentionally machine-wide.
+- 在 macOS 上，综合考虑 Homebrew、Mac App Store 以及厂商签名的安装程序。维护良好的 CLI 工具优先使用 Homebrew；由厂商自行维护更新或需要更深系统集成的应用优先使用厂商渠道。
+- 在 Windows 上，综合考虑 Winget、Scoop 和厂商安装程序。便携式 CLI 工具优先使用 Scoop；大型 GUI 应用、驱动程序和系统服务优先使用 Winget 或厂商安装程序。
+- 在 Linux 上，当发行版包管理器提供的版本合适时优先使用它；否则使用厂商文档指定的软件源或安装程序。
+- 对于特定语言的开发工具，在可行的情况下优先采用项目本地安装。仅当工具明确需要机器全局可用时才执行全局安装。
 
-## Removal and cleanup
+## 卸载与清理
 
-- On macOS, evaluate removal per application. Identify how it was installed and inspect its current official uninstall documentation before choosing a method.
-- When the vendor provides a complete, maintained uninstaller, uninstall script, or documented removal procedure, use that as the primary method. Use the available `mole` skill only as a supplement when useful for previewing or removing leftovers.
-- When no adequate official removal process exists, use Mole for complete application removal when it supports the target. Do not assume Mole is always preferable merely because it is available.
-- Use the available `mole` skill for storage analysis, cache cleanup, old-project cleanup, installer cleanup, and related disk-space work. Follow its preview and confirmation requirements before destructive execution.
-- Do not substitute raw deletion commands for a Mole workflow merely to bypass its safety checks.
-- Do not invoke Mole for straightforward deletion when the user has explicitly identified the exact file or directory to remove and no broader discovery, cleanup, or application-uninstall behavior is needed. Handle that as a normal filesystem operation with the applicable destructive-action safeguards.
-- If Mole is unavailable or does not support the requested target, explain the limitation and use the safest appropriate native or vendor-supported method.
+- 在 macOS 上，按具体应用分别评估卸载方式。选择卸载方法前，先确认其安装来源并查阅最新的官方卸载文档。
+- 当厂商提供完整且维护中的卸载器、卸载脚本或文档化的卸载流程时，将其作为主要卸载方式。仅在有助于预览或清理残留文件时，将可用的 `mole` 技能作为补充。
+- 当不存在完善的官方卸载流程且 Mole 支持该目标时，使用 Mole 进行完整应用卸载。不要仅仅因为 Mole 可用就默认它总是更优。
+- 对于存储空间分析、缓存清理、旧项目清理、安装包清理及相关磁盘空间整理任务，使用可用的 `mole` 技能。在执行破坏性操作前，严格遵循其预览和确认要求。
+- 不要仅仅为了绕过 Mole 的安全检查而改用原始删除命令替代 Mole 工作流。
+- 当用户明确指定了要删除的确切文件或目录，且不需要更广泛的发现、清理或应用卸载逻辑时，不要调用 Mole。应将其作为常规文件系统操作处理，并遵守相应的破坏性操作保护措施。
+- 如果 Mole 不可用或不支持目标对象，说明局限性，并选用最安全的原生方式或厂商支持的方式。
 
-## Confirmation boundaries
+## 确认边界
 
-Pause for confirmation before:
+执行以下操作前暂停并等待用户确认：
 
-- installing drivers, kernel extensions, system services, or security-sensitive components;
-- replacing or removing a working installation managed by a different channel;
-- accepting licenses, paid plans, or account-level changes the user has not already authorized;
-- making a choice between materially different editions, versions, or installation scopes;
-- performing destructive cleanup or removing user data.
+- 安装驱动程序、内核扩展、系统服务或安全敏感组件；
+- 替换或卸载由其他渠道管理的正常工作安装；
+- 接受用户尚未授权的许可协议、付费方案或账户级变更；
+- 在存在实质性差异的版本、发行版或安装作用域之间做选择；
+- 执行破坏性清理或删除用户数据。
 
-Do not pause merely because a normal installation writes outside the current project when that is inherent to the user's explicit request.
+如果常规安装本身必然会向当前项目之外写入文件，且这属于用户明确请求的固有部分，不要仅仅因此暂停确认。

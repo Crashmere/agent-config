@@ -1,86 +1,86 @@
 ---
 name: ui-redesign-workflow
-description: Redesign and refactor web product UI/UX end-to-end with dual-track audits, interactive HTML concept prototypes, decision interviews, and visual verification.
+description: 通过双轨诊断、可交互 HTML 概念原型、决策访谈与视觉复核，端到端重构与升级 Web 产品 UI/UX。
 ---
 
-# UI Redesign Workflow
+# UI 重构工作流
 
-Guide web product UI/UX redesigns from baseline audit and divergent prototyping through full-stack refactoring, visual verification, and cross-session handoff.
+指导 Web 产品 UI/UX 重构全流程：从只读基线诊断与发散式原型设计，到全栈重构实现、双端视觉复核以及跨会话交接。
 
-## Boundaries and cross-skill routing
+## 边界与跨技能协作
 
-- **Scope**: General-purpose web product UI/UX redesign and experiential refactoring. Stops after local code changes, build/targeted tests, and dual-viewport functional plus visual screenshot verification.
-- **Exclusions**: Do not activate for isolated bug fixes or minor copy tweaks unless the user explicitly scopes a module as `L1`. Do not execute production deployment unless separately instructed (delegate server releases to `server-operations` when applicable).
-- **Cross-skill delegation**:
-  - Use `generative_ui` for interactive HTML concept prototypes.
-  - Use `yuyan-doc` only when the user explicitly stores the persistent redesign plan in Yuyan.
-  - Consult `doc-writing` if the user asks for standalone architecture or technical design documents outside the working plan.
+- **适用范围**：通用 Web 产品 UI/UX 重构与体验升级。止步于本地代码改动、构建与针对性测试，以及桌面/移动双视口的功能与截图视觉复核。
+- **排除范围**：除非用户明确将某模块定级为 `L1`，否则不要在孤立 Bug 修复或微调文案时启用本技能。除非另有明确指令，否则不执行线上生产发布（涉及服务器发布时委派给 `server-operations`）。
+- **跨技能委派**：
+  - 使用 `generative_ui` 渲染可交互 HTML 概念原型。
+  - 仅在用户明确要求将持久化重构计划存放在语燕（Yuyan）时使用 `yuyan-doc`。
+  - 若用户在工作计划之外另需独立的架构或技术方案文档，参考或调用 `doc-writing`。
 
-## Redesign tiers and anti-drift gate
+## 重构等级与防退化闸门
 
-Assign an explicit tier before auditing any module. Default to `L2` or `L3`; never silently collapse an `L2`/`L3` redesign into bug-fixing.
+在诊断任意模块前先明确其重构等级。默认为 `L2` 或 `L3`；切勿将 `L2`/`L3` 重构悄然降级为修 Bug。
 
-| Tier | Intent | Mandatory design bar |
+| 等级 | 目标 | 强制设计门槛 |
 |---|---|---|
-| **L3 — Full Redesign** | Rethink mental models, layout topology, and interaction carriers | Must propose structurally different workflows/layouts and render interactive HTML prototypes |
-| **L2 — Layout & Flow Overhaul** | Preserve core features while rebuilding hierarchy, density, and flow | Must reorganize layout/flow and render interactive HTML prototypes before coding |
-| **L1 — Polish & Hardening** | Structure is already sound; fix defects and refine interaction craft | Baseline hygiene cleanup plus smoothness/responsive polish; prototypes optional |
+| **L3 — 彻底重塑** | 重构心智模型、页面布局拓扑与交互载体 | 必须提出结构性不同的流程/布局方案，并渲染可交互 HTML 原型 |
+| **L2 — 结构与流程重构** | 保留核心功能，重建视觉层级、信息密度与操作流 | 编码前必须重组布局/流程，并渲染可交互 HTML 原型 |
+| **L1 — 精修与加固** | 整体结构已合理，重点修复缺陷并打磨交互质感 | 清理基线卫生缺陷并打磨流畅度与响应式体验；原型可选 |
 
-**Anti-drift rule**: If an `L2`/`L3` proposal only patches broken CSS, z-index, hit targets, or edge-case bugs without upgrading visual hierarchy and interaction smoothness, stop and redesign before asking for approval.
+**防退化规则**：若一份 `L2`/`L3` 方案只是在修补破损 CSS、z-index、点击热区或边界 Bug，而没有实质提升视觉层级与交互流畅度，必须立刻中止并重新设计，切勿直接提交确认。
 
-## Mode A: Whole-product total-to-part planning
+## 模式 A：全产品总—分规划
 
-Use this mode when the user wants to redesign an entire multi-page product incrementally:
+当用户希望对多页面产品分阶段逐步重构时，采用此模式：
 
-1. Survey existing views, modals, shared shells, and styles without modifying code.
-2. Group UI surfaces into cohesive modules/categories, establish or verify global Design Tokens and shared invariants, and assign default tiers (`L1`/`L2`/`L3`) to each module.
-3. Persist the backlog in a tracking document (local Markdown by default, or `yuyan-doc` if requested) using the plan template in [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md).
-4. Execute **at most 1–2 modules per session** to prevent context-compaction fatigue and late-stage drift toward minimal patches.
+1. 在不修改任何代码的前提下，梳理现有页面视图、弹窗、共享壳层与样式体系。
+2. 将界面归组为高内聚的模块/分类，确立或核对全局 Design Tokens 与共享交互不变量，并为每个模块分配默认等级（`L1`/`L2`/`L3`）。
+3. 使用 [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md) 中的计划模板，将待办清单持久化到追踪文档（默认为本地 Markdown；若用户要求则存入 `yuyan-doc`）。
+4. **每次会话最多执行 1–2 个模块**，以防上下文压缩疲劳及后期退化为最小化修补。
 
-## Mode B: Single-module redesign cycle
+## 模式 B：单模块重构周期
 
-Run these 6 stages in order for each target module:
+对每个目标模块严格按顺序执行以下 6 个阶段：
 
-### 1. Read-only dual-track audit
+### 1. 只读双轨诊断
 
-Inspect the module's source code and experience the running UI across desktop (`1440×900`, `1100×800`) and mobile (`390×844`) strictly read-only. Never mutate live production data during baseline auditing.
+以严格只读方式检视模块源码，并在桌面端（`1440×900`、`1100×800`）和移动端（`390×844`）体验运行中的界面。基线诊断阶段绝不改动线上生产数据。
 
-Split findings into two separate sections so defects never crowd out design thinking:
-- **Part A — Baseline hygiene**: Broken layouts, z-index collisions, undefined CSS classes, sub-44px mobile hit targets, missing `Esc` or scroll-lock handling. Treat these as automatic table-stakes fixes during implementation; do not spend interview time debating them.
-- **Part B — First-principles UX and aesthetic critique**: Core job-to-be-done friction, unnecessary modal/tab switching, visual noise, broken state continuity, and interaction smoothness gaps. Evaluate against [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md).
+将发现拆分为两个独立部分，避免缺陷清单挤占设计思考：
+- **Part A — 基线卫生问题**：布局错乱、z-index 冲突、未定义 CSS 类、移动端小于 44px 的点击热区、缺失 `Esc` 关闭或滚动锁定处理。实现阶段默认一并顺手修复，不要在访谈阶段反复讨论。
+- **Part B — 第一性原理 UX 与美学诊断**：核心任务的摩擦点、多余的弹窗/Tab 切换、视觉噪音、状态连续性断裂与交互流畅度短板。对照 [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) 评估。
 
-### 2. Concept divergence and interactive HTML prototypes (L2/L3)
+### 2. 概念发散与可交互 HTML 原型（L2/L3）
 
-Before converging on implementation details:
-1. Propose **2–3 genuinely distinct design concepts** (include at least one refined structural evolution and one bold paradigm shift in layout, workflow, or interaction carrier).
-2. **Always render interactive HTML prototypes** for L2/L3 concepts via `generative_ui` (or standalone previewable HTML artifacts if `generative_ui` is unavailable) so the user can directly click, test transitions, and compare visual craft instead of judging abstract bullet points.
+在收敛到实现细节之前：
+1. 提出 **2–3 套有实质结构差异的设计概念**（至少包含一套稳健的结构演进方案，以及一套在布局、工作流或交互载体上大胆跃迁的范式革新方案）。
+2. 对 L2/L3 概念**始终渲染可交互 HTML 原型**，通过 `generative_ui`（若不可用，则生成独立可预览的 HTML 产物）呈现，让用户直接点击体验过渡动效并对比视觉质感，而不是只看抽象的要点列表。
 
-### 3. Decision alignment interview
+### 3. 决策对齐访谈
 
-After the user reviews the concepts, resolve remaining workflow, visual density, edge-case, and API/data boundaries **one question at a time** using `ask_question` with a `(Recommended)` option.
-- Forbid pseudo-options such as "fix bug vs. leave bug broken".
-- Keep questions focused on paradigm choice, information density, mobile ergonomics, and any backend/schema changes required to support smooth UX.
+在用户审阅原型概念后，使用 `ask_question` **每次只问一个问题**并给出 `(Recommended)` 推荐项，逐一收敛剩余的工作流、信息密度、边界场景与 API/数据边界。
+- 禁止提出伪选项（例如“修 Bug 还是留着 Bug 不修”）。
+- 问题聚焦于范式取舍、信息密度、移动端人体工学，以及为支撑流畅体验所需的后端/数据结构改动。
 
-### 4. Full-stack implementation
+### 4. 全栈重构实现
 
-- **No artificial frontend-only ceiling**: Refactor frontend components, CSS/tokens, backend endpoints, or data models whenever needed to achieve zero-friction, smooth interaction. Confirm breaking API or database schema changes during Stage 3 before editing.
-- Keep UI modules cleanly separated instead of bloating monolithic view/style files.
-- Respect project and global `AGENTS.md` rules (including web keyboard/focus policies and safety constraints).
-- When implementing or polishing interactive transitions (sliding tabs, collapsible regions, mount/exit presence, status text swaps, rolling counters, inline undo bars, or cancellable JS animations), consult [references/motion-recipes.md](references/motion-recipes.md) and reuse the repository's existing CSS/token motion layer rather than introducing heavy animation libraries.
+- **不人为设限为“仅改前端”**：只要零摩擦、流畅体验需要，可一并重构前端组件、CSS/Tokens、后端接口或数据模型。破坏性 API 或数据库 Schema 变更须在第 3 阶段先行确认后再改。
+- 保持 UI 模块边界清晰，避免把视图或样式文件继续堆成巨无霸。
+- 严格遵守项目及全局 `AGENTS.md` 规则（包括 Web 键盘与焦点策略及安全边界）。
+- 在实现或打磨交互过渡（滑动指示条、折叠展开区域、挂载/退场驻留、状态文本切换、滚动数字、行内撤销条或可中断 JS 动画）时，查阅 [references/motion-recipes.md](references/motion-recipes.md)，优先复用仓库现有 CSS/Token 动效层，不要引入重型动画库。
 
-### 5. Dual-viewport functional and visual verification
+### 5. 双视口功能与视觉复核
 
-1. Run typecheck, production build, and relevant targeted tests.
-2. Verify interactive workflows (especially state mutations) in a **local or isolated test environment**—never run destructive or write E2E checks against live production data.
-3. Capture desktop (`1440×900`, `1100×800`) and mobile (`390×844`) screenshots of key states via browser verification, then **open and inspect the screenshots yourself with `read_file`** against [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) before reporting completion. Console-clean DOM checks alone are insufficient.
+1. 运行类型检查、生产构建及相关针对性测试。
+2. 在**本地或隔离测试环境**中验证交互流程（尤其是状态变更操作）——绝不对线上生产数据运行破坏性或写入型 E2E 检查。
+3. 通过浏览器验证截取桌面端（`1440×900`、`1100×800`）与移动端（`390×844`）的关键状态截图，并在报告完成前**亲自使用 `read_file` 打开并逐项对照 [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) 检查截图**。仅控制台无报错的 DOM 检查远远不够。
 
-### 6. Plan sync and fresh-session handoff prompt
+### 6. 计划同步与新会话交接提示词
 
-1. Update the persistent tracking document with the completed module status, newly established Design Tokens or shared components, and the next queued module.
-2. Whenever finishing a module in a multi-module roadmap (especially after 1–2 modules in one conversation), append a copy-ready **Session Handoff Prompt** in the user's conversation language using [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md) so the user can start a fresh session with zero repeated explanation.
+1. 更新持久化追踪文档，记录已完成模块的状态、新确立的 Design Tokens 或共享组件，以及下一个待办模块。
+2. 在多模块路线图中每完成一个模块（尤其是单次对话已推进 1–2 个模块后），按 [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md) 用用户的对话语言附上一份可直接复制的**新会话交接提示词（Session Handoff Prompt）**，让用户开启新会话时无需重复背景说明。
 
-## References
+## 参考文档
 
-- Read [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) during Stage 1 (UX critique), Stage 2 (prototype design), and Stage 5 (screenshot visual review).
-- Read [references/motion-recipes.md](references/motion-recipes.md) during Stage 2 (when validating interactive motion feel in prototypes) and Stage 4 (when implementing zero-dependency React, Vue, or CSS/WAAPI interaction primitives).
-- Read [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md) when initializing a total-to-part plan (Mode A) or writing a fresh-session handoff prompt (Stage 6).
+- 在第 1 阶段（UX 诊断）、第 2 阶段（原型设计）与第 5 阶段（截图视觉复核）阅读 [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md)。
+- 在第 2 阶段（在原型中验证交互动效手感）与第 4 阶段（实现零依赖 React、Vue 或 CSS/WAAPI 交互原语）阅读 [references/motion-recipes.md](references/motion-recipes.md)。
+- 在初始化总—分计划（模式 A）或编写新会话交接提示词（第 6 阶段）时阅读 [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md)。

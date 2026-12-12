@@ -1,4 +1,4 @@
-"""Exercise the pipeline with synthetic pages; no real documents or artifacts remain."""
+"""使用合成页面演练完整流水线；结束后不保留任何真实文档或临时产物。"""
 import hashlib
 import json
 import os
@@ -26,7 +26,7 @@ def invoke(script,*args,env,success=True):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--with-vision',action='store_true',help='Compile and exercise Apple Vision on macOS')
+    parser.add_argument('--with-vision',action='store_true',help='在 macOS 上编译并演练 Apple Vision')
     args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='pdf-word-smoke-') as tmp:
         workspace=Path(tmp);(workspace/'input').mkdir();(workspace/'config').mkdir()
@@ -70,11 +70,11 @@ def main():
         invoke('package_results.py',env=env)
         packaged=json.loads((workspace/'output/quality-report.json').read_text())
         assert packaged['files'][0]['manual_review']=={'status':'not_recorded'}
-        # A changed source must not reuse the existing OCR cache or crop settings.
+        # 源文件变化后，绝不得复用既有 OCR 缓存或裁切配置。
         source.write_bytes(source.read_bytes()+b'\n')
         rejected=invoke('convert_batch.py','prepare','synthetic',env=env,success=False)
         assert 'source SHA-256' in rejected.stderr
-        # Test reusable editable formula helpers using unrelated synthetic math.
+        # 使用无关合成数学式测试可复用的可编辑公式辅助函数。
         word=Document();word.settings.element.find(qn('w:zoom')).set(qn('w:percent'),'100');p=word.add_paragraph()
         append_equation(p,[subscript('x','i'),' = ',fraction([text('1')],[superscript('y','2')])])
         formula=workspace/'formula.docx';word.save(formula)

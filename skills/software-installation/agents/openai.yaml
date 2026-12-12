@@ -1,4 +1,4 @@
 interface:
-  display_name: "Software Installation"
-  short_description: "Install, remove, and verify software safely"
-  default_prompt: "Use $software-installation to choose a safe method for installing, removing, or troubleshooting this software."
+  display_name: "软件安装与管理"
+  short_description: "安全安装、卸载与验证软件"
+  default_prompt: "使用 $software-installation 为此软件选择安全的方式进行安装、卸载或故障排查。"

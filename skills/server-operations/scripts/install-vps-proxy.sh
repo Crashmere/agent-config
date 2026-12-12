@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Install a reviewed, locally staged first sing-box service on vps; never overwrite one.
+# 在 vps 上首次安装经审核且已在本地暂存的 sing-box 服务；绝不覆盖已有安装。
 set -euo pipefail
 umask 077
 
 if [[ $# != 3 ]]; then
-  printf 'Usage: %s STAGING_DIR VERSION ARCHIVE_SHA256\n' "$0" >&2
+  printf '用法：%s STAGING_DIR VERSION ARCHIVE_SHA256\n' "$0" >&2
   exit 2
 fi
 stage=$1

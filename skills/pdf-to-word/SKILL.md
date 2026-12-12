@@ -1,51 +1,51 @@
 ---
 name: pdf-to-word
-description: "Convert PDFs—including batch, scanned, or broken-text files—to accurate editable DOCX with verified rendering."
+description: "将 PDF（含批量、扫描件或文字层损坏文件）精准转换为可编辑 DOCX，并完成渲染与内容核验。"
 ---
 
-# PDF to Word
+# PDF 转 Word
 
-Prioritize accurate, complete, editable content. Choose methods for the actual document before refining the layout. Treat these tools as a starting point validated through use, not a complete set of rules or a promise of lossless one-click conversion for every PDF.
+优先保障内容准确、完整且可编辑。先结合具体文档选择合适的转换方法，再细化版面。请将本 skill 提供的工具视为经过实践验证的起点，而非覆盖所有场景的完备规则，更不是对任意 PDF 一键无损转换的承诺。
 
-## Responsibilities and dependencies
+## 职责与依赖
 
-- Use this skill to orchestrate PDF-to-Word conversion and quality checks. Reuse the installed official pdf and docx skills for general file operations and OOXML validation; do not copy their installation directories or third-party scripts into this repository.
-- Use python-environment for third-party Python dependencies and environment selection; use software-installation to install or troubleshoot software such as LibreOffice.
-- Use `translate-pdf` for meaning, terminology, and translation review when translation is needed. Format conversion must not independently rewrite, translate, or correct facts in the source. For compound "translate a PDF into editable Word" requests, extract/OCR clean source structure here first, then run `translate-pdf`'s contextual translation and review passes before final DOCX assembly so OCR and layout work are not duplicated.
-- Use personal-skill-management when improving this skill or its scripts, following its repository workflow for validation, discovery-link synchronization, commits, and pushes.
+- 使用本 skill 编排 PDF 转 Word 流程与质量核验。常规文件操作与 OOXML 校验直接复用已安装的官方 `pdf` 与 `docx` skill；不要将其安装目录或第三方脚本复制到本仓库中。
+- 使用 `python-environment` 管理第三方 Python 依赖与解释器环境选择；使用 `software-installation` 安装或排查 LibreOffice 等软件。
+- 需要翻译时，使用 `translate-pdf` 负责语义、术语与译文审校。格式转换不得擅自改写、翻译或纠正原文事实。对于“将 PDF 翻译为可编辑 Word”的复合请求，先在此完成干净的原文结构提取/OCR，再执行 `translate-pdf` 的上下文翻译与审校，最后组装 DOCX，避免重复做 OCR 与版式处理。
+- 改进本 skill 或其脚本时，使用 `personal-skill-management`，遵循其仓库工作流完成校验、发现链接同步、提交与推送。
 
-## Core workflow
+## 核心流程
 
-1. **Confirm the goal and inspect the input.** Infer the scope, editing needs, and layout tradeoffs from the request. Inventory files, hashes, page counts, dimensions, duplicates, text layers, and images. Compare body text, tables, formulas, page edges, and blank pages with the source images; a text layer is not necessarily reliable merely because it exists.
-2. **Choose a method for each page.** Prefer native extraction for reliable text layers and OCR for scans or damaged text layers. Rebuild body text and reliably recoverable tables as Word objects; preserve source images for complex formulas, diagrams, chemical structures, and uncertain glyphs. Use an entire document of page images as the final Word file only when the user explicitly accepts that result.
-3. **Trial-convert representative pages first.** For unfamiliar or anomalous documents, include dense tables, formulas, low-resolution areas, cross-page content, and page edges. Check reading order, missing characters, font sizes, crops, and pagination before expanding to the full batch. Adjust or extend the tools when the existing method does not fit; do not force new input into old rules.
-4. **Generate output and retain evidence for comparison.** Separate task configuration from general code; bind document-specific replacements, crop coordinates, and OCR caches to the source hash. When replacing text with source images, include complete text boxes and captions in the crop; do not guess unclear characters. Preserve genuine blank pages and content order.
-5. **Complete the verification cycle.** Perform structural validation, actual Word rendering, per-page text transfer checks, source-content coverage checks, cell-by-cell comparisons, and visual inspection separately. For scans, focus on numbers, units, symbols, and names; a second OCR engine can expose disagreements for resolution against the source image. After fixes, rerun only affected checks; expand the scope when shared layout logic changes.
-6. **Deliver and explain limitations.** Provide the Word file and a PDF preview actually exported from the final Word file. For each document, state which content is editable or retained as images, the checks performed, and remaining issues. Matching character counts, page counts, or OCR results do not establish complete textual accuracy. An unactivated Word installation does not prevent Python generation or LibreOffice verification.
-7. **Record reusable findings.** Review new findings as described below and complete relevant skill maintenance after delivery. Do not leave reusable solutions only in the task directory or this conversation.
+1. **确认目标并检查输入。** 从请求中判断处理范围、编辑需求与版式权衡。盘点文件列表、哈希、页数、尺寸、重复文件、文字层与图像。将正文、表格、公式、页边与空白页与原图逐一对照；存在文字层并不意味着它一定可靠。
+2. **逐页选择转换路线。** 可靠的文字层优先原生提取，扫描件或文字层损坏的页面采用 OCR。将正文与可稳定还原的表格重建为 Word 对象；复杂公式、图示、化学结构式及存疑字形保留原图裁切。仅在用户明确接受该结果时，才将整份文档以整页图片形式输出为最终 Word 文件。
+3. **先试转代表性页面。** 面对陌生或异常文档时，抽取包含密集表格、公式、低分辨率区域、跨页内容与页边元素的页面试转。先核查阅读顺序、缺字、字号、裁切与分页，再扩展到全批次。现有方法不适用时应及时调整或扩展工具，切勿把新输入生硬套进旧规则。
+4. **生成成品并保留比对证据。** 将任务配置与通用代码分离；将单份文档的文本替换、裁切坐标与 OCR 缓存绑定到源文件哈希。以原图替换文本时，裁切框必须完整覆盖文本框与图注；绝不猜测模糊不清的字符。保留真实空白页与原有内容顺序。
+5. **走完独立核验闭环。** 分别执行结构校验、真实 Word 渲染、逐页文本传递核查、源内容覆盖率核查、逐单元格比对与目视检查。扫描件需重点关注数字、单位、符号与人名；可引入第二套 OCR 引擎暴露分歧，并对照原图逐一裁决。修复后仅重跑受影响的检查；若改动了共享版式逻辑，则扩大复测范围。
+6. **交付并说明局限。** 交付最终 Word 文件以及由该 Word 文件实际导出的 PDF 预览。逐文件说明哪些内容可编辑、哪些保留为原图、执行过哪些检查及尚存问题。字符数、页数或 OCR 结果一致并不能证明全文零误差。未激活的 Microsoft Word 并不影响 Python 生成或 LibreOffice 核验。
+7. **沉淀可复用发现。** 按下文要求复盘新发现，并在交付后完成相应的 skill 维护。不要把可复用的解法只留在任务目录或当前对话里。
 
-## Continuous improvement during use is required
+## 使用过程中必须持续改进
 
-The user requires this skill to improve through conversion practice. Future inputs will encounter cases not covered by current experience, layout rules, or scripts. Identify these gaps proactively; having an existing skill must not lower the inspection standard.
+用户要求本 skill 在转换实践中不断进化。后续输入总会遇到现有经验、版式规则或脚本尚未覆盖的情形。务必主动识别缺口，绝不能因为已有 skill 而降低检查标准。
 
-- Before finishing each conversion, review whether it revealed a new PDF type, encoding or font anomaly, OCR confusion, table or formula structure, platform difference, verification blind spot, or reusable operation.
-- When a reusable finding, tool defect, or new solution emerges, **first finish and verify the fix for the current task, then use personal-skill-management to update this skill in the same turn; do not wait for another request to update the skill.** If the task is still underway, record points to retain and complete the write-back after delivery.
-- Put generalizable decisions and boundaries in SKILL.md; add the specific symptom, cause, verified correction, and applicability to references; add or correct repeated deterministic operations in scripts. Add scripts when new tools are needed, and update entry points, parameter documentation, and dependency records.
-- For changes that affect content, routing, or verification conclusions, add a minimal reproducible sanitized or synthetic case and run the affected checks. Correct old descriptions when rules are overgeneralized or insufficiently validated, and merge duplicate lessons instead of mechanically accumulating cases.
-- Keep coordinates, proper-name corrections, and layout settings that apply to one document in the task workspace. When generalizing, retain the mechanism and synthetic examples, not source text, real screenshots, OCR output, or document hashes. Keep models, environments, compiled artifacts, and caches out of the skill repository as well.
-- When there are no new findings, do not manufacture changes for continuous improvement; state that the existing rules applied. If an improvement is not yet verified, record its limits explicitly and do not claim support.
-- After maintenance, validate and synchronize through the personal-skill-management repository workflow. Briefly report the new capability or lesson, validation, and synchronization results. This requirement applies to this skill; it does not authorize changes to unrelated skills or expand task permissions.
+- 每次转换收尾前，复盘本次任务是否暴露了新的 PDF 类型、编码或字体异常、OCR 混淆、表格或公式结构、平台差异、校验盲区或可复用操作。
+- 一旦出现可复用的发现、工具缺陷或新解法，**先完成并验证当前任务的修复，随后在同一轮内通过 `personal-skill-management` 更新本 skill，不要等用户另行要求再更新。** 若任务仍在进行中，先记下需沉淀的要点，交付后立即完成回写。
+- 可泛化的决策与边界写入 `SKILL.md`；具体症状、成因、经验证的修正方法与适用边界写入 `references`；重复的确定性操作沉淀或修正到 `scripts` 中。需要新工具时新增脚本，并同步更新入口说明、参数文档与依赖清单。
+- 凡影响内容、路由或校验结论的改动，须补充最小可复现的脱敏或合成用例并运行受影响检查。发现旧规则过度泛化或验证不足时应及时纠正，合并重复教训，避免机械堆砌案例。
+- 仅适用于单份文档的坐标、专名校正与版式设置留在任务工作区中。抽象沉淀时只保留机制与合成示例，不得把真实原文、真实截图、OCR 输出或文档哈希带入 skill 仓库；模型、环境、编译产物与缓存同样不得进入 skill 仓库。
+- 若无新发现，切勿为了“持续改进”硬造改动，如实说明现有规则已覆盖即可。若某项改进尚未完成验证，明确写清其局限，不得宣称已支持。
+- 维护完成后，通过 `personal-skill-management` 仓库工作流完成校验与同步，并简要汇报新增能力或经验、校验及同步结果。该要求仅适用于本 skill，不授权改动无关 skill，也不扩展任务权限。
 
-## Reading and execution entry points
+## 阅读与执行入口
 
-- **Before running the tools for the first time or changing workspaces**, read [Execution and configuration](references/pipeline.md) for external workspaces, dependencies, stage commands, crop settings, editable formulas, and the script inventory.
-- **When deciding check scope, recording manual review, or delivering results**, read [Quality checks](references/quality.md) for the limits of coverage checks, visual inspection, and delivery records.
-- **When investigating anomalies or preparing to record new lessons**, read [Known issues and methods](references/lessons.md) for font mapping, OCR, image crops, font sizes, subscript and superscript, and rendering problems.
-- Run the main workflow with [scripts/convert_batch.py](scripts/convert_batch.py); see the execution reference for parameters and helper tools. After changing the shared workflow, you can run [scripts/smoke_pipeline.py](scripts/smoke_pipeline.py) for synthetic validation.
+- **首次运行工具或切换工作区前**，先阅读 [执行与配置](references/pipeline.md)，了解外部工作区、依赖环境、阶段命令、裁切配置、可编辑公式与脚本清单。
+- **确定检查范围、记录人工复核或交付结果时**，阅读 [质量核验](references/quality.md)，了解覆盖率检查边界、目视核查要点与交付记录要求。
+- **排查异常或准备沉淀新经验时**，阅读 [已知问题与方法](references/lessons.md)，查阅字体映射、OCR、图像裁切、字号、上下标与渲染等问题及解法。
+- 主流程入口为 [scripts/convert_batch.py](scripts/convert_batch.py)；参数与辅助工具详见执行参考文档。改动共享流程后，可运行 [scripts/smoke_pipeline.py](scripts/smoke_pipeline.py) 执行合成用例验证。
 
-## Operational boundaries
+## 操作边界
 
-- Keep source PDFs and output in the task directory; leave source files unchanged by default. Delete specific document artifacts only when the user authorizes cleanup; do not apply cleanup permission from another task to the current one.
-- Prefer local extraction, OCR, and rendering. Downloading models does not upload documents. Before using an external conversion service that uploads documents, confirm that the task already authorizes the upload.
-- Keep runtime data outside the skill repository. Maintain the repository scripts as the single source of truth instead of independently fixing copies in multiple directories and letting them diverge.
-- Explain the editing limits of organizing body text by physical lines. If extensive reflow is needed, merge semantic paragraphs in a separate step and validate the result. Check the default cover-image policy, single-column assumptions, fonts, and platform limits against each new document.
+- 将源 PDF 与输出保存在任务目录中，默认保持源文件不变。仅在用户明确授权清理时删除特定文档产物；不得将其他任务的清理授权沿用到当前任务。
+- 优先使用本地提取、OCR 与渲染。下载模型不会上传文档。在使用任何会上传文档的外部转换服务之前，必须确认当前任务已授权上传。
+- 运行时数据一律保存在 skill 仓库之外。以仓库内的脚本作为唯一事实来源，不要在多个目录各自修补副本导致代码分叉。
+- 如实说明按物理行组织正文带来的编辑限制；若需大幅重排，应通过独立步骤合并语义段落并验证结果。面对每份新文档，都应重新核查默认封面图策略、单栏假设、字体与平台限制。

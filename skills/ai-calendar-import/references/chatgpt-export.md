@@ -1,35 +1,35 @@
-# ChatGPT Web Exports
+# ChatGPT 网页导出
 
-Read this reference when the user specifies a ChatGPT export ZIP, JSON, or HTML file. Export formats change, so inspect the actual structure first; do not interpret the absence of an old filename as the absence of conversations. This document supplements source identification and conversion rules; follow the main skill and `archives.md` for packing, uploading, retrying, and reading back.
+当用户指定 ChatGPT 导出的 ZIP、JSON 或 HTML 文件时阅读本参考。导出格式会变化，请先检查实际结构；不要把旧文件名缺失当作没有对话。本文档补充来源识别与转换规则；打包、上传、重试与回读仍遵循主技能与 `archives.md`。
 
-## Confirm export scope
+## 确认导出范围
 
-1. Record the original ZIP's SHA-256, create a fixed private source copy, and check archive integrity and the file inventory. Prefer reading individual members instead of extracting untrusted paths without inspection.
-2. Check for both a single `conversations.json` and sharded `conversations-*.json`. If an export manifest exists, use its file list to verify names, sizes, and shard coverage; do not read only the first shard. Without a manifest, record the files actually found and do not assume full coverage.
-3. Parse each relevant JSON file and check conversation IDs, message IDs, parent/child relationships, and empty conversations. If `chat.html` contains embedded conversation data, compare its parsed content as a cross-check; do not extract conversations solely from visible page text.
-4. Conversation creation or update times do not represent every user's send date. Group each user message by its actual timestamp and the selected timezone, and report the message date range and export time separately. Keep missing timestamps unknown instead of turning zero values into dates in 1970.
+1. 记录原始 ZIP 的 SHA-256，制作一份固定的私有源文件副本，并检查压缩包完整性与文件清单。优先直接读取单个成员，而不是未经检查就解压不可信路径。
+2. 同时检查单个 `conversations.json` 与分片的 `conversations-*.json`。若存在导出清单，用其文件列表核验名称、大小与分片覆盖范围；不要只读第一个分片。若无清单，记录实际找到的文件，不要默认覆盖完整。
+3. 解析每个相关 JSON 文件，检查对话 ID、消息 ID、父子关系与空对话。如果 `chat.html` 内嵌了对话数据，可将其解析结果用于交叉校验；不要仅从页面可见文本提取对话。
+4. 对话的创建时间或更新时间并不代表用户的每一次发送日期。按每条用户消息的实际时间戳和选定时区分组，并分别报告消息日期范围与导出时间。缺失的时间戳保持未知，不要把零值变成 1970 年的日期。
 
-## Message trees and send counts
+## 消息树与发送计数
 
-- `mapping` is usually a message tree that may contain branches created by edits, retries, and regenerations. Traverse all nodes instead of following only the parent chain from `current_node` for the current branch; preserve parent/child relationships, original positions, and stable IDs.
-- Generate the full archive in a stable order that respects parent/child relationships; sorting only by time must not put replies before parent messages. Empty root nodes and `message=null` do not count as sends, while real empty messages remain in the original archive.
-- Identify recoverable sends by distinct user message IDs, distinguishing user, model, tool, and system nodes. Do not deduplicate by text: two sends with identical text, or sends with different IDs on edited branches, may both be real records. Investigate duplicate IDs or anomalous roles before counting them.
-- An empty body does not necessarily mean no send: attachment uploads, audio content, or quoted follow-up information such as `targeted_reply_label` may carry user input. Verify against node structure and preserve the specific counting basis; do not apply a blanket `if text.strip()` filter.
-- Each calendar record is a daily snapshot of one conversation. Construct a stable `external_id` from the conversation ID and date, split statistics across days, and preserve the full conversation without truncation. Archive empty conversations with zero user sends without inventing calendar activity.
+- `mapping` 通常是消息树，可能包含由编辑、重试与重新生成产生的分支。请遍历全部节点，而不要只从 `current_node` 沿父链回溯当前分支；保留父子关系、原始位置与稳定 ID。
+- 按尊重父子关系的稳定顺序生成完整存档；仅按时间排序不得把回复排在父消息之前。空根节点与 `message=null` 不计为发送，但真实的空消息应保留在原始存档中。
+- 按不同的用户消息 ID 识别可恢复的发送，区分用户、模型、工具与系统节点。不要按文本去重：两条文本相同的发送，或编辑分支上 ID 不同的发送，可能都是真实记录。遇到重复 ID 或异常角色时先排查再计数。
+- 正文为空不一定意味着没有发送：附件上传、语音内容或 `targeted_reply_label` 等引用追问信息都可能承载用户输入。请结合节点结构核实并保留具体计数依据，不要一刀切地用 `if text.strip()` 过滤。
+- 每条日历记录是单个对话的单日快照。用对话 ID 和日期构造稳定的 `external_id`，按天拆分统计，同时在存档中完整保留对话不截断。零用户发送的空对话可以存档，不要为其虚构日历活动。
 
-## Audio, images, and attachments
+## 音频、图片与附件
 
-- Inspect structured `content` recursively instead of collecting only strings in `parts`. Structures such as `audio_transcription` may contain text transcriptions; extract that text when reviewing topics, while preserving original structures and unknown fields in the archive.
-- `asset_pointer` is a generic resource reference and does not by itself identify an image. Determine the type using its containing content type, resource path or extension, file metadata, and actual bytes; for example, a WAV reference is an audio resource. When the type cannot be determined, call it a “multimodal resource” and explicitly retain uncertainty.
-- Exported attachments may use generic suffixes such as `.dat`. Identify images, PDFs, or other formats from export metadata and file signatures instead of extensions alone; preserve original filenames and bytes.
-- Count resources referenced by conversations but missing their files separately from entries with file-library metadata but no files. Deduplicate by resource ID and list affected conversations; do not treat the number of metadata entries as the number of files obtained.
-- When an audio file is missing but a transcription exists, state “语音实体缺失，转写保留” (audio file missing; transcription retained). Do not claim the audio itself has been archived or misreport missing audio as missing images. Save only attachments supplied by the export; do not automatically follow resource links to fill gaps.
+- 递归检查结构化 `content`，不要只收集 `parts` 中的字符串。诸如 `audio_transcription` 等结构可能包含文字转写；归纳主题时提取该文本，同时在存档中保留原始结构与未知字段。
+- `asset_pointer` 是通用资源引用，本身并不代表图片。应结合外层内容类型、资源路径或扩展名、文件元数据与实际字节来判断类型；例如 WAV 引用属于音频资源。无法判定类型时，称为“多模态资源”并明确保留不确定性。
+- 导出的附件可能使用 `.dat` 等通用后缀。请结合导出元数据与文件签名（魔数）识别图片、PDF 或其他格式，不要只看扩展名；同时保留原始文件名与字节。
+- 将“对话中引用但缺失文件”的资源与“仅有文件库元数据但无文件”的条目分开统计。按资源 ID 去重并列出受影响的对话；不要把元数据条目数当作已获取的文件数。
+- 当音频文件缺失但保留了转写时，写明“语音实体缺失，转写保留”。不要声称音频本身已存档，也不要把缺失音频误报为缺失图片。仅保存导出中包含的附件，不要自动跟随资源链接去补齐缺口。
 
-## Original preservation and verification
+## 原件保存与核验
 
-1. Preserve normalized messages, all branches, and complete raw data. When per-conversation source files are needed, extract the exact raw objects from the original JSON shards; JSON parsed and then serialized again is a derived file and must not be described as a byte-for-byte original.
-2. For large bundles, create a separate source archive using the export hash as a stable identifier, preserving the original ZIP and notes. Each conversation archive retains its own raw object and available attachments and records its association with the full bundle. This preserves the entire bundle without packing the same ZIP into every conversation.
-3. Locally compare hashes of compressed files and expanded content, the results of reassembling segmented messages, and byte hashes of every embedded source. Check all user-node counts against total daily records instead of checking only whether uploads succeeded.
-4. After uploading the fixed plan, verify receipts and hashes of the actual downloaded bytes. Report the original export as fully preserved only when the ZIP hash in the source bundle matches the user's original file.
-5. Committed archives are immutable. If descriptions such as resource types are incorrect, preserve old snapshots, create revised snapshots, and state the scope of revision. Distinguish conversation counts from physical snapshot counts in reports; do not count revisions as new conversations.
-6. Set records whose available materials have all been reviewed to `record_state=final`. If attachments are missing or complete platform history cannot be confirmed, preserve those limitations in source `coverage` and archive notes. Finally, report record counts, user send counts, date ranges, empty conversations, original file hashes, missing attachments, and read-back results.
+1. 保留规范化消息、全部分支与完整原始数据。需要按对话拆出源文件时，应从原始 JSON 分片中截取精确的原始对象；先解析再重新序列化的 JSON 属于派生文件，不得描述为按字节原样保存的原件。
+2. 对于大型导出包，使用导出哈希作为稳定标识创建一个独立的源文件存档，保存原始 ZIP 与说明。各对话存档保留自身的原始对象及可用附件，并记录与整包的关联关系。这样既完整保留整包，又不必把同一个 ZIP 重复打包进每条对话。
+3. 在本地比对压缩文件哈希与解压后内容哈希、分段消息的重组结果以及每个内嵌源文件的字节哈希。将所有用户节点总数与每日记录总计核对，而不仅仅检查上传是否成功。
+4. 上传固定计划后，核验回执以及实际下载字节流的哈希。仅当源包中的 ZIP 哈希与用户原始文件完全一致时，才报告原始导出已完整保存。
+5. 已提交的存档不可变。如果资源类型等描述有误，保留旧快照、创建修订快照并说明修订范围。汇报中区分对话数量与物理快照数量，不要把修订版本计为新对话。
+6. 将当前可用材料全部审阅完毕的记录设为 `record_state=final`。若附件缺失或无法确认平台历史完整，应在来源 `coverage` 与存档 `note` 中保留局限说明。最后汇报记录数、用户发送数、日期范围、空对话数、原始文件哈希、缺失附件与回读核验结果。

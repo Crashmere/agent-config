@@ -1,32 +1,32 @@
 ---
 name: openai-image-cost-report
-description: "Generate or edit images via OpenAI Image API, save outputs, and report per-call cost when explicitly requested."
+description: "按明确要求调用 OpenAI Image API（gpt-image-2）生成或编辑图片，保存输出文件并报告单次调用费用。"
 ---
 
-# OpenAI Image Cost Report
+# OpenAI 图片生成与费用报告
 
-Use the bundled script for reproducible Image API requests and cost reports. Default to `gpt-image-2` unless the user names another model.
+使用内置脚本以可复现的方式调用 Image API 并生成费用报告。除非用户另行指定其他模型，否则默认使用 `gpt-image-2`。
 
-## Workflow
+## 工作流
 
-1. Confirm the requested prompt, operation (`generate` or `edit`), output path, size, quality, and image count. Use `1024x1024`, `1024x1536`, or `1536x1024` unless the user needs another supported `gpt-image-2` resolution.
-2. Use `python-environment` to select an isolated interpreter and provide the `openai` package. Do not install it globally or prescribe a platform-specific environment path here.
-3. Run `scripts/openai_image_with_cost.py --help` when command options are needed. Use `--dry-run` to validate parameters and obtain an output-only estimate without an API key, the `openai` package, or an API call.
-4. Before a live request, check that `OPENAI_API_KEY` exists without printing its value. If missing, stop and ask the user to set it locally; never ask them to paste it into chat.
-5. Run the helper for the live request. It refuses existing image or report paths by default; use `--overwrite` only when replacement is intended. Preserve the generated image files and adjacent JSON cost report. Do not expose the key or raw authentication material in commands, logs, or replies.
-6. Report the model, operation, saved paths, displayed USD cost, and basis. Clearly label output-only or unavailable totals.
+1. 确认请求的提示词（prompt）、操作类型（`generate` 或 `edit`）、输出路径、尺寸、质量和图片数量。除非用户需要其他受支持的 `gpt-image-2` 分辨率，否则使用 `1024x1024`、`1024x1536` 或 `1536x1024`。
+2. 使用 `python-environment` 选择隔离解释器并提供 `openai` 包。不要全局安装，也不要在此处硬编码平台特定的环境路径。
+3. 需要确认命令参数时，运行 `scripts/openai_image_with_cost.py --help`。使用 `--dry-run` 可在不配置 API Key、不安装 `openai` 包、不发起真实 API 调用的情况下校验参数并获取仅限输出图片的预估费用。
+4. 发起真实请求前，在不打印其值的前提下检查环境变量 `OPENAI_API_KEY` 是否存在。若缺失，停止执行并请用户在本地自行设置；绝不要让用户在聊天中粘贴密钥。
+5. 运行辅助脚本执行真实请求。脚本默认拒绝覆盖已存在的图片或报告路径；仅当明确需要替换时才使用 `--overwrite`。保留生成的图片文件和同级 JSON 费用报告。不要在命令、日志或回复中暴露密钥或原始认证信息。
+6. 汇报所用模型、操作类型、保存路径、显示的美元费用（USD）及计费依据（basis）。对仅含输出的费用或无法计算的费用须明确标注。
 
-## Defaults and cost semantics
+## 默认设置与费用语义
 
-- Use `high` for final assets and `medium` or `low` for drafts when the user has not specified quality.
-- Treat `exact` as a full request cost calculated from API-returned input, cached-input, and output usage.
-- Treat `partial` as a request-specific output cost that excludes some inputs.
-- Treat `estimate` as the published output-image price for the selected standard size, quality, and count; it excludes input text and edit-image tokens.
-- Treat `unknown` as no supported calculation. Never apply `gpt-image-2` rates to another model.
-- Read [references/pricing-notes.md](references/pricing-notes.md) before changing pricing logic, using non-default models, or interpreting incomplete usage. Verify current official OpenAI pricing when accuracy matters because rates can change.
+- 当用户未指定质量时，成品素材默认使用 `high`，草稿使用 `medium` 或 `low`。
+- `exact` 表示根据 API 返回的输入、缓存输入和输出用量计算出的完整请求费用。
+- `partial` 表示针对本次请求计算出的输出费用，但未包含部分输入费用。
+- `estimate` 表示按所选标准尺寸、质量和数量套用公开输出图片单价表得到的估算值；不包含输入文本和编辑输入图片的 token 费用。
+- `unknown` 表示当前无受支持的计算方式。绝不要将 `gpt-image-2` 的费率套用到其他模型上。
+- 修改计费逻辑、使用非默认模型或解读不完整的用量数据前，先阅读 [references/pricing-notes.md](references/pricing-notes.md)。由于官方费率可能变动，对准确性要求高时应核对最新的 OpenAI 官方定价。
 
-## Boundaries
+## 边界要求
 
-- Use the Image API for a direct one-request generation or edit workflow. Do not silently substitute the Responses API, whose total cost can also include the mainline model.
-- Do not make a billable API call merely to validate the skill or helper. Use dry-run and synthetic usage data unless the user requested an image job.
-- If the API succeeds but local saving or reporting fails, retain available response details, explain the failure, and correct the helper through `personal-skill-management`.
+- 对于直接的单次生成或编辑任务，使用 Image API。不要静默替换为 Responses API，因为后者的总费用可能还包含主线模型开销。
+- 不要仅仅为了验证技能或脚本而发起计费 API 调用。除非用户明确要求生成或编辑图片，否则仅使用 `--dry-run` 和合成的用量数据进行验证。
+- 如果 API 调用成功但本地保存文件或写入报告失败，应保留已获取的响应详情、说明失败原因，并通过 `personal-skill-management` 修正辅助脚本。

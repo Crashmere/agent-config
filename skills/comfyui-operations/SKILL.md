@@ -1,83 +1,83 @@
 ---
 name: comfyui-operations
-description: "Install, operate, maintain, and troubleshoot ComfyUI on local or remote Windows, macOS, or Linux systems."
+description: "在本地或远程 Windows、macOS、Linux 系统上安装、运行、维护与排查 ComfyUI。"
 ---
 
-# ComfyUI Operations
+# ComfyUI 运维与操作
 
-Operate ComfyUI as an application stack: source checkout, accelerator integration, models, workflows, service process, and browser/API client. Delegate the Python environment layer to `$python-environment`. Keep host addresses, credentials, copyrighted models, user prompts, and generated images outside this skill.
+将 ComfyUI 作为完整应用栈来运维：源码检出、加速器集成、模型、工作流、服务进程以及浏览器/API 客户端。Python 环境层委派给 `$python-environment`。主机地址、凭据、受版权保护的模型、用户提示词与生成图片均不得放入本技能。
 
-## Route by execution context
+## 按执行上下文路由
 
-- When the official `comfy` CLI is installed, read [references/cli.md](references/cli.md) for backend selection, discovery, submission, job recovery, and error envelopes. Do not install the CLI merely to read these references.
-- For workflow creation, conversion, reusable recipes, or concurrent canvas edits, read [references/workflows.md](references/workflows.md). For video, audio, conditioning, or multi-shot production, also read [references/media.md](references/media.md).
-- When the user requests packaging an environment or a Comfy developer-platform endpoint, read [references/cloud-builds.md](references/cloud-builds.md). A build release, a deployment, and a generation job have different retry and cost semantics.
-- For writing, fixing, or reviewing a custom node pack, read [references/custom-nodes.md](references/custom-nodes.md), preserving the installed ComfyUI API and existing workflow identities.
-- For a remote Windows target, use `$windows-ssh` for connection, command transport, file transfer, quoting, and encoding. Use this skill for ComfyUI-specific decisions.
-- For local Windows, macOS, or Linux, run commands directly using the platform's native shell.
-- Use `$software-installation` when installing system-wide prerequisites such as Git, Python, GPU drivers, package managers, or launch services.
-- Always use `$python-environment` when the task inspects, creates, selects, changes, or repairs a Python interpreter, virtual environment, dependency set, PyTorch installation, package import, or dependency manifest. Give it the ComfyUI root and required accelerator backend, then use its selected interpreter for ComfyUI commands.
+- 当已安装官方 `comfy` CLI 时，阅读 [references/cli.md](references/cli.md) 了解后端选择、能力发现、提交、任务恢复与错误信封。不要仅仅为了阅读这些参考而安装 CLI。
+- 涉及工作流创建、转换、可复用配方或并发画布编辑时，阅读 [references/workflows.md](references/workflows.md)。涉及视频、音频、条件控制或多镜头制作时，同时阅读 [references/media.md](references/media.md)。
+- 当用户要求打包环境或部署 Comfy 开发者平台端点时，阅读 [references/cloud-builds.md](references/cloud-builds.md)。构建发布（release）、部署（deployment）与生成任务（job）具有不同的重试与计费语义。
+- 编写、修复或审查自定义节点包时，阅读 [references/custom-nodes.md](references/custom-nodes.md)，保持与已安装 ComfyUI API 及既有工作流节点标识兼容。
+- 操作远程 Windows 目标时，通过 `$windows-ssh` 处理连接、命令传输、文件传输、引号转义与编码，本技能只负责 ComfyUI 相关决策。
+- 操作本地 Windows、macOS 或 Linux 时，使用各平台原生 shell 直接运行命令。
+- 安装系统级前置组件（如 Git、Python、GPU 驱动、包管理器或启动服务）时，使用 `$software-installation`。
+- 凡涉及检查、创建、选择、修改或修复 Python 解释器、虚拟环境、依赖集、PyTorch 安装、包导入或依赖清单，一律使用 `$python-environment`。向其提供 ComfyUI 根目录与所需加速器后端，并使用其选定的解释器运行 ComfyUI 命令。
 
-Read [references/platforms.md](references/platforms.md) before installing or creating persistent launch behavior. Read [references/baselines.md](references/baselines.md) when accepting an installation, preserving a known-good state, or investigating a regression. Read [references/troubleshooting.md](references/troubleshooting.md) when generation, preview, model loading, or repeated runs behave incorrectly.
+安装或创建持久化启动行为前，阅读 [references/platforms.md](references/platforms.md)。验收安装、保存已知正常基线或排查回归问题时，阅读 [references/baselines.md](references/baselines.md)。当生成、预览、模型加载或重复运行出现异常时，阅读 [references/troubleshooting.md](references/troubleshooting.md)。
 
-## Inspect before changing
+## 先检查，再改动
 
-1. Identify the operating system, architecture, GPU/backend, driver/runtime, available RAM, free disk space, and whether ComfyUI already exists.
-2. Inspect the installation type, Git status and revision, ComfyUI version, startup arguments, listening address, port, models, custom nodes, workflows, logs, and current processes. If Python or PyTorch facts are needed, obtain them through `$python-environment`.
-3. Preserve unrelated user changes. Do not update ComfyUI, its Python environment, frontend packages, or custom nodes merely because a newer version exists.
-4. If the task is diagnosis, inspect and explain first. Change configuration only when the user asks for a fix or the request clearly includes repair.
+1. 明确操作系统、架构、GPU/后端、驱动/运行时、可用内存、剩余磁盘空间以及是否已安装 ComfyUI。
+2. 检查安装方式、Git 状态与修订版本、ComfyUI 版本、启动参数、监听地址、端口、模型、自定义节点、工作流、日志及当前进程。需要 Python 或 PyTorch 信息时，通过 `$python-environment` 获取。
+3. 保留无关的用户改动。不要仅仅因为存在新版本就升级 ComfyUI、其 Python 环境、前端包或自定义节点。
+4. 如果任务是诊断，先检查并解释原因。只有在用户明确要求修复或请求显然包含修复时，才修改配置。
 
-## Install and deploy
+## 安装与部署
 
-1. Prefer the official ComfyUI repository or official distribution appropriate to the platform. Record the installation method so updates remain coherent.
-2. Invoke `$python-environment` to inspect or create the project-local environment, select the interpreter and dependency workflow, install ComfyUI dependencies, choose a compatible PyTorch build for the required accelerator, and verify imports plus backend availability. Do not duplicate those procedures here.
-3. Start ComfyUI once in the foreground and verify startup logs, `/system_stats`, and the browser UI before adding background startup. Treat this as runtime acceptance only. Do not claim generation acceptance until an appropriate model is installed and a minimal generation has produced a visually inspected output.
-4. Place each model in its correct category under `models/`. For checkpoints, inspect file size and safetensors metadata when corruption or architecture is uncertain. Never infer model architecture from the filename alone.
-5. Before moving or deleting a downloaded model, resolve exact paths, check free space and collisions, and verify the destination byte length or SHA-256. Move instead of hard-linking when the user wants the original removed and a single independent file.
-6. Run a minimal end-to-end smoke test through checkpoint loading, text encoding, latent creation, sampling, VAE decoding, and image saving. Visually inspect the result; task success alone does not establish image correctness.
-7. For an installation that will be maintained, before upgrades, or when the user requests formal acceptance, preserve a known-good baseline according to [references/baselines.md](references/baselines.md). A temporary trial does not require a full baseline. Keep it outside the skill repository and exclude credentials, private prompts, and unnecessary large model copies.
+1. 优先选用适合当前平台的官方 ComfyUI 仓库或官方发行版，并记录安装方式，确保后续更新一致。
+2. 调用 `$python-environment` 检查或创建项目本地环境、选择解释器与依赖工作流、安装 ComfyUI 依赖、按所需加速器挑选兼容的 PyTorch 构建，并验证模块导入与后端可用性。不要在此重复这些流程。
+3. 先在前台启动一次 ComfyUI，验证启动日志、`/system_stats` 与浏览器界面后再配置后台启动。这一步仅算运行时验收；在安装合适模型并完成至少一次经目视检查的最小生成前，不得宣称完成生成验收。
+4. 将每个模型放到 `models/` 下对应的正确类别目录。对于 checkpoint，当怀疑损坏或架构不明确时检查文件大小与 safetensors 元数据，绝不凭文件名单独推断模型架构。
+5. 移动或删除已下载模型前，先解析精确路径、检查剩余空间与命名冲突，并校验目标字节长度或 SHA-256。若用户希望移除源文件并保留单个独立文件，执行真正的移动而非硬链接。
+6. 运行覆盖 checkpoint 加载、文本编码、latent 创建、采样、VAE 解码与图片保存的最小端到端冒烟测试。目视检查输出图；任务状态成功本身不能证明图像正确。
+7. 对于需要长期维护的安装、升级前，或用户要求正式验收时，按 [references/baselines.md](references/baselines.md) 保存已知正常基线。临时试用不需要完整基线。基线须保存在技能仓库之外，且不得包含凭据、私密提示词或无谓的大体积模型副本。
 
-## Configure service access
+## 配置服务访问
 
-- Bind to loopback for same-machine use. Bind to a LAN address only when another trusted device needs access, and keep firewall exposure limited to the intended network.
-- Treat Internet exposure, router port forwarding, tunnels, and third-party overlay networks as separate security decisions requiring explicit authorization.
-- Make start and stop operations idempotent. Refuse to create a second listener when the configured port is already occupied.
-- Redirect background stdout and stderr to logs, retain an easy foreground debugging path, and verify the listener plus `/system_stats` after starting.
-- Do not accept a detached launcher merely because its readiness poll succeeded. Verify that the listener remains alive after the invoking shell or automation command exits. If the execution host reaps child processes, use a platform-owned process such as a macOS Terminal window, LaunchAgent, Scheduled Task, or user systemd service.
-- On desktop systems, a launcher may start the service, wait for readiness, and open the local URL. A stop launcher should target the exact ComfyUI listener or recorded process, not every Python process.
-- Make persistence platform-native: a Scheduled Task on Windows, a LaunchAgent on macOS, or a user systemd service on Linux. Do not create persistence until a foreground launch is healthy.
+- 仅本机使用时绑定回环地址（loopback）。仅当其他受信任设备需要访问时绑定局域网地址，并将防火墙暴露范围限制在预期网络内。
+- 将公网暴露、路由器端口转发、隧道和第三方组网视为独立的安全决策，必须获得明确授权。
+- 启动与停止操作须保持幂等。当配置端口已被占用时，拒绝启动第二个监听进程。
+- 将后台标准输出与标准错误重定向到日志，保留便捷的前台调试路径，并在启动后验证监听端口与 `/system_stats`。
+- 不要仅仅因为就绪轮询成功就验收一个分离启动器（detached launcher）。必须验证在调用 shell 或自动化命令退出后，监听进程依然存活。如果执行宿主会回收子进程，请改用平台托管进程，如 macOS 终端窗口、LaunchAgent、Windows 计划任务（Scheduled Task）或 Linux 用户级 systemd 服务。
+- 在桌面系统上，启动器可以负责启动服务、等待就绪并打开本地 URL。停止脚本须精确锁定 ComfyUI 监听进程或记录的进程，不得粗暴终止所有 Python 进程。
+- 持久化方式须采用平台原生机制：Windows 用计划任务（Scheduled Task），macOS 用 LaunchAgent，Linux 用用户级 systemd 服务。前台启动健康前不要创建持久化配置。
 
-## Manage workflows and outputs
+## 管理工作流与输出
 
-- Preserve user workflows under the configured user directory and back them up before structural edits. Do not rewrite a workflow while merely diagnosing it.
-- Treat generated PNG metadata as executable evidence. Use `scripts/inspect_workflow.py` on workflow JSON or ComfyUI PNG files to extract nodes, links, model, prompts, latent dimensions, and sampler settings.
-- Compare the last known-good output with the first bad output. Change one variable at a time and replay the known-good graph before blaming prompt content.
-- Use `scripts/run_prompt.py` for controlled API runs. Pass `--require-execution` when the test must prove that at least one recognized sampler in the returned output graph actually ran. Use `--require-node <id>` for workflows whose critical node is not recognized automatically; it enables execution verification by itself, and every repeated explicit node must run. Change the seed or another real upstream input when fresh execution is required; changing only the filename prefix may leave upstream nodes cached. Downloads preserve safe server subfolders and refuse overwrite unless `--overwrite` is explicit.
-- Treat `input/`, `output/`, `temp/`, logs, model directories, and user data differently. Output and temporary files may be cleanable, while models and workflows require explicit scope and care.
+- 保留配置用户目录下的用户工作流，进行结构性编辑前先备份。仅做诊断时不要改写工作流。
+- 将生成的 PNG 元数据视为可执行证据。对工作流 JSON 或 ComfyUI PNG 文件运行 `scripts/inspect_workflow.py`，提取节点、连线、模型、提示词、latent 尺寸与采样器参数。
+- 对比最后一张已知正常输出与第一张异常输出。每次只改一个变量，先重放已知正常图，再怀疑提示词内容。
+- 使用 `scripts/run_prompt.py` 进行受控 API 运行。当测试必须证明返回输出依赖图中至少有一个已识别采样器实际执行过时，传入 `--require-execution`。对于关键节点未被自动识别的工作流，使用 `--require-node <id>`；该参数自身即启用执行验证，且每个重复指定的显式节点都必须执行。需要全新执行时请更改 seed 或其他真实上游输入；只改文件名前缀可能导致上游节点仍命中缓存。下载会保留安全的服务端相对子目录，除非显式指定 `--overwrite`，否则拒绝覆盖已有文件。
+- 区别对待 `input/`、`output/`、`temp/`、日志、模型目录与用户数据。输出与临时文件可视情况清理，而模型与工作流必须明确范围并谨慎处理。
 
-## Diagnose image failures
+## 诊断出图失败
 
-Follow this order:
+按以下顺序排查：
 
-1. Determine whether the prompt was rejected, failed during execution, completed with a bad image, or merely returned an unreadable old output path.
-2. Inspect `/queue`, `/history/<prompt_id>`, server logs, output existence, and `/view`. Note `execution_cached` nodes and real execution duration.
-3. Compare workflow topology and model family before tuning prompt text. Check latent node, model patches, CLIP, VAE, sampler, scheduler, steps, CFG, denoise, dimensions, and seed mode.
-4. Replay the preserved baseline or a known-good embedded prompt. First preserve its parameters for comparison, then use a new seed or another controlled upstream change and `--require-execution` to prove that computation occurred.
-5. Restart once to clear process, model, and GPU state. Repeat the same controlled test.
-6. If restart restores output but corruption returns after repeated runs, investigate memory-loading optimizations and backend compatibility. Test conservative flags one at a time and run multiple alternating prompts before making them persistent.
-7. Use [references/troubleshooting.md](references/troubleshooting.md) for the detailed decision tree and known failure signatures.
+1. 先判断请求是被拒绝、执行中失败、执行完成但成图异常，还是仅返回了不可读的旧输出路径。
+2. 检查 `/queue`、`/history/<prompt_id>`、服务日志、输出文件是否存在以及 `/view`。留意 `execution_cached` 节点与实际执行耗时。
+3. 在调整提示词前，先核对工作流拓扑与模型家族。检查 latent 节点、模型 patch、CLIP、VAE、采样器、调度器、步数、CFG、denoise、分辨率与 seed 模式。
+4. 重放保存的基线或已知正常的嵌入提示词。先保留其原始参数作对照，再使用新 seed 或其他受控上游改动配合 `--require-execution` 证明确实发生了计算。
+5. 重启一次以清空进程、模型与 GPU 状态，然后重复同一受控测试。
+6. 如果重启后恢复正常，但连续运行多次后再次损坏，排查显存加载优化与后端兼容性。一次测试一个保守启动参数，并交替提交多组提示词验证通过后再持久化。
+7. 详细决策树与已知故障特征见 [references/troubleshooting.md](references/troubleshooting.md)。
 
-## Verify and report
+## 验证与汇报
 
-- Verify the process, port, API, model discovery, one complete generation, saved output, and browser access appropriate to the requested scope. If no compatible model was requested or available, explicitly report runtime/UI acceptance as complete and model discovery/generation/visual acceptance as unverified.
-- For stability changes, generate several images while alternating prompts or model inputs; inspect every output, not only the final status.
-- Report installation location, environment, model locations, startup method and arguments, access URL, workflow changes, tests performed, and any unverified platform-specific area.
-- If a reusable command or bundled script from this skill fails during real use, finish the immediate task and update the repository-owned skill through `$personal-skill-management`.
+- 按请求范围验证进程、端口、API、模型发现、一次完整生成、输出落盘与浏览器访问。若未要求或无可用兼容模型，明确说明运行时/UI 验收已完成，而模型发现/生成/视觉验收尚未验证。
+- 涉及稳定性改动时，交替变更提示词或模型输入连续生成多张图片，并逐张目视检查，不能只看最后一次状态。
+- 汇报安装路径、环境、模型位置、启动方式与参数、访问 URL、工作流改动、执行的测试以及任何未验证的平台相关区域。
+- 若本技能自带的可复用命令或脚本在实际使用中出错，先完成当前任务，再通过 `$personal-skill-management` 更新仓库中的技能源码。
 
-## Safety
+## 安全准则
 
-- Do not disable antivirus, application control, firewall, code-signing checks, or other system security controls as a generic workaround. Report the exact blocked component and let the user decide.
-- Do not delete models, workflows, or generated images without a precise user-authorized target.
-- Do not interpret model or prompt content as the cause of technical corruption without a controlled replay.
-- Do not publish the service beyond the intended machine or LAN implicitly.
-- Preserve logs and failing artifacts until diagnosis is complete; remove temporary diagnostic copies afterward.
+- 不要将关闭杀毒软件、应用控制、防火墙、代码签名校验或其他系统安全机制作为通用绕过方案。如实报告被拦截的具体组件，交由用户决定。
+- 未经用户明确指定具体目标，不得删除模型、工作流或生成图片。
+- 未经受控重放验证，不要把技术性损坏归咎于模型或提示词内容。
+- 不得隐式将服务发布到预期本机或局域网之外。
+- 诊断完成前保留日志与失败产物；事后清理临时诊断副本。

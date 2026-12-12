@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline regression checks: synthetic audio, fixture APIs, no external requests.
+// 离线回归测试：使用合成音频与本地夹具 API，不发起外部网络请求。
 import test, {before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -173,10 +173,10 @@ test('download CLI selects available bitrate, resumes offline, audits, and prese
   const log=await fs.readFile(path.join(temp,'requests.log'),'utf8');assert.doesNotMatch(log,/^\/mp3-320.mp3/m);
   process.env.MSCD_FORBID_FETCH='1';
   await run(process.execPath,args);await run(process.execPath,[...args,'--audit']);
-  // A policy mismatch must not destroy the successful record or prevent recovery.
+  // 音质策略不匹配不得破坏原有成功记录或阻碍后续恢复。
   await assert.rejects(()=>run(process.execPath,args.filter(x=>x!=='--allow-mp3')));
   await run(process.execPath,args);
-  // A corrupt file must stay on disk, be excluded from successful reports, and avoid fetching.
+  // 损坏文件必须留在磁盘上、从成功报告中排除，且不重新拉取。
   const file=inside(out,mp3.path);await fs.appendFile(file,'broken');
   await assert.rejects(()=>run(process.execPath,[...args,'--audit']));
   const failed=await readJSON(path.join(out,'manifest.json'));assert.equal(failed.complete,2);assert.equal(failed.failed,1);

@@ -1,6 +1,6 @@
-"""Use an independent OCR engine to surface disagreements for visual review.
+"""使用独立 OCR 引擎暴露识别分歧，供人工对照原图复核。
 
-This does not decide which engine is correct and never changes source text.
+本脚本不裁决哪套引擎正确，也绝不修改源文本。
 """
 import json, re, argparse
 from pathlib import Path
@@ -52,7 +52,7 @@ def review(stem):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('files',nargs='*',help='Prepared PDF basenames; omit for all OCR documents')
+    parser.add_argument('files',nargs='*',help='已准备好的 PDF 文件名（不含扩展名）；省略则处理全部 OCR 文档')
     args=parser.parse_args()
     stems=[Path(s).stem for s in args.files] or [p.parent.name for p in WORK.glob('*/layout.json') if any(x['method']=='ocr' for x in json.loads(p.read_text())['pages'])]
     if not stems:parser.error('No prepared OCR documents found')

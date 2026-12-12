@@ -1,78 +1,78 @@
-# Natural narration and revision of formulaic prose
+# 自然叙述与套话修订
 
-Read “Establish voice before writing” before drafting. Follow the subsequent steps after the first draft or when the user requests expansion, polishing, or removal of AI-like prose. This reference covers only game-adaptation novels within this skill's scope. Do not infer authorship from word frequency or promise AI-detection scores. The goal is to make the prose serve this game, these characters, and the current scene.
+起草前先读“动笔前确立叙述声音”。初稿完成后，或用户要求扩写、润色、去 AI 腔时，按后续步骤执行。本参考仅适用于本技能范围内的游戏改编小说。不要凭词频臆测作者身份，也不要承诺 AI 检测分数。目标是让文字服务于这款游戏、这些角色与当下场景。
 
-## Establish voice before writing
+## 动笔前确立叙述声音
 
-1. Read the book's style profile, the original evidence for the current scene, and relevant character dialogue. Establish who is perceiving, what they want now, what they can know, and the scene's intended emotion. Record only necessary conclusions internally rather than making the user complete another questionnaire.
-2. For each expressive dimension, apply this precedence: the user's current explicit requirements → this book's settled expressive agreements → the original expression in the current scene and the book's overall style → general writing methods. Distinguish narrative distance, diction, sentence rhythm, dialogue, rhetoric, pauses, and narration; use lower levels only for unspecified dimensions. Expression choices must not cross edition, fact, main-story causality, or revelation boundaries.
-3. Calibrate voice using scenes and dialogue from the same game and user-approved passages from this book. Samples provide expressive evidence only; do not import experiences, actions, objects, or knowledge from elsewhere into this chapter. Do not treat a provisional style adopted with insufficient material as the original creators' intent.
-4. Organize scenes around existing goals, actions, choices, relationships, and consequences before choosing wording. Let details follow the viewpoint character's current attention; do not first assemble a fixed scenery → microgesture → dialogue → psychological summary paragraph, or require a turn in every paragraph.
+1. 读取本书风格档案、当前场景的原作证据及相关角色对话。明确谁在感知、当下想要什么、能知道什么以及场景的目标情绪。内部只记录必要结论，不要让用户再填一份问卷。
+2. 对每个表达维度按以下优先级裁定：用户当前的明确要求 → 本书已定表达约定 → 当前场景的原作表达与全书整体风格 → 通用写作方法。区分叙述距离、用词、句式节奏、对话、修辞、停顿与旁白；仅对未指定维度采用下一层级。任何表达选择均不得越过版本、事实、主线因果或揭示边界。
+3. 使用同款游戏的场景与对话以及本书中用户已认可的段落校准声音。样本仅提供表达依据；不得将别处的经历、动作、物件或认知引入本章。不要把素材不足时暂定的风格当作原作创作者意图。
+4. 先围绕既有的目标、行动、抉择、关系与后果组织场景，再斟酌措辞。让细节顺着视角人物当下的注意力展开；不要先拼装固定的“景物 → 微动作 → 对话 → 心理总结”模板段，也不要强求每段必有转折。
 
-## Lock protected content before revision
+## 修订前锁定受保护内容
 
-First confirm whether the user wants rewriting or review only, and which passages or chapters may be handled. For expression-only revision of an existing short passage, judge from available material without requiring a whole-book project rebuild or collecting every walkthrough again. Do not claim unverified portions have been checked against the original.
+先确认用户要的是改写还是仅作复核，以及允许处理哪些段落或章节。对已有短段落做纯表达润色时，基于手头材料判断即可，不必重建整本书的项目或重新搜集全部攻略。未对照原作核验的部分，不得宣称已核对原作。
 
-When the user explicitly requests added description, fuller scenes, or expansion, proceed within that scope using [Scene development and location transitions](adaptation-craft.md#scene-development-and-location-transitions). Develop events and feelings using verified material and non-decisive inferences compatible with the original. Ordinary polishing or reducing AI-like prose remains bounded by already stated content. Neither task permits unauthorized changes to main-story events, key decisions, or revelation timing.
+当用户明确要求补充描写、丰富场景或扩写时，按[场景展开与地点过渡](adaptation-craft.md#场景展开与地点过渡)在授权范围内展开，依据已核实素材以及与原作兼容的非决定性推论推进事件与感受。常规润色或去 AI 腔则受限于既有文本已陈述的内容。无论哪类任务，均不允许未经授权改动主线事件、关键抉择或揭示时机。
 
-Internally preserve what polishing must not change within the current scope:
+在当前范围内，内部锁定润色不得改变的内容：
 
-- Who did what, when and where; sequence, negation, conditions, comparisons, results, and costs.
-- Dialogue's commands, promises, refusals, concealment, hesitation, forms of address, and relationship changes; short lines the user requires verbatim.
-- What characters know, misbelieve, guess, and do not know; uncertainty or scope carried by words such as “像是”, “可能”, “尚未”, and “只”.
-- Foreshadowing, imagery, necessary spatial relationships, key object states, and the original emotional transitions.
+- 谁在何时何地做了什么；顺序、否定、条件、比较、结果与代价。
+- 对话中的命令、承诺、拒绝、隐瞒、犹豫、称呼与关系变化；用户要求保留原话的短句。
+- 角色已知、误信、猜测与未知的内容；由“像是”“可能”“尚未”“只”等词承载的不确定度或范围限定。
+- 伏笔、意象、必要空间关系、关键物件状态与原作情绪转折。
 
-Return structural or factual errors to main-story and continuity checks. Fix supported problems within the authorized scope first, then polish the relevant passages. Do not delete key events to smooth sentences, or treat unsupported additions in an old draft as original facts that must be protected.
+结构或事实错误须退回主线与连贯性核查处理。在授权范围内先修有据可依的问题，再润色相关段落。不要为了句式顺畅而删掉关键事件，也不要把旧草稿中缺乏依据的编造内容当作必须保护的原作事实。
 
-## Diagnose by narrative function
+## 按叙事功能诊断问题
 
-First read the target scope and necessary surrounding text continuously, noticing where readers may become confused, distracted, or lose anticipation, where they should linger, and which existing choices deserve preservation. Then determine whether the cause lies in chapter organization, scene progression, relationships between characters and information, or local wording. An unclear reason for a character to continue may not be solved by adding scenery; complete events with thin emotional experience may not need only explanatory sentences removed. Choose the revision level from actual problems rather than assuming every polishing pass requires further expansion, compression, or removal of formulaic prose.
+先连续通读目标范围及必要上下文，留意读者会在何处困惑、分心或失去期待，在何处应该停留，以及哪些既有写法值得保留。再判断成因在章节组织、场景推进、人物与信息关系，还是局部措辞。角色继续行动的理由不清，往往无法靠多写景物解决；事件完整但情绪单薄，也未必只靠删解释句就能好转。依据实际问题选择修订力度，不要默认每次润色都必须再扩写、再压缩或再去套话。
 
-For a specific sentence or passage, judge whether it adds information, changes action/relationships, establishes atmosphere/viewpoint, or merely repeats what readers already understand. Silence, emotional recurrence, and deliberate repetition can also serve a purpose; not every sentence needs a new fact. The table gives common clues, not a substitute for judging the whole passage or a limit on discoverable problems.
+针对具体句子或段落，判断它究竟是补充了信息、推动了行动/关系、建立了氛围/视角，还是在重复读者已经明白的内容。沉默、情绪回响与刻意重复同样可以发挥作用，不是每句话都必须提供新事实。下表给出常见线索，既不能替代整段通读判断，也不限制发现表外问题。
 
-| Symptom | Treatment when it is a problem | Boundary to preserve |
+| 症状 | 确为问题时的处理方式 | 须守住的边界 |
 |---|---|---|
-| Generic stock phrases, empty elevation, false contrasts | Remove packaging without independent meaning and directly present existing action, judgment, or result | Negation can exclude a misunderstanding, identify an object, or express a character's position; do not keep only the affirmative half |
-| Repeated accounts of the same instant | Merge action summary → detail replay → emotional annotation while retaining useful information and changes | Original ritual repetition, repeated hesitation, retries at different times, and actions with different consequences are not redundant noise |
-| Description always introduced by “看、停、确认” | Present scenery already in view directly and merge observation steps that do not change attention or action | Preserve actual probing, recognition, waiting, and pauses; do not ban these words |
-| Emotion labels layered with microgestures | Remove repeated interpretation when dialogue, choices, and consequences suffice; retain direct emotion when it is more precise | Keep original injuries, failed actions, habits, and functional pauses; do not invent clenched fists, trembling, or memories to fill space |
-| Characters share one voice or take turns explaining | Adjust syntax, responses, and omissions to identity, relationships, and immediate purpose while preserving original probing, evasion, humor, and solemnity | Do not impose catchphrases, irrelevant answers, or fragments; subtext must not erase explicit original commitments or motives |
-| Narrator overexplains or elevates chapter endings | Do not restate meaning already conveyed by the scene; stop on natural action, consequence, or emotional aftermath | Necessary temporal/spatial grounding and causal links, deliberate original narration/monologue, and philosophical reflection may remain; do not reveal the truth early |
-| Mechanical sentence and paragraph rhythm | Adjust syntax and paragraphing to action, information, and emotion; urgency may be brief and immersion sustained | Do not prescribe character counts, alternating sentence lengths, parallelism quotas, or a hook in every chapter; similar lengths alone are not a problem |
-| Stacked modifiers, excessive metaphors, or register drift | Choose precise nouns and verbs and remove synonymous piling-on; ground metaphors in the current world, characters, and original imagery | Do not ban adjectives, four-character phrases, parallelism, dashes, or ellipses, or turn poetic, solemn, or austere prose into everyday speech |
-| Chains of action transitions read like operating steps | Merge waits and sequencing that change neither judgment nor emotion, connecting actions directly; use real observation or response when a rhythmic pause is needed | Retain tense waiting, stealth windows, and trial and error; do not ban “才” or “再”, or delete by frequency |
-| Thin scenes resembling outlines or action lists | Locate missing spatial grounding, process, or emotional continuity and restore or develop useful content within the task scope | Do not manufacture realism through unsupported weather, injuries, props, exact figures, or daily trivia, or fill every existing silence |
+| 泛化套话、空洞拔高、虚假对照 | 删去无独立意义的包装，直接呈现既有的行动、判断或结果 | 否定句可用于排除误解、辨认物件或表明立场；不要只留肯定半句 |
+| 对同一瞬间反复交代 | 合并“动作概括 → 细节回放 → 情绪注解”，保留有用信息与变化 | 原作的仪式性重复、反复犹豫、不同时刻的重试及后果不同的动作不是冗余噪音 |
+| 描写总由“看、停、确认”引出 | 直接呈现已入眼的景象，合并未改变注意力或行动的观察步骤 | 保留真实的试探、辨认、等待与停顿；不禁用这些字词 |
+| 情绪标签叠满微动作 | 当对话、抉择与后果已足够时，删去重复解读；直写情绪更精准时则保留直写 | 保留原作的伤势、失败动作、习惯与功能性停顿；不凭空捏造攥拳、发抖或回忆凑字数 |
+| 人物共用一种腔调或轮流解说 | 按身份、关系与当下目的调整句式、回应与省略，保留原作的试探、回避、幽默与庄重 | 不强塞口头禅、答非所问或破碎短句；潜台词不得抹掉原作明确的承诺或动机 |
+| 叙述者过度解释或在章末拔高 | 不重复总结场景已传达的意义；自然停在行动、后果或情绪余韵处 | 必要的时空落位与因果衔接、原作刻意的旁白/独白与哲思可保留；不提前剧透真相 |
+| 句式与段落节奏机械 | 让句式与分段贴合行动、信息与情绪；急迫时可短促，沉浸时可绵长 | 不规定字数、长短句交替、排比配额或每章必设钩子；句长相近本身不是问题 |
+| 修饰堆砌、过度比喻或语域漂移 | 选用准确的名词与动词，去掉同义堆叠；比喻扎根当前世界、人物与原作意象 | 不禁用形容词、四字格、排比、破折号或省略号，也不把诗意、庄重或冷峻文风硬改口语 |
+| 一连串动作衔接像操作步骤 | 合并既不改变判断也不改变情绪的等待与先后词，直接衔接动作；需要节奏停顿时用真实观察或反应承载 | 保留紧张等待、潜行窗口与试错过程；不禁用“才”或“再”，不按词频删除 |
+| 场景单薄如提纲或动作清单 | 找出缺失的空间落位、过程或情绪衔接，在任务范围内补回或展开有用内容 | 不用缺乏依据的天气、伤势、道具、精确数字或日常琐事制造“真实感”，也不填满所有既有留白 |
 
-Some problems emerge only across a whole book: a natural transition, image, or sentence pattern can become mannered when repeated across dozens of chapters. If a read-through reveals monotonous rhythm, search across chapters to locate similar constructions, then judge each use and change only habitual ones. Search results are location clues, not deletion quotas.
+有些问题只有放眼全书才会浮现：单个看很自然的过渡、意象或句式，若在几十章里反复出现就会变成惯性套路。如果通读时觉得节奏单调，跨章检索相似结构，逐处判断，只改流于习惯的用法。检索结果是定位线索，不是删除配额。
 
-Repeat necessary terminology, forms of address, and object names without swapping synonyms for variety. Dialogue tags should identify speakers; “说” may remain. Avoid attaching an expression note to every line, but do not remove tags until speakers become unclear.
+必要的术语、称呼与物件名称应保持一致重复，不要为了求变乱换近义词。对话引导语用于标明说话者，“说”字可以保留。避免给每句台词都挂神态注解，但也不要删到分不清谁在说话。
 
-## Revise locally and reread
+## 局部修订与连上下文重读
 
-For whole-work expansion, first calibrate development on one representative complete scene, then continue the rest after ordinary self-review. This avoids discovering the same error only after inserting an entire batch. Use the step for internal calibration, not to turn an already authorized whole-work task into a trial draft awaiting confirmation.
+全书扩写时，先在一个代表性完整场景上校准展开手法，常规自查后再推进其余部分，避免成批写入后才发现同类错误。此步用于内部校准，不要把已经授权的全书任务变成等待确认的试写稿。
 
-1. **Choose the operation from the problem.** Merge repetition, supply necessary missing process, and adjust expression only when voice is wrong. Before deleting, consider what would be lost. Do not rewrite a whole chapter when a local fix suffices; preserve fluent passages that fit this book's style.
-2. **Do not turn specificity into invented facts.** Do not casually replace “担心” with a clenched fist absent from the source, change “可能认识” to “认出了”, or add an observation the viewpoint character had supposedly “早已看到”. Novelization choreography allowed in new writing or explicit expansion still follows the adaptation reference; ordinary polishing does not automatically authorize expanding events.
-3. **Expand at the original location.** Find where the original action or discovery occurs, then place the detail there, reorganizing neighboring paragraphs when needed. Merge old summary with new detail: do not first say someone entered, finished reading, and returned an item, then have them open the door, see it for the first time, or still hold it in the next paragraph. Added passages must not accidentally increase the number of times an action occurs. Functional retries or deliberate retrospection in the original may remain, with sequence made clear.
-4. **Reread with the surrounding text.** Read the actual revised scene for Chinese cadence. Connect the preceding paragraph's ending state, added process, and following paragraph's start, checking speakers, action space, and references. Diff excerpts only help locate changes; if truncated context cannot establish sequence or the referents of “它、那里、刚才”, return to the full paragraph or scene. Do not claim a listening test without actual audio playback.
-5. **Compare content and effect.** Use [Continuity checks after expansion](review.md#continuity-checks-after-expansion) to recheck affected protected content, character knowledge, and uncertainty. Confirm no foreshadowing was lost, commitment weakened, motive added, or revelation advanced. Then compare tone, emphasis, rhythm, and aftertaste before and after: clearer or shorter is not necessarily better. If effective humor, hesitation, or ambiguity has been explained away, restore the old wording or try another revision. Video details must match the original observations. Thorough viewing and selective inclusion are separate requirements: summarizing a scene does not justify skipping research, and ample observations need not all enter the novel.
-6. **Converge on specific problems.** Continue revising passages with identifiable issues; stop once the writing is natural and its boundaries consistent. There is no target deletion ratio, word-frequency score, or fixed change volume, and no need to keep rephrasing to prove polishing occurred.
+1. **按问题选操作。** 合并重复、补足必要过程，仅在声音不对时调整表达。删除前先看会损失什么。局部修改够用就不要整章重写；贴合本书风格且流畅的段落应予保留。
+2. **不把具象化变成编造事实。** 不要随意把“担心”替换成原作没有的攥拳，把“可能认识”改成“认出了”，或硬加一句视角人物“早已看到”的观察。新写或明确扩写中允许的小说化动作编排仍须遵守改编参考；常规润色不自动授权扩增事件。
+3. **在动作原本发生的位置扩写。** 找到原动作或发现发生之处就地补写，必要时重组相邻段落。将旧概括与新细节融为一体：不要前一句刚写某人进屋、读完并归还物件，下一段又写他推门进去、第一次看见或手里还攥着。新增段落不得意外增加动作发生次数。原作中具有功能的重试或刻意回溯可以保留，但先后次序必须清晰。
+4. **连同上下文重读。** 实际通读修订后的场景，体会中文语感。把前一段结尾状态、新增过程与后一段开头连起来读，检查说话者、动作空间与指代。diff 摘录仅用于定位修改；若截断上下文不足以判断顺序或“它、那里、刚才”的指代，回到完整段落或场景。未做实际音频播放时不得宣称做过听读测试。
+5. **对照内容与表达效果。** 用[扩写后的连贯性检查](review.md#扩写后的连贯性检查)复查受影响的受保护内容、角色认知与不确定度。确认未丢失伏笔、未削弱承诺、未新增动机、未提前揭示。再对照修改前后的语气、重心、节奏与余味：更清楚或更短未必更好。如果把原本有效的幽默、犹豫或留白解释散了，恢复旧措辞或另寻改法。视频细节必须与原始观察一致。细看充分与取舍有度是两回事：场景要概括不是跳过调研的理由，观察丰富也不等于全部塞进正文。
+6. **针对具体问题收敛。** 存在可指认问题的段落继续修改；写得自然且边界一致即停手。没有目标删减率、词频指标或固定改动量，不必为了证明润色过而不停换说法。
 
-Save revisions to prose files only when the user authorized rewriting. Preserve manual edits and save a separate revised draft when needed. Handle related issues outside the current scope through the project workflow rather than expanding into a whole-book rewrite.
+仅在用户授权改写时将修订写入正文文件。保护手动编辑，必要时另存修订稿。超出当前范围的关联问题通过项目流程处理，不要擅自扩大成全书重写。
 
-## Boundary examples
+## 边界示例
 
-The following are fictional teaching passages. The before-text is all the available material; do not assume extra evidence for an example.
+以下为虚构的教学示例段落。修改前文本即全部可用材料，不得为示例脑补额外证据。
 
-- **Remove repetition without adding a bodily response.** Before: “她把钥匙推回桌子中央。她不肯收。这是一次拒绝，她已经用行动表明自己不会接受。” Possible revision: “她把钥匙推回桌子中央。她不肯收。” Preserve the explicit refusal and remove synonymous commentary; do not add “手指止不住地发抖”, which introduces a new response.
-- **Preserve the degree of certainty.** “他像是认得这枚徽章，却没有接话。” must not become “他认出了徽章，决定隐瞒身世”; the latter adds knowledge, motive, and backstory.
-- **Preserve functional negation.** “带走的是北门的钥匙，不是牢门的。” contains two pieces of identifying information; do not delete the second half merely because it is a contrast.
-- **Preserve the work's own rhythm.** If an original character hesitantly says “我……还会回来。”, or a ritual repeats “灯尚未熄”, the pauses and repetition may remain. Do not change the line to “行吧，我回来” or delete the later repetition merely to pass a check.
-- **Expand where the action occurs.** Before: “他推门进屋，读起桌上的信。” To describe the entrance in detail, reorganize the “推门—进屋—读信” passage; do not append “他走到门前，推开门” after the original sentence and inexplicably return the character outside.
-- **Update state with action.** If an earlier passage already says “把钥匙交还”, a later one cannot still say “攥紧那把钥匙”. Check neighboring paragraphs together when adding prose, rather than confirming only that the new sentence reads smoothly alone.
+- **删重复时不硬加身体反应。** 原句：“她把钥匙推回桌子中央。她不肯收。这是一次拒绝，她已经用行动表明自己不会接受。”可改为：“她把钥匙推回桌子中央。她不肯收。”保留明确拒绝并删去同义解说；不得加入“手指止不住地发抖”这类新增反应。
+- **保留确定度。** “他像是认得这枚徽章，却没有接话。”不得改成“他认出了徽章，决定隐瞒身世”；后者新增了认知、动机与背景。
+- **保留功能性否定。** “带走的是北门的钥匙，不是牢门的。”包含两条辨识信息；不得仅因其为对照句就删掉后半句。
+- **保留作品自身节奏。** 如果原作角色犹豫地说“我……还会回来。”，或仪式中重复“灯尚未熄”，停顿与重复均可保留。不要为了过检把台词改成“行吧，我回来”，或删去后面的重复。
+- **在动作发生处扩写。** 原句：“他推门进屋，读起桌上的信。”若要细写进门过程，须重组“推门—进屋—读信”整段，而不能在原句后面追加“他走到门前，推开门”，把人物莫名其妙退回门外。
+- **状态随动作更新。** 若前文已写“把钥匙交还”，后文便不能仍写“攥紧那把钥匙”。扩写时须把相邻段落合起来看，而不是只看新添的那一句本身通不通顺。
 
-## Internal records and delivery
+## 内部记录与交付
 
-When continuity across chapters requires records, briefly note specific problems, revisions made, functional choices preserved, and recheck scope only in temporary chapter logs. Do not create a separate scoring report or permanent style library, or generalize one book's habits to other games.
+跨章连贯性需要留痕时，仅在临时章节记录中简记具体问题、已做修订、保留的功能性选择与复查范围。不要另建打分报告或永久风格库，也不要把一本书的习惯泛化到其他游戏。
 
-When the user requests a novel or revised draft, deliver only the final prose and normal chapter titles, or actual file links. Do not append problem lists, before/after comparisons, sources, AI-like-prose scores, technical notes, or next-step questions. If the user explicitly requests review only, provide the requested concrete feedback without modifying the prose; follow the format required for that request.
+当用户要求交付小说或修订稿时，只交付最终正文与正常章节标题，或实际文件链接。不得附带问题清单、前后对照、来源、AI 腔评分、技术说明或下一步追问。如果用户明确只要求复核意见，按要求给出具体反馈而不修改正文，并遵循该请求指定的格式。

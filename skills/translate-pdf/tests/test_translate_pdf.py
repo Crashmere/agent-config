@@ -1,4 +1,4 @@
-"""Regressions for PDF text matching, CJK metrics, and retained graphics."""
+"""针对 PDF 文本匹配、CJK 字体度量与图形保留的回归测试。"""
 import importlib.util
 from pathlib import Path
 import tempfile

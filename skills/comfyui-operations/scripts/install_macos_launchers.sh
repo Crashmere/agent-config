@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-  echo "Usage: $0 <comfy-root> [port]" >&2
+  echo "用法: $0 <comfy-root> [port]" >&2
   exit 2
 }
 

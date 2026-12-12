@@ -1,87 +1,87 @@
-# API and knowledge base operations
+# API 与知识库操作
 
-`api --path` uses paths relative to `/api/`. The default method is GET. Read the JSON body from `--input file.json`; `-` supports stdin. The script automatically sets `Content-Type: application/json` for JSON bodies. The server returns 400 for JSON writes without it and 403 `cross_origin` for browser cross-site writes; follow the same requirements when making requests yourself. The command allows only the known endpoints below. Create and modify document bodies through create/edit; do not use the generic API to bypass format and conflict checks. URL-encode query values and never put credentials in URLs.
+`api --path` 使用相对于 `/api/` 的路径，默认方法为 `GET`。JSON 请求体通过 `--input file.json` 读取，传 `-` 可从标准输入读取。脚本会自动为 JSON 请求体设置 `Content-Type: application/json`——服务端对缺少该请求头的 JSON 写入返回 `400`，对浏览器跨站写入返回 `403 cross_origin`，自行发起请求时也须遵守同样约束。该命令仅放行下文列出的已知端点。创建与修改文档正文务必通过 `create`/`edit`，不要用通用 API 绕过格式与冲突校验。查询参数值须做 URL 编码，严禁把凭据放进 URL。
 
-## Search and relationships
+## 搜索与关联关系
 
-| GET path | Purpose |
+| GET 路径 | 用途 |
 |---|---|
-| books / books/ID | Knowledge base list / details |
-| books/ID/tree | Ordered document tree; nodes have id, kind, title, and children. kind distinguishes doc/group. Documents that are slow to edit in the web UI have `heavy: true` (see below) |
-| book-groups | Home page knowledge base groups and revision |
-| recent / titles | Recent documents / document title index |
-| stats | Total body character counts site-wide and per knowledge base; returns `{chars: number, bookChars: {[bookId: string]: number}}`, matching the home page and the bottom-right corner of each card |
-| search?q=关键词 | Server-side full-text matching. All space-separated terms must appear in the title or body (up to the first 10 distinct terms); titles containing more terms rank first. Up to 50 results, not unlimited paginated search |
-| link-targets | Live documents and H1–H6 sections, including actual slugs; excludes trash |
-| docs/ID/preview?heading=slug | Document/section summary |
-| docs/ID/backlinks | Backlinks and source context |
-| docs/ID/view | Reading HTML, outline, adjacent documents, and image dimensions. `images` maps media IDs to original `[width, height]`; with display variants, it is `[width, height, file list]`. A separate set for screens at 2x density or higher adds a fourth item, `high-density screen list` (the third item may then be empty) |
-| docs/ID/recent-changes?revision=N | Historical baseline and summary of recent changes; revision is optional, as described under history |
-| templates / templates/ID | Template/snippet list / full content and preview |
-| docs/ID/versions / versions/ID | History list / native content of a history entry |
-| versions/ID/view | Reading HTML and metadata for a history entry |
-| drawings/CONTENT_ID | Supported immutable drawing package, scene, preview, and derived text |
-| trash | Trash |
-| attachments/CONTENT_ID/preview?name=文件名 | Media preview type, limited text, or archive directory listing |
+| `books` / `books/ID` | 知识库列表 / 详情 |
+| `books/ID/tree` | 有序文档树；节点含 `id`、`kind`、`title`、`children`，`kind` 区分 `doc`/`group`。网页编辑器打开较慢的文档带 `heavy: true`（见下文） |
+| `book-groups` | 首页知识库分组与版本号 |
+| `recent` / `titles` | 最近文档 / 文档标题索引 |
+| `stats` | 全站及各知识库正文字数统计；返回 `{chars: number, bookChars: {[bookId: string]: number}}`，与首页总字数及每张知识库卡片右下角一致 |
+| `search?q=关键词` | 服务端全文匹配。空格分隔的所有词项均须出现在标题或正文中（最多取前 10 个不重复词项）；标题命中词项更多者排前。最多返回 50 条，并非无上限分页搜索 |
+| `link-targets` | 在线文档与 H1–H6 章节及实际 slug；不含回收站 |
+| `docs/ID/preview?heading=slug` | 文档/章节摘要 |
+| `docs/ID/backlinks` | 反向链接与来源上下文 |
+| `docs/ID/view` | 阅读 HTML、大纲、相邻文档与图片尺寸。`images` 将媒体 ID 映射到原始 `[width, height]`；若存在展示变体，则为 `[width, height, 文件列表]`；若还为 2x 及以上高分屏单独生成了变体，则追加第 4 项 `高分屏文件列表`（此时第 3 项可能为空） |
+| `docs/ID/recent-changes?revision=N` | 最近修改的历史基线与摘要；`revision` 可选，详见历史一节 |
+| `templates` / `templates/ID` | 模板/片段列表 / 完整内容与预览 |
+| `docs/ID/versions` / `versions/ID` | 历史版本列表 / 单条历史记录的原生内容 |
+| `versions/ID/view` | 单条历史记录的阅读 HTML 与元数据 |
+| `drawings/CONTENT_ID` | 受支持的不可变绘图包、场景、预览图与派生文本 |
+| `trash` | 回收站 |
+| `attachments/CONTENT_ID/preview?name=文件名` | 媒体预览类型、受限文本预览或压缩包目录列表 |
 
-Documents whose rendered HTML exceeds 256 KiB load in segments on the reading page. The web UI also uses `docs/ID/view?segments=1`, `docs/ID/segments`, and `docs/ID/segments/matches` to fetch segments by version token; old tokens return 409 after document changes or a service restart. Scripts always read HTML through `docs/ID/view` without parameters, which always returns the full document. Segmented documents load their full body before the reading page marks recent changes, prints, or searches within the page.
+渲染 HTML 超过 256 KiB 的文档会在阅读页分段加载。网页端还会通过 `docs/ID/view?segments=1`、`docs/ID/segments` 与 `docs/ID/segments/matches` 按版本令牌拉取分段；文档变更或服务重启后旧令牌返回 `409`。脚本始终通过不带参数的 `docs/ID/view` 读取 HTML，该接口永远返回整篇文档。分段文档在阅读页标注最近修改、打印或页内搜索前会先加载完整正文。
 
-Documents whose editing load (body node count, including text nodes, plus character count ÷ 100) reaches 40,000 have `heavy: true` in the tree. Before opening the editor, the web UI warns that opening may be slow and suggests splitting the document; directly opening `/docs/ID/edit` first redirects to the reading page for confirmation. This affects only the web editor; script read/create/edit commands are unrestricted. Use this threshold to explain the web editing cost when planning very long documents.
+编辑负载（正文节点数（含文本节点）+ 字符数 ÷ 100）达到 40,000 的文档，在目录树中会带有 `heavy: true`。网页端打开编辑器前会提示打开可能较慢并建议拆分文档；直接访问 `/docs/ID/edit` 会先重定向至阅读页确认。该限制仅影响网页编辑器，脚本的 `read`/`create`/`edit` 不受限制。规划超长文档时可参考此阈值向用户说明网页编辑成本。
 
-Title pinyin is returned by the server and can filter results; do not introduce another pinyin dictionary. When finding documents with duplicate names, inspect both the knowledge base and parent, then return the real link for the selected document.
+标题拼音由服务端返回并可用于过滤，不要自行引入另一套拼音字典。遇到重名文档时，同时核对知识库与父节点，再返回所选文档的真实链接。
 
-Use `node "$YUYAN_DOC" api --path stats` for site-wide and per-knowledge-base character counts. `chars` is the site-wide total; `bookChars` is indexed by knowledge base ID strings, with an entry for every live knowledge base and 0 for empty ones. For example, read `bookChars["12"]` for knowledge base ID 12. Counts match the reading page and tree: each non-whitespace Unicode character counts once, and only current live bodies are counted. Document titles, tree groups, trashed documents/knowledge bases, history, and templates are excluded. With no knowledge bases, the response is `{chars: 0, bookChars: {}}`.
+使用 `node "$YUYAN_DOC" api --path stats` 获取全站与各知识库字数。`chars` 为全站总字数；`bookChars` 以知识库 ID 字符串为键，涵盖每一个在线知识库，空知识库为 `0`（例如知识库 ID 12 对应 `bookChars["12"]`）。统计口径与阅读页及目录树一致：每个非空白 Unicode 字符计 1，且只统计当前在线文档正文，不含文档标题、目录分组、回收站中的文档/知识库、历史版本与模板。没有任何知识库时返回 `{chars: 0, bookChars: {}}`。
 
-## Document tree and knowledge bases
+## 文档树与知识库
 
-| Method and path | body |
+| 方法与路径 | 请求体 |
 |---|---|
-| POST books | name, description, optional groupId; creation and placement in the specified group are saved in one transaction |
-| POST books/ID/to-group | Source knowledge base's current name, targetBookId of another live knowledge base, and the complete ordered rootIds of live root entries ([] for an empty base); use --confirm |
-| PATCH books/ID | Send only the name / description fields that need changing |
-| PUT books/order | ids, the complete knowledge base order |
-| PUT book-groups | baseRevision, groups: [{id,name,bookIds}], optional bookOrder (ordered IDs of all live knowledge bases); groups and order are saved in one transaction |
-| POST docs/ID/move | bookId, parentId (null for the root), index (target position) |
-| POST docs/ID/dissolve | Tree group's current bookId, parentId (null for the root), childIds (complete ordered IDs of current live direct children; [] for an empty group); use --confirm |
-| POST docs/ID/extract | Tree group's current bookId, explicit parentId (null for the root), title, childIds (complete ordered IDs of live direct children; [] for an empty group); use --confirm |
-| POST docs/batch | bookId, ids, action: copy / move / trash; copy/move also require targetBookId and parentId; move accepts optional index |
+| `POST books` | `name`、`description`、可选 `groupId`；创建知识库并加入指定分组在同一事务内完成 |
+| `POST books/ID/to-group` | 源知识库当前 `name`、另一个在线知识库的 `targetBookId`，以及完整的有序在线根节点 ID 列表 `rootIds`（空库传 `[]`）；需传 `--confirm` |
+| `PATCH books/ID` | 仅传需要修改的 `name` / `description` 字段 |
+| `PUT books/order` | `ids`，完整的知识库顺序列表 |
+| `PUT book-groups` | `baseRevision`、`groups: [{id,name,bookIds}]`、可选 `bookOrder`（全部在线知识库的有序 ID）；分组与排序在同一事务内保存 |
+| `POST docs/ID/move` | `bookId`、`parentId`（根目录传 `null`）、`index`（目标位置） |
+| `POST docs/ID/dissolve` | 目录分组当前 `bookId`、`parentId`（根目录传 `null`）、`childIds`（当前全部在线直接子节点的完整有序 ID；空分组传 `[]`）；需传 `--confirm` |
+| `POST docs/ID/extract` | 目录分组当前 `bookId`、显式 `parentId`（根目录传 `null`）、`title`、`childIds`（当前全部在线直接子节点的完整有序 ID；空分组传 `[]`）；需传 `--confirm` |
+| `POST docs/batch` | `bookId`、`ids`、`action: copy / move / trash`；`copy`/`move` 还需 `targetBookId` 与 `parentId`；`move` 可选 `index` |
 
-`batch` accepts at most 5000 entries at a time. Selecting a parent requires including all its live descendants; read the tree and expand the selection first. The server deduplicates selected subtrees and orders their roots by the source tree, independently of the submitted ID order, then validates and completes the operation in one transaction. Reread after a 409 caused by tree changes. `copy` duplicates the selected structure, rewrites document links within the copied scope, and shares original media. Moves preserve document IDs, bodies, revisions, history, and internal hierarchy. Moving an entry into its own subtree is forbidden. After success, read the target tree once to confirm positions and counts.
+`batch` 单次最多接受 5000 个条目。选中父节点时必须一并包含其全部在线后代节点；请先读取目录树展开选中集合。服务端会对选中的子树去重，并按源目录树顺序排列其根节点（不受提交 ID 顺序影响），随后在单个事务内完成校验与执行。若因目录树变化返回 `409`，请重读后再操作。`copy` 会复制所选结构、重写复制范围内的内部文档链接并共享原始媒体；`move` 保留文档 ID、正文、版本号、历史与内部层级，且禁止把条目移入自身子树。成功后读取一次目标目录树以确认位置与数量。
 
-For `action: "move"`, optional `index` specifies a zero-based insertion position among the target parent's live children after removing the selected roots already there; `parentId: null` targets the knowledge base root. The server clamps the index to 0 through the remaining sibling count and inserts the selected roots together in source-tree order. Omitting `index` appends, retaining the move-dialog behavior. Supplying `index` for `copy` or `trash` returns 400. The web sidebar supports dragging any checked row in multi-select mode to move the whole selection within the current knowledge base, using the same before/after/inside indicators and top-level-end target as single-item dragging.
+对 `action: "move"`，可选的 `index` 表示：先把目标父节点下已选中的根节点移除后，在剩余在线子节点中的从 0 开始插入位置；`parentId: null` 表示知识库根目录。服务端会将 `index` 钳制在 `0` 到剩余同级节点数之间，并按源树顺序将选中的根节点整体插入。省略 `index` 时追加到末尾，与移动弹窗行为一致。对 `copy` 或 `trash` 传入 `index` 返回 `400`。网页侧栏在多选模式下支持拖动任意已勾选行在当前知识库内整体移动所选条目，其前插/后插/移入与顶层末尾指示器均与单项拖动一致。
 
-For example, with leaf root entries `[101,102,103,104]` in knowledge base 1, this request moves 102 and 104 together after 101, producing `[101,102,104,103]`:
+例如，知识库 1 的顶级叶子条目为 `[101,102,103,104]`，以下请求将 102 与 104 一起移至 101 之后，得到 `[101,102,104,103]`：
 
 ```sh
 printf '%s\n' '{"bookId":1,"ids":[102,104],"action":"move","targetBookId":1,"parentId":null,"index":1}' | \
   node "$YUYAN_DOC" api --method POST --path docs/batch --input -
 ```
 
-To create a knowledge base in a specified group, read `book-groups` to obtain the target ID, then POST `books`, for example with `{"name":"新知识库","description":"","groupId":"目标分组ID"}`. Creation and appending membership happen in the same transaction; the new knowledge base appears at the end of the group, so no separate move request is needed. Omitting `groupId` or passing an empty string creates it under “未分组”. A nonexistent nonempty target returns 404 without creating a record. Refresh groups first and proceed according to the user's intent; do not silently fall back to ungrouped. This endpoint only appends the new ID to the latest configuration, preserving existing memberships and order; it does not require baseRevision. Successful group assignment increments revision, and full group writes with an old revision still conflict. After success, batch one read each of `books` and `book-groups` to check the new ID, membership, and final position. On failure, check whether creation occurred before proceeding; do not automatically retry non-idempotent requests. The web group menu's “新建知识库” uses the same operation. Creation on the home page keeps the user there, preserving scroll position and group collapse state.
+要在指定分组中新建知识库，先读取 `book-groups` 获取目标分组 ID，再 `POST books`，例如 `{"name":"新知识库","description":"","groupId":"目标分组ID"}`。创建与追加分组成员在同一事务内完成，新知识库出现在该分组末尾，无需额外发起移动请求。省略 `groupId` 或传空字符串会创建到“未分组”。传入不存在的非空 `groupId` 会返回 `404` 且不创建记录——此时请先刷新分组并按用户意图处理，不要静默退回未分组。该接口仅向最新配置追加新 ID，保留既有成员与顺序，无需 `baseRevision`；成功归组会递增分组版本号，持有旧版本号的整表分组写入仍会冲突。成功后各读一次 `books` 与 `book-groups`，确认新 ID、所属分组与最终位置。失败时先确认是否已创建再继续，不要自动重试非幂等请求。网页端分组菜单中的“新建知识库”使用同一接口，且在首页创建后会停留在首页，保持滚动位置与分组折叠状态。
 
-To move a knowledge base and specify its position within a group, first read `books` and `book-groups`. Preserve the existing memberships of other groups and trashed knowledge bases; move only the target ID from the old group's `bookIds` to the new group. Moving to “未分组” removes it from all groups. `bookIds` determines membership only; the global order returned by `books` determines display order. Adjusting only the `bookIds` array is insufficient.
+要移动知识库并指定其在分组中的位置，先读取 `books` 与 `book-groups`。保留其他分组与回收站中知识库的既有成员关系，只将目标 ID 从旧分组的 `bookIds` 移至新分组；移至“未分组”则从所有分组中移除。`bookIds` 仅决定归属，实际展示顺序由 `books` 返回的全局顺序决定，只改 `bookIds` 数组并不足够。
 
-Remove the moving ID from the ordered list of all live knowledge base IDs, then insert it before or after the target card (after the group's last live ID when placing it at the end). PUT the full list as `bookOrder` together with the updated `groups` and original `baseRevision`. For example, with global order `[1,2,3,4]`, moving knowledge base 1 into the group containing 2 and 3, between those two, sends `bookOrder: [2,1,3,4]` while preserving knowledge base 4's membership. An empty target group contains only the newly moved entry; its position in the global list need not change.
+从全部在线知识库的有序 ID 列表中移除待移动 ID，再将其插到目标卡片之前或之后（放到分组末尾时插在该分组最后一个在线 ID 之后），然后将完整列表作为 `bookOrder` 连同更新后的 `groups` 与原始 `baseRevision` 一起 `PUT`。例如，全局顺序为 `[1,2,3,4]`，把知识库 1 移入含 2 和 3 的分组且排在二者之间，应提交 `bookOrder: [2,1,3,4]`，同时保持知识库 4 的归属不变。目标分组为空时，移入后该分组只有这一项，其在全局列表中的位置不必改动。
 
-`bookOrder` must contain exactly all live knowledge bases, including other groups and ungrouped entries, and exclude trash. Missing, duplicate, unknown, or deleted IDs return 400; an old revision returns 409. Neither membership nor order is partially saved. Omitting `bookOrder` preserves the existing order, maintaining compatibility with older calls. After failure, reread and rebuild the request according to the user's intent; do not substitute a new revision to force an old snapshot through. After success, read `books` and `book-groups` once each to check membership, order within groups, and preservation of other groups. Web drag-and-drop immediately previews the drop position and restores the confirmed state on failure.
+`bookOrder` 必须精确包含全部在线知识库（含其他分组与未分组），且不含回收站。缺失、重复、未知或已删除 ID 返回 `400`，旧版本号返回 `409`，成员与顺序不会出现部分保存。省略 `bookOrder` 则保留原有顺序以兼容旧调用。失败后重读并按用户意图重新构造请求，不要套用新版本号强推旧快照。成功后各读一次 `books` 与 `book-groups`，核对归属、组内顺序及其他分组是否完好。网页拖拽会即时预览落点，失败时回滚至已确认状态。
 
-To dissolve a tree group, locate its `kind=group` node in `books/ID/tree`, then send its `parentId` and the exact ordered IDs of direct `children` to `docs/GROUP_ID/dissolve`. In one transaction, this replaces the group at its original position with its children, preserving the internal hierarchy, bodies, IDs, revisions, and history of subgroups and documents; only the emptied group goes to trash. Direct children already in trash also move up to the parent while remaining deleted. Restoring or permanently deleting the empty group does not affect content already moved out. This operation does not write bodies and needs no body baseRevision. A nongroup target or missing childIds returns 400; mismatches in knowledge base, parent, children, or their order return 409; a deleted group or knowledge base returns 404. After failure, reread the tree and reselect; do not split this into multiple moves followed by deletion. Execute with `--confirm` after the user explicitly requests dissolution; optionally preview with `--dry-run` first. After success, read the relevant knowledge base tree once to check the replacement position and all children.
+要解散目录分组，先在 `books/ID/tree` 中定位 `kind=group` 节点，再将其当前 `parentId` 与直接 `children` 的精确有序 ID 提交至 `docs/GROUP_ID/dissolve`。服务端在单个事务内用其子节点在原位置替代该分组，保留子分组与文档的内部层级、正文、ID、版本号与历史，仅将清空后的分组移入回收站。已在回收站中的直接子节点也会随之上移至父节点并保持删除状态；后续恢复或永久删除该空分组均不影响已移出的内容。该操作不写正文，无需正文 `baseRevision`。非分组目标或缺少 `childIds` 返回 `400`；知识库、父节点、子节点或顺序不匹配返回 `409`；已删分组或知识库返回 `404`。失败后重读目录树再选，切勿拆成多次移动加删除。在用户明确要求解散后带 `--confirm` 执行，可先用 `--dry-run` 预览。成功后读一次对应知识库目录树，核对替换位置与全部子节点。
 
-To extract a tree group into a knowledge base, locate `kind=group` in `books/ID/tree`, then send its current `title`, `parentId`, ordered direct child IDs, and source `bookId` to `docs/GROUP_ID/extract`. In the same transaction, the endpoint creates a knowledge base with the group's name, assigns all descendants to it, promotes direct children to its root, and moves only the original emptied group to trash. Child order, internal hierarchy, bodies, IDs, revisions, timestamps, and history are preserved. Deleted descendants are also assigned to the new base and remain deleted; later restoration does not depend on the original group. Restoring the original empty group does not undo extraction. An empty group can become an empty knowledge base; same-name knowledge bases are not automatically merged or overwritten.
+要将目录分组提取为知识库，先在 `books/ID/tree` 中定位 `kind=group` 节点，再将其当前 `title`、`parentId`、有序直接子节点 ID 与源 `bookId` 提交至 `docs/GROUP_ID/extract`。服务端在同一事务内以分组名新建知识库、将所有后代归属该库、将直接子节点提升至新库根目录，并仅将清空后的原分组移入回收站。子节点顺序、内部层级、正文、ID、版本号、时间戳与历史全部保留；已删除的后代也会归属到新库并保持删除状态，后续恢复不依赖原分组。恢复原空分组不会撤销提取。空分组也可提取为空知识库；同名知识库不会自动合并或覆盖。
 
-The new base is automatically appended to the source knowledge base's current home page group. If the source is ungrouped, the new base is also ungrouped; callers do not pass a target groupId. Success returns 201 with `{book, bookGroups}`: the created knowledge base and document count, and the committed home page group configuration. Revision increments when there is a home page group assignment. Invalid parameters or a target that is not a tree group return 400; changed name, source knowledge base, parent, or live direct child order return 409; a deleted group or source base returns 404. Any failure rolls back all steps. Do not split the operation into separate create-base, move-entry, and delete calls.
+新知识库会自动追加到源知识库所在的首页分组中；若源知识库未分组，新库也未分组，调用方无需传目标 `groupId`。成功返回 `201` 及 `{book, bookGroups}`（新建知识库与文档数，以及已提交的首页分组配置）；存在首页归组时会递增分组版本号。参数无效或目标不是目录分组返回 `400`；名称、源知识库、父节点或在线直接子节点顺序变化返回 `409`；已删分组或源库返回 `404`。任一步失败则整体回滚，切勿拆分为新建库、逐个移动与删除调用。
 
-Execute with `--confirm` after the user explicitly requests extraction; `--dry-run` is available first. After success, batch one read each of the source and new base trees, `books`, and `book-groups` to check names, memberships, root positions, and subtrees. After 409, reread and prepare the request according to the user's intent. After a network failure, first check whether the original group and new base have changed; do not blindly retry non-idempotent extraction. The web sidebar and tree group menus share “提取为知识库”. After confirmation, the UI saves and ends any current editing session before extracting and opening the new base. A refresh failure still reports successful extraction to avoid duplicate creation.
+在用户明确要求提取后使用 `--confirm` 执行，可先用 `--dry-run`。成功后合并各读一次源库与新库目录树、`books` 与 `book-groups`，核对名称、归属、根节点位置与子树。遇到 `409` 重读并按用户意图重新准备；遇到网络故障先核查原分组与新库是否已变化，切勿盲目重试非幂等的提取请求。网页侧栏与目录分组菜单共用“提取为知识库”，确认后会先保存并结束当前编辑会话，再执行提取并打开新库；若刷新失败仍报告提取成功以避免重复创建。
 
-To convert a knowledge base into a group, read the source `books/ID` and `books/ID/tree`, and confirm the target is another live knowledge base. Submit the source's current `name`, ordered root entry IDs `rootIds`, and `targetBookId` to `books/SOURCE_ID/to-group`. In one transaction, a group with the source's name is created at the end of the target root, and all source documents and groups move into it. Original root entries become direct children of the new group, preserving internal hierarchy and order. The original knowledge base moves to trash as an empty base, retaining its name, description, and home page group membership. Restoring the empty base does not undo the conversion. Deleted documents/groups are also assigned to the target and remain deleted, available for later restoration there. Bodies, document IDs, revisions, timestamps, history, media, and links remain unchanged; only the new group receives a new creation snapshot. An empty base can become an empty group, and an existing same-name group in the target is not merged or overwritten.
+要将知识库转为分组，先读取源 `books/ID` 与 `books/ID/tree`，并确认目标是另一个在线知识库。将源库当前 `name`、有序根节点 ID `rootIds` 与 `targetBookId` 提交至 `books/SOURCE_ID/to-group`。服务端在单个事务内于目标库根目录末尾创建同名分组，并将源库全部文档与分组移入其中；原根节点变为新分组的直接子节点，完整保留内部层级与顺序。原知识库作为空库移入回收站，保留其名称、简介与首页分组归属；恢复该空库不会撤销转换。已删除的文档/分组也会归属到目标库并保持删除状态，日后可在目标库恢复。正文、文档 ID、版本号、时间戳、历史、媒体与链接均保持不变，仅新建分组会生成新的创建快照。空库也可转为空分组，不会与目标库中已有的同名分组自动合并或覆盖。
 
-Successful conversion returns 201 with `{group: DocMeta, book: targetBook}`. Missing/invalid name, rootIds, or target, or a target identical to the source, return 400; stale source name or live root order returns 409; missing/deleted source or target returns 404. Failure rolls back everything; do not split the operation into group creation, multiple moves, and knowledge base deletion. Use `--confirm` after the user explicitly requests conversion, optionally preceded by `--dry-run`. After success, read the target tree and `books`/`trash` to check the new group's position, complete subtree, and original empty base state. After a network failure, check whether conversion already occurred before retrying. The web “转为分组…” action selects the target by home page group and knowledge base. After confirmation, it saves and ends current editing, then opens the new group on success. Refresh failures still report successful conversion; do not force navigation if the user has switched pages.
+转换成功返回 `201` 及 `{group: DocMeta, book: targetBook}`。`name`/`rootIds`/目标缺失或无效、或目标与源库相同返回 `400`；源库名或在线根顺序过期返回 `409`；源库或目标缺失/已删返回 `404`。失败则全部回滚，切勿拆分为新建分组、多次移动与删除知识库。在用户明确要求转换后带 `--confirm` 执行，可先 `--dry-run`。成功后读取目标目录树与 `books`/`trash`，核对新分组位置、完整子树及原空库状态。网络故障后先确认是否已转换再重试。网页端的“转为分组…”按首页分组与知识库选择目标，确认后先保存并结束当前编辑，成功后打开新分组；刷新失败仍提示转换成功，若用户已切换页面则不强行跳转。
 
-The home page knowledge base overflow menu offers only knowledge base operations, not “新建文档”, “从模板新建”, or “新建目录分组”; menus inside a knowledge base retain these entries. “移动到” in the knowledge base menu chooses a home page knowledge base group and is a separate operation from “转为分组…”.
+首页知识库更多菜单仅提供知识库级操作，不含“新建文档”“从模板新建”或“新建目录分组”；知识库内部菜单保留这些入口。知识库菜单中的“移动到”用于选择首页知识库分组，与“转为分组…”属于不同操作。
 
-To move documents in from other knowledge bases, target the specified knowledge base's root and reuse `POST docs/batch` with `bookId: source knowledge base ID`, `ids: selected nodes and all live descendant IDs`, `action: "move"`, `targetBookId: target knowledge base ID`, and `parentId: null`. Select one source knowledge base at a time; documents from different directories within it may be selected. Root entries are appended to the target in source tree order, preserving document IDs, bodies, history, internal links, and subtrees. “从其他知识库移入” on the web home page knowledge base card opens a column selector supporting checkboxes, Command/Ctrl multi-select, and Shift range selection; the API does not require using this UI. After success, read the source and target trees once each. Reselect after 409; after a failed non-idempotent move, check the result before proceeding.
+要从其他知识库移入文档到指定知识库根目录，直接复用 `POST docs/batch`，参数为 `bookId: 源知识库ID`、`ids: 所选节点及其全部在线后代ID`、`action: "move"`、`targetBookId: 目标知识库ID`、`parentId: null`。每次选定一个源知识库，可在其内部跨目录多选。根节点按源树顺序追加到目标库末尾，保留文档 ID、正文、历史、内部链接与子树。网页首页知识库卡片上的“从其他知识库移入”会打开分栏选择器（支持复选框、Command/Ctrl 多选与 Shift 范围选择），API 本身不依赖该界面。成功后各读一次源库与目标库目录树。遇到 `409` 重新选择；非幂等移动失败后先核查结果再继续。
 
-## Templates and snippets
+## 模板与片段
 
 ```sh
 node "$YUYAN_DOC" api --path templates
@@ -91,32 +91,31 @@ node "$YUYAN_DOC" create --book 1 --title '新笔记' --template TEMPLATE_ID
 node "$YUYAN_DOC" create --book 1 --template TEMPLATE_ID --work-month 2026-12
 ```
 
-Creation body: `{"name":"模板名","kind":"document","content":{"type":"doc","content":[...]}}`. kind is document or snippet; names are at most 100 characters. Document templates may also set `"workMonth":{"enabled":true,"titlePattern":"{YYYY}年{M}月"}` (supporting `{YYYY}`, `{M}`, `{MM}`) and optional `"cleanWorkMonth":true` to strip transient calendar periods and existing `W1..WN` entries when saving from an existing monthly doc. When saving from an existing document/selection, preserve complete JSON and real media references. Snippets also require a valid doc root, including necessary outer table, column, or Callout containers; do not extract a sequence of nodes that cannot form a complete structure.
+创建请求体：`{"name":"模板名","kind":"document","content":{"type":"doc","content":[...]}}`。`kind` 取 `document` 或 `snippet`；名称最长 100 字符。文档模板还可配置 `"workMonth":{"enabled":true,"titlePattern":"{YYYY}年{M}月"}`（支持 `{YYYY}`、`{M}`、`{MM}`），以及可选的 `"cleanWorkMonth":true`，用于在从现有月度文档保存模板时剥离临时日历区间与已有 `W1..WN` 条目。从现有文档或选区保存模板时，须保留完整 JSON 与真实媒体引用。片段同样需要合法的 `doc` 根节点，并包含必要的外层表格、分栏或 Callout 容器，不要抽取无法构成完整结构的节点序列。
 
-To instantiate a work-month template, request `GET templates/ID?workMonth=YYYY-MM` (or pass `--work-month YYYY-MM` to `create`). The server configures every `calendar` node (`grain: "day"`, `workdaysOnly: true`, `workWeeks: true`, `displayRange` matching Wednesday-ownership work-month bounds, `periods: []`), regenerates `W1..WN` and Monday–Friday headings, preserves surrounding sections (such as `# TODO`), and returns `generatedTitle`. To insert a template into an existing document, GET `templates/ID` (with optional `?workMonth=YYYY-MM`), then splice its `content.content` into the appropriate container with `edit`. A template is an independent snapshot; deleting or changing its source does not affect it.
+实例化工作月模板时，请求 `GET templates/ID?workMonth=YYYY-MM`（或在 `create` 中传 `--work-month YYYY-MM`）。服务端会自动配置每个 `calendar` 节点（`grain: "day"`、`workdaysOnly: true`、`workWeeks: true`、按周三归属月计算的 `displayRange` 以及 `periods: []`），重新生成 `W1..WN` 与周一至周五标题，保留周边章节（如 `# TODO`），并返回 `generatedTitle`。若要把模板插入已有文档，先 `GET templates/ID`（可附 `?workMonth=YYYY-MM`），再用 `edit` 将其 `content.content` 通过 `splice` 插入合适容器。模板是独立快照，删除或修改来源文档不会影响模板。
 
-`PATCH templates/ID` updates `name` and/or `workMonth` (plus optional `cleanWorkMonth: true` when enabling `workMonth`), requiring `baseRevision` (returns 409 on conflict). `DELETE` also requires `baseRevision` and `--confirm`. The service has no endpoint for arbitrary in-place body editing of a template; to revise template structure, create a revised template and delete the old one after confirming the replacement scope.
+`PATCH templates/ID` 用于更新 `name` 和/或 `workMonth`（启用 `workMonth` 时可附 `"cleanWorkMonth": true`），必须提供 `baseRevision`（冲突返回 `409`）。`DELETE` 同样需要 `baseRevision` 与 `--confirm`。服务端没有原地任意修改模板正文的端点；若要修改模板结构，应新建修订模板，确认替换范围后再删除旧模板。
 
-## History and deletion
+## 历史与删除
 
-- The reading page's top-bar “最近修改” toggle displays changes from the latest editing session as patches with a light purple background and dashed stitching. Adjacent changes merge into one patch, changed characters within a patch receive a darker background, and the browser remembers the toggle. This is a separate display layer, not a body highlight mark; it is not saved, copied, or exported as document formatting. For deletions, the browser temporarily places a rendered copy of the baseline at the original location with a magenta dashed border. Whole-block deletions are labeled “已删除”; partial deletions show the old version labeled “修改前” before the new version, striking out deleted text; code shows only removed lines. These copies cannot be selected, are absent from `docs/ID/view` HTML, body JSON, copying, and export, and must not be written back as body content. The bottom floating bar's “修改” and “删除” can be displayed separately or together, with previous/next navigation that expands hidden content. Use “完整差异” for precise changes.
-- `GET docs/ID/recent-changes?revision=N` is read-only and returns `{revision, baseline, summary?}`; baseline is `{id, revision, title, html}` or null. Prefer the current session's “编辑前”/“恢复前” snapshot. When the session reuses the preceding “编辑结束”, “恢复”, or “新建” snapshot as its baseline, use that snapshot. Skip automatic snapshots from the same editing session. Older clients without session boundaries fall back to the nearest differing snapshot. If no baseline remains, return null; do not treat the entire document as new. An optional revision that differs from the current revision returns 409; reread the current document. Read native baseline JSON through `versions/BASELINE_ID`; HTML is only for reading comparisons and must not be written back as body content. Example: `node "$YUYAN_DOC" api --path 'docs/123/recent-changes?revision=7'`.
+- 阅读页顶栏的“最近修改”开关会将最近一次编辑会话的改动渲染为浅紫背景配虚线缝合线的色块：相邻改动合并成一块，块内发生变动的字符背景更深，浏览器会记住开关状态。这是独立的展示层，并非正文高亮 mark，不会被保存、复制或导出为文档格式。对于删除内容，浏览器会在原位置临时渲染一份带洋红虚线边框的基线副本：整块删除标注“已删除”，局部删除在新版本之前显示标为“修改前”的旧版本并对删去文字加删除线，代码块仅显示被删行。这些副本不可选中，不存在于 `docs/ID/view` HTML、正文 JSON、复制内容与导出结果中，绝不可写回正文。底部悬浮栏的“修改”与“删除”可单独或同时开关，并支持上下跳转及自动展开隐藏内容；精确比对请用“完整差异”。
+- `GET docs/ID/recent-changes?revision=N` 为只读接口，返回 `{revision, baseline, summary?}`，其中 `baseline` 为 `{id, revision, title, html}` 或 `null`。优先选用当前会话的“编辑前”/“恢复前”快照；若该会话复用了先前的“编辑结束”“恢复”或“新建”快照作基线，则使用该快照；跳过同一编辑会话内的自动快照。不含会话边界的旧客户端回退到最近一条有差异的快照。若无可用基线则返回 `null`，切勿把整篇文档当作新建。传入的可选 `revision` 若与当前版本不一致会返回 `409`，请重读当前文档。读取基线原生 JSON 请用 `versions/BASELINE_ID`；`html` 仅用于阅读比对，不可写回正文。示例：`node "$YUYAN_DOC" api --path 'docs/123/recent-changes?revision=7'`。
+- 正文修改请使用 `edit`。它会在同一事务中把编辑前正文留存到历史；若最新快照已是同版本、同标题、同正文且距过期超过一周的会话边界，则会复用而不重复写入；完成后会追加一条结果快照。历史保留 30 天，不保证始终至少留存一条。`GET versions` 返回的历史 ID 不是文档版本号（`revision`）。
+- `POST versions/VERSION_ID/restore` 需在请求体中提交当前文档的 `baseRevision` 并带 `--confirm`。先查看该历史条目的正文与当前版本，确认恢复目标。服务端在同一事务内保留“恢复前”快照。恢复完成后重读文档与历史确认结果。
+- `POST docs/ID/snapshot` 用于手动记录当前正文以补救完成阶段失败，并非数据库备份。
+- `DELETE docs/ID` 与 `DELETE books/ID` 会移入回收站；`POST` 对应的 `/restore` 可还原。知识库/目录树操作会连带影响下属条目，执行前先查看目录树。
+- `DELETE trash/docs/ID` 与 `DELETE trash/books/ID` 执行永久删除，`DELETE trash` 清空回收站。这些操作没有基于历史的撤销保障，必须获得用户明确授权并在工具中传 `--confirm`。
+- 回收站还原与历史恢复同样需要 `--confirm`。若用户已明确要求具体操作，不必再次追问；但笼统的“清理一下”不构成清空全部数据的授权。
 
-- Use edit for body changes. In the same transaction, it retains the pre-edit body in history. If the latest snapshot is already a session boundary with the same revision, title, and body and more than one week until expiry, it is reused without duplication. A result snapshot is added after completion. History is retained for 30 days, with no guarantee that even one entry remains. History IDs returned by GET versions are not document revisions.
-- POST versions/VERSION_ID/restore with the current document's baseRevision as the body; use --confirm. Inspect that history entry's body and the current version first, and establish the intended restore target. The service retains a pre-restore snapshot in the same transaction. Reread the document and history after restoration to confirm.
-- POST docs/ID/snapshot manually records the current body to repair failures in the completion stage; it is not a database backup.
-- DELETE docs/ID and DELETE books/ID move entries to trash; POST the corresponding /restore restores them. Knowledge base/tree operations affect their contents; inspect the tree first.
-- DELETE trash/docs/ID and DELETE trash/books/ID permanently delete entries; DELETE trash empties the trash. These actions have no history-based undo guarantee, require explicit user authorization, and require --confirm in the tool.
-- Both trash restoration and history restoration require --confirm. When the user has already explicitly requested the specific operation, do not ask again. A vague request to clean up does not authorize emptying all data.
+通用 API 写入会返回服务端响应。随后按任务需要读一次对应的目录树、列表、文档或历史，确认受影响对象后即停止；批量操作应合并核查，不要逐篇反复拉取全文与历史。`create`/`edit` 已在脚本内完成回读比对，查阅本 API 参考并不意味着要再查一遍。`--dry-run` 返回请求计划且不执行写入。网络故障后切勿自动重试 `copy`/`create` 等非幂等操作，先核查是否已生效。
 
-Generic API writes return the service response. Then read the necessary tree, list, document, or history once according to the task, and stop after confirming affected objects. Combine checks for batch operations rather than repeatedly fetching each full body and history. create/edit already read back and compare within the script; using this API reference does not require checking them again. `--dry-run` returns the request plan without writing. Do not automatically retry non-idempotent operations such as copy/create after network failures; check whether they succeeded first.
+## 绘图与客户端兼容性
 
-## Drawings and client compatibility
+`api/meta` 的 `features` 字段中的 `drawing-v1`、`calendar-v1`、`calendar-display-range-v1` 与 `calendar-work-weeks-v1` 分别表示支持绘图、日历、已保存的日历显示范围以及工作周显示。CLI 会在 `X-Yuyan-Features` 请求头中发送这些令牌。若当前文档包含绘图、日历、带 `displayRange` 的日历或 `workWeeks: true` 的日历，缺少对应令牌的客户端在保存或取消编辑时会被拒绝（版本校验依然生效）。编辑带有已保存显示范围或工作周设置的日历前，请刷新旧标签页并更新本地 Yuyan 检出。
 
-`drawing-v1`, `calendar-v1`, `calendar-display-range-v1`, and `calendar-work-weeks-v1` in `api/meta` features indicate drawing, calendar, saved calendar display-range, and work-week display support. The CLI sends these tokens in `X-Yuyan-Features`. Saving or canceling editing of a current document containing drawings, calendars, a calendar with `displayRange`, or a calendar with `workWeeks: true` rejects clients missing the corresponding token; revision checks still apply. Refresh old tabs and update the local Yuyan checkout before editing a calendar with a saved range or work-week setting.
+发布绘图包请使用 `upload --kind drawing`，不要走通用 API 写入。该命令调用 `POST /api/drawings` 并返回完整 `drawing` 节点。绘图包上限 12 MiB，依赖图片须已存在且类型匹配。`GET drawings/ID` 读取绘图包。媒体下载路径省略 `/api`，用 `download` 配 `/drawings/ID/file` 或 `/drawings/ID/preview`。未知版本不可编辑，但允许保留原文件与服务端校验过的静态预览。详见 [可编辑绘图](drawing.md)。
 
-Publish packages with `upload --kind drawing`, not generic API writes. It calls POST /api/drawings and returns a complete drawing node. Packages are limited to 12 MiB; dependent images must already exist with matching types. GET drawings/ID reads the package. Media download paths omit /api; use download with `/drawings/ID/file` or `/drawings/ID/preview`. Unknown versions cannot be edited; retaining the original file and a server-validated static preview is allowed. See [Editable drawings](drawing.md).
+## 运维与维护边界
 
-## Operations and maintenance boundaries
-
-This skill provides no database migration, direct SQL, production GC, deployment, portal authentication changes, or backup/recovery endpoints. Delegate these tasks to server-operations and project documentation. Before adding API support, check actual routes and contracts, then update this reference and the script allowlist; do not guess endpoints from web button labels.
+本技能不提供数据库迁移、直接 SQL、生产垃圾回收、部署、门户鉴权修改或备份恢复端点，这类任务请交由 `server-operations` 与项目文档处理。在为本技能新增 API 支持前，务必先核查实际路由与契约，再更新本参考文档与脚本白名单，不要凭网页按钮文案猜测端点。

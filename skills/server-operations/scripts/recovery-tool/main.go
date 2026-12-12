@@ -28,14 +28,14 @@ func run(args []string) error {
 		return errors.New("usage: server-recovery status|capture-plan|backup|resume|verify|restore|merge|pack|gateway-stream|receive-gateway|accept-gateway")
 	}
 	f := flag.NewFlagSet(args[0], flag.ContinueOnError)
-	config := f.String("config", "/etc/server-recovery.json", "agent-owned NAS volume and coverage configuration")
-	work := f.String("work-dir", "", "explicit scratch parent; verified external storage or private backup staging on NAS")
-	out := f.String("out", "", "new isolated output path; must not exist")
-	identity := f.String("identity", "", "legacy age identity file; no new encryption workflow")
-	scope := f.String("scope", "fixture", "pack scope (offline fixtures or gateway)")
-	ownership := f.Bool("ownership", false, "restore owners by local user/group names; root and compatible POSIX target required")
-	gatewayID := f.String("gateway-stage", "", "acknowledged VPS stage for the combined NAS/VPS backup")
-	selectedHost := f.String("host", "", "restore only nas or vps from a combined package")
+	config := f.String("config", "/etc/server-recovery.json", "代理维护的 NAS 卷与备份覆盖范围配置")
+	work := f.String("work-dir", "", "显式指定的临时工作父目录；须为已校验的外接存储或 NAS 私有备份暂存目录")
+	out := f.String("out", "", "新的隔离输出路径；必须尚不存在")
+	identity := f.String("identity", "", "旧版 age 身份密钥文件；不用于新建加密流程")
+	scope := f.String("scope", "fixture", "打包范围（离线测试样本或网关）")
+	ownership := f.Bool("ownership", false, "按本地用户名/组名恢复文件属主；需要 root 权限与兼容的 POSIX 目标文件系统")
+	gatewayID := f.String("gateway-stage", "", "用于 NAS/VPS 联合备份的已确认 VPS 暂存 ID")
+	selectedHost := f.String("host", "", "从联合归档包中仅恢复 nas 或 vps")
 	if e := f.Parse(args[1:]); e != nil {
 		return e
 	}
@@ -103,7 +103,7 @@ func run(args []string) error {
 	if e != nil || !info.IsDir() {
 		return errors.New("scratch parent is unavailable")
 	}
-	// Internal scratch is an explicit root-private backup workflow, not a fallback.
+	// 内部暂存目录属于显式的 root 私有备份流程，而非回退选项。
 	privateWork := *work == backupStaging || strings.HasPrefix(*work, backupStaging+"/")
 	if privateWork {
 		if filepath.Clean(*work) != *work || info.Mode().Perm() != 0700 || info.Sys().(*syscall.Stat_t).Uid != 0 || os.Geteuid() != 0 {
@@ -196,7 +196,7 @@ func run(args []string) error {
 		if *out == "" {
 			return errors.New("--out required")
 		}
-		// Merge's legacy temporary blobs use the caller's explicit external parent.
+		// merge 流程中的旧版临时 blob 使用调用方显式指定的外接存储父目录。
 		if e = os.Setenv("TMPDIR", *work); e != nil {
 			return e
 		}

@@ -1,30 +1,30 @@
-# Pricing notes
+# 定价说明
 
-Read this reference before modifying the helper's rates, using another model, or interpreting incomplete usage. Prices are snapshots, not permanent facts.
+在修改辅助脚本费率、使用其他模型或解读不完整的用量字段前，请先阅读本参考文档。价格仅为某一时间点的快照，并非永久不变的事实。
 
-## Current `gpt-image-2` snapshot
+## 当前 `gpt-image-2` 价格快照
 
-Verified against the official OpenAI [pricing page](https://developers.openai.com/api/docs/pricing#image-generation) and [image generation guide](https://developers.openai.com/api/docs/guides/image-generation#calculating-costs) on 2026-08-26.
+已于 2026-08-26 对照 OpenAI 官方[定价页面](https://developers.openai.com/api/docs/pricing#image-generation)与[图片生成指南](https://developers.openai.com/api/docs/guides/image-generation#calculating-costs)核验。
 
-- Token prices per one million tokens: text input `$5.00`, cached text input `$1.25`, image input `$8.00`, cached image input `$2.00`, and image output `$30.00`.
-- Published output-only prices per image:
+- 每百万 token 价格：文本输入 `$5.00`、缓存文本输入 `$1.25`、图片输入 `$8.00`、缓存图片输入 `$2.00`、图片输出 `$30.00`。
+- 公开的单张图片仅输出参考价：
 
-| Quality | 1024x1024 | 1024x1536 | 1536x1024 |
+| 质量（Quality） | 1024x1024 | 1024x1536 | 1536x1024 |
 | --- | ---: | ---: | ---: |
 | Low | $0.006 | $0.005 | $0.005 |
 | Medium | $0.053 | $0.041 | $0.041 |
 | High | $0.211 | $0.165 | $0.165 |
 
-The non-square prices being lower than square prices are intentional for `gpt-image-2`; output token counts do not scale monotonically with pixel area. The helper uses this table only for the three listed sizes and multiplies it by `--n`.
+对于 `gpt-image-2`，非正方形尺寸的价格低于正方形尺寸是预期现象，因为输出 token 数并非随像素面积单调递增。辅助脚本仅对表中列出的这三种尺寸查表，并将单价乘以 `--n`。
 
-## Exactness policy
+## 精确度策略
 
-- Report `exact` only when the response contains modality-separated total input usage, cached-input usage, and output usage sufficient to price the full request.
-- Report `partial` when output usage can be priced but complete input or cache usage cannot. Do not assume that all input tokens are uncached.
-- Report `estimate` when the helper falls back to the published output-only table. Input text and edit-image tokens remain excluded.
-- Report `unknown` for unsupported models, automatic quality, non-table sizes without usable usage, or any case lacking an applicable rate.
-- Never reuse this snapshot for a different model. Check current official documentation and update the model-specific logic first.
+- 仅当响应同时包含按模态拆分的输入总用量、缓存输入用量以及输出用量，足以计算完整请求费用时，才报告 `exact`。
+- 当输出用量可计价但完整输入或缓存用量不可得时，报告 `partial`。不要假设所有输入 token 都未命中缓存。
+- 当脚本回退到公开的仅输出单价表时，报告 `estimate`。其中仍未计入输入文本和编辑输入图片的 token。
+- 对于不受支持的模型、`auto` 质量、缺少可用用量数据的非表内尺寸，或任何缺乏适用费率的情况，报告 `unknown`。
+- 绝不要将此价格快照复用于其他模型。应先查阅最新官方文档并更新对应模型的计费逻辑。
 
-## Maintenance
+## 维护说明
 
-When official prices or API usage fields change, update the constants, this dated snapshot, and focused synthetic tests together. Do not make a paid request solely to refresh pricing metadata.
+当官方价格或 API 用量字段发生变化时，同步更新脚本中的常量、本带日期的价格快照以及对应的合成单元测试。不要仅仅为了刷新定价元数据而发起付费请求。

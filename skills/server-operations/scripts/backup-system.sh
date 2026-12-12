@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Run on the maintenance computer after the agent checks and mounts the authorized external disk.
+# 在代理检查并挂载已授权的外接硬盘后，于运维电脑上运行。
 set -euo pipefail
-[[ $# == 1 ]] || { echo "Usage: $0 nas|vps" >&2; exit 64; }
+[[ $# == 1 ]] || { echo "用法：$0 nas|vps" >&2; exit 64; }
 case $1 in
   nas) nas=nas ;;
   vps) nas=nas-via-vps ;;
@@ -15,7 +15,7 @@ ssh -T -o BatchMode=yes "$vps" "$tool gateway-stream /etc/nginx /etc/letsencrypt
   ssh -T -o BatchMode=yes "$nas" "$tool receive-gateway" > "$receipt"
 stage=$(<"$receipt")
 [[ $stage =~ ^gateway-[A-Za-z0-9-]{1,100}$ ]] || { echo "Invalid staging receipt; inspect NAS staging." >&2; exit 65; }
-# pipefail prevents acknowledgement when either producer or receiver failed.
+# pipefail 确保在发送端或接收端任一失败时不会执行确认操作。
 ssh -n -T -o BatchMode=yes "$nas" "$tool accept-gateway $stage"
 unit="agent-system-backup-$stage"
 ssh -n -T -o BatchMode=yes "$nas" "systemd-run --unit=$unit --collect --property=Type=exec --property=MemoryMax=2G --property=Environment=GOMEMLIMIT=1536MiB --property=Nice=10 $tool backup --gateway-stage $stage"

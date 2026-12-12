@@ -1,10 +1,10 @@
-# Known-good baselines
+# 已知正常基线
 
-Create a baseline for installations that will be maintained, before upgrades or risky configuration changes, or when the user requests formal acceptance. A temporary trial does not require the full bundle. Use a baseline to distinguish installation/runtime regressions from changes in a user's active workflow.
+对于需要长期维护的安装、升级或高风险配置修改前，以及用户要求正式验收时，建立一份已知正常基线。临时试用无需完整基线包。基线用于区分安装/运行时回归与用户当前工作流自身的变动。
 
-## Baseline contents
+## 基线内容
 
-Store a small machine-local baseline bundle outside the skill repository:
+在技能仓库之外的本机目录保存一份精简的基线包：
 
 ```text
 comfyui-baseline/
@@ -14,32 +14,32 @@ comfyui-baseline/
 └── model.json
 ```
 
-- `prompt.json`: the exact API-format prompt that produced the accepted image, including graph links, seed, dimensions, sampler, scheduler, steps, CFG, denoise, and filename prefix. Prefer a concise neutral prompt and built-in nodes.
-- `output.png`: one visually inspected reference output with intact ComfyUI metadata. It is evidence, not a pixel-equality oracle across all backend versions.
-- `environment.json`: ComfyUI revision/version, frontend and custom-node revisions, startup arguments, OS/architecture, accelerator device/backend, and the interpreter/PyTorch summary supplied by `$python-environment`.
-- `model.json`: model type, relative ComfyUI path, byte length, and SHA-256 when practical. Do not copy the full checkpoint into the baseline bundle.
+- `prompt.json`：产出已验收图像的确切 API 格式提示词，包含图连线、seed、分辨率、采样器、调度器、步数、CFG、denoise 与文件名前缀。优先使用简洁中性的提示词和内置节点。
+- `output.png`：一张经过目视检查、保留完整 ComfyUI 元数据的参考输出图。它是验收证据，而非跨所有后端版本的像素级完全一致标准。
+- `environment.json`：ComfyUI 修订版本/版本号、前端与自定义节点修订版本、启动参数、操作系统/架构、加速设备/后端，以及由 `$python-environment` 提供的解释器/PyTorch 摘要。
+- `model.json`：模型类型、相对于 ComfyUI 的路径、字节长度，以及可行时的 SHA-256。不要把完整 checkpoint 复制进基线包。
 
-Keep credentials, host secrets, private prompts, and unrelated generated images out of the bundle. Preserve model license or provenance separately when required.
+基线包中不得包含凭据、主机密钥、私密提示词与无关生成图片。需要时另行保留模型许可证或来源信息。
 
-## Establish the baseline
+## 建立基线
 
-1. Use a minimal workflow that covers checkpoint loading, CLIP encoding, latent creation, sampling, VAE decoding, and image saving. Avoid optional custom nodes unless they are part of the capability being accepted.
-2. Submit it through `scripts/run_prompt.py --require-execution`. This requires at least one recognized sampler in the returned output dependency graph to have execution evidence. For an unrecognized or specifically critical node, pass `--require-node <id>`; every explicit node must exist, contribute to a returned output, and have execution evidence. A successful HTTP response or saved image alone is insufficient.
-3. Confirm the expected accelerator and model in the server logs and `/system_stats`.
-4. Open the output and inspect it visually for semantic structure, not merely valid PNG dimensions.
-5. Copy the exact submitted API prompt and accepted PNG into the bundle. Record the environment and model facts without embedding machine credentials.
-6. Run `scripts/inspect_workflow.py` on the saved prompt and PNG to confirm that their embedded graph and parameters are readable.
+1. 使用覆盖 checkpoint 加载、CLIP 编码、latent 创建、采样、VAE 解码与图像保存的最小工作流。除非验收范围明确包含某些可选自定义节点，否则避免引入。
+2. 通过 `scripts/run_prompt.py --require-execution` 提交运行。该选项要求返回输出依赖图中至少有一个已识别采样器具备执行证据。对于未被自动识别或特别关键的节点，传入 `--require-node <id>`；每个显式指定的节点都必须存在、对返回输出有贡献且具备执行证据。仅靠 HTTP 成功或文件落盘并不足够。
+3. 在服务日志与 `/system_stats` 中确认使用了预期的加速器与模型。
+4. 打开输出图并目视检查语义结构是否正常，而不是只看 PNG 尺寸合法。
+5. 将实际提交的 API 提示词与已验收 PNG 复制进基线包，并记录环境与模型信息（不嵌入机器凭据）。
+6. 对保存的提示词与 PNG 运行 `scripts/inspect_workflow.py`，确认内嵌图结构与参数可读。
 
-## Replay the baseline
+## 重放基线
 
-1. Preserve the stored baseline files unchanged. Make a working copy of `prompt.json`.
-2. Change only the output prefix for an exact replay. If the returned output is stale or the generation nodes are cached, change the seed in the working copy to force sampling; record that controlled difference.
-3. Run the working copy with `scripts/run_prompt.py --require-execution` and download the output.
-4. Compare logs, execution evidence, graph, model, parameters, and the actual image with the baseline. Do not require pixel identity after hardware, backend, or dependency changes unless determinism for that exact stack has been established.
-5. If the baseline fails, treat the installation, model, backend, process state, or shared graph as suspect before modifying the user's active workflow or blaming prompt content.
+1. 保持已存档基线文件不被修改，制作一份 `prompt.json` 工作副本。
+2. 若做精确重放，只修改输出前缀。如果返回结果过时或生成节点命中缓存，在工作副本中更改 seed 以强制实际采样，并记录这项受控差异。
+3. 使用 `scripts/run_prompt.py --require-execution` 运行工作副本并下载输出。
+4. 将日志、执行证据、图结构、模型、参数以及实际图像与基线对比。除非该精确技术栈已确认具备确定性，否则在硬件、后端或依赖变更后不要求像素逐点一致。
+5. 如果基线重放失败，先怀疑安装、模型、后端、进程状态或共享图结构，再考虑修改用户当前工作流或归咎于提示词内容。
 
-## Refresh rules
+## 更新基线规则
 
-- Keep the old baseline while evaluating an upgrade. Create a new versioned baseline only after the new stack passes foreground startup, real execution, visual inspection, and repeated-run stability checks.
-- Do not silently overwrite a baseline because a failed run produced a new file with the same name.
-- Rebuild platform-specific environment data when moving between Windows, macOS, and Linux. Reuse portable workflow/model facts only after compatibility is confirmed.
+- 评估升级时保留旧基线。只有当新版本栈通过前台启动、真实执行、目视检查与连续多次运行稳定性测试后，才创建带版本的新基线。
+- 不得因为失败运行生成了同名新文件而悄悄覆盖既有基线。
+- 在 Windows、macOS 与 Linux 之间迁移时重建平台专属环境信息，仅在确认兼容后复用可移植的工作流/模型信息。

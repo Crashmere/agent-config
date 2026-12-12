@@ -1,24 +1,24 @@
-# Skill maintenance
+# Skill 维护与故障处理
 
-Read this reference when real use exposes a problem in a personal skill or bundled script, or when a required skill cannot be found or loaded.
+当实际使用中暴露出个人 Skill 或附带脚本存在问题，或所需 Skill 找不到、加载失败时，阅读本参考文档。
 
-## Correct a failing skill
+## 修正失效的 Skill
 
-1. Complete the immediate task with a verified solution when possible. Investigate why the documented workflow failed rather than stopping at a workaround.
-2. Compare the failure and working solution with the skill's instructions, commands, scripts, assumptions, trigger description, and referenced dependencies.
-3. Distinguish a reusable defect from a one-off environmental condition. Update the repository only when the correction generalizes or the environment-specific condition needs documentation.
-4. Make the smallest appropriate correction. Update scripts, metadata, routing, and README only when their behavior or purpose changed.
-5. Re-run only the corrected command or smallest affected workflow when safe. Do not repeat an expensive workflow unless the change affects it broadly or focused validation cannot establish confidence.
-6. Follow [repository-workflow.md](repository-workflow.md) for focused validation, committing, pushing, and reporting. Include both the original cause and durable correction.
+1. 尽量先用经过验证的方案解决当前任务。排查文档记录的流程为何失败，不要止步于临时绕过。
+2. 将失败现象与有效方案对照该 Skill 的指令、命令、脚本、前提假设、触发描述及引用依赖逐项比对。
+3. 区分可复用的缺陷与一次性环境问题。仅在修正具有普适性，或特定环境约束值得沉淀文档时才更新仓库。
+4. 做出最小且恰当的修正。仅当行为或用途发生变化时才更新脚本、元数据、路由和 README。
+5. 在安全前提下，仅重跑修正后的命令或受影响的最小流程。除非改动影响范围很广或定向校验不足以建立信心，否则不要重跑昂贵的完整流程。
+6. 按 [repository-workflow.md](repository-workflow.md) 执行定向校验、提交、推送和汇报，同时说明原始原因与持久化修正内容。
 
-## Handle a missing skill
+## 处理缺失的 Skill
 
-1. Stop the workflow that depends on the missing skill. Do not silently improvise a replacement or continue destructive or state-changing actions.
-2. Perform a quick, read-only source check using the name and context:
-   - inspect skills exposed by the runtime;
-   - check this personal repository;
-   - check relevant user, project, system, and plugin skill locations;
-   - inspect lockfiles, plugin metadata, repository documentation, or known upstream sources that may identify the installer or owner.
-3. Avoid broad filesystem or network searches when likely locations and metadata are sufficient.
-4. Report the missing skill, expected location, checked sources, most likely source or cause, and what is needed to restore it.
-5. Wait for the user's direction before installing, relinking, replacing, or removing anything. Resume only after the skill is available or the user explicitly authorizes an alternative.
+1. 立即暂停依赖该缺失 Skill 的工作流。不要静默临时拼凑替代方案，也不要继续执行破坏性或会修改状态的操作。
+2. 结合名称与上下文，做一次快速的只读来源排查：
+   - 检查运行时暴露出来的 Skill 列表；
+   - 检查当前个人仓库；
+   - 检查相关的用户级、项目级、系统级和插件 Skill 目录；
+   - 检查 lockfile、插件元数据、仓库文档或已知上游来源，以定位安装方或归属方。
+3. 当常见位置与元数据已足以定位原因时，避免大范围文件系统或网络搜索。
+4. 向用户汇报缺失的 Skill、预期路径、已检查来源、最可能的来源或原因，以及恢复它所需的步骤。
+5. 在安装、重新链接、替换或删除任何内容前等待用户指示。待该 Skill 恢复可用或用户明确授权替代方案后再继续执行。

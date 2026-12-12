@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Extract local TraeX user activity to a private review draft; never uploads.
+"""将本地 TraeX 用户活动提取为私有审阅草稿；绝不执行上传。
 
-Uses the UI history projection where available. Falls back only to explicitly
-typed user events or user.text with original create_time; never counts raw roles.
+优先使用界面历史投影；仅在无投影时回退至显式类型的用户事件或带原始 create_time 的 user.text，绝不按原始角色计数。
 """
 import argparse
 import collections
@@ -71,14 +70,14 @@ def fallback(path):
                 when = timestamp(created)
             except (ValueError, TypeError, OSError):
                 continue
-            # Compaction can assign new item IDs to identical original messages.
+            # 上下文压缩可能会为同一条原始消息分配新的 item ID。
             key = (round(when.timestamp(), 3), hashlib.sha256(text.encode()).hexdigest())
             messages.setdefault(key, (when, text, method))
     return list(messages.values()), revision, malformed
 
 
 def legacy_review_candidates(path, max_snippets, snippet_chars):
-    """Unattributed old append messages need human/agent review, not counting."""
+    """缺少归属信息的旧版 append 消息需要人工/代理复核，不得自动计数。"""
     candidates = []
     for line_number, line in enumerate(path.open(), 1):
         try:
@@ -121,7 +120,7 @@ def extract(args):
             report['noninteractive_or_subagent_skipped'] += 1
             continue
         path = Path(thread['rollout_path']).expanduser().resolve()
-        # Only read the actual session directory, not arbitrary paths from a DB row.
+        # 仅读取实际会话目录下的文件，不信任数据库行中的任意路径。
         if not path.is_relative_to(sessions_root):
             report['external_rollout_skipped'] += 1
             continue
@@ -136,9 +135,8 @@ def extract(args):
                 rows = list(history.execute("SELECT i.*,t.started_at AS turn_started_at FROM thread_items i LEFT JOIN thread_turns t ON i.thread_id=t.thread_id AND i.turn_id=t.turn_id WHERE i.thread_id=? AND i.item_type='userMessage' ORDER BY i.rollout_ordinal", (thread['id'],)))
                 invalid_time = [row for row in rows if not row['created_at_ms'] or row['created_at_ms'] <= 0]
                 if invalid_time and len(invalid_time) == len(rows) and path is not None:
-                    # Legacy projections can contain only a suffix and use zero
-                    # times. Replace that projection with explicit original
-                    # events; never add both representations together.
+                    # 旧版投影可能只包含后半段且使用零值时间。此时用显式原始事件
+                    # 替换整份投影，绝不将两套表示相加。
                     messages, revision, malformed = fallback(path)
                     report['malformed_or_unfinished_lines'] += malformed
                     if messages:
@@ -150,7 +148,7 @@ def extract(args):
                     if row['created_at_ms'] and row['created_at_ms'] > 0:
                         messages.append((timestamp(row['created_at_ms']), text_content(item), 'projected_user_message'))
                     elif row['turn_started_at'] and row['turn_started_at'] > 0:
-                        # A turn provides a date, not an exact sending time.
+                        # 轮次开始时间只能提供日期，不能代表确切的发送时间。
                         messages.append((timestamp(row['turn_started_at']), text_content(item), 'projected_turn_date'))
                         report['user_messages_with_turn_date_only'] += 1
                         method = 'history_projection_turn_date'
@@ -176,11 +174,10 @@ def extract(args):
                 continue
         report[method + '_threads'] += 1
         days = collections.defaultdict(list)
-        # A message ID can be regenerated, so de-duplicate identical original time/content.
+        # 消息 ID 可能被重新生成，因此按原始时间戳与内容指纹去重。
         seen = set()
         for when, text, origin in messages:
-            # Distinct projection rows with unknown exact times must survive,
-            # even when the text and turn start happen to be identical.
+            # 缺少确切时间的独立投影行必须各自保留，即使文本与轮次开始时间恰好相同。
             key = ('date_only', len(seen)) if origin == 'projected_turn_date' else (round(when.timestamp(), 3), hashlib.sha256(text.encode()).hexdigest())
             if key in seen:
                 continue
@@ -229,12 +226,12 @@ def main():
     parser.add_argument('--from', dest='start', required=True)
     parser.add_argument('--to', dest='end', required=True)
     parser.add_argument('--source', default='trae-personal')
-    parser.add_argument('--source-label', help='User supplied display tag, e.g. Trae · 工作电脑')
+    parser.add_argument('--source-label', help='用户提供的显示标签，例如 Trae · 工作电脑')
     parser.add_argument('--timezone', default='Asia/Shanghai')
     parser.add_argument('--out', required=True)
     parser.add_argument('--context-out', required=True)
     parser.add_argument('--archive-out-dir')
-    parser.add_argument('--summary-only', action='store_true', help='Explicitly skip full conversation archives')
+    parser.add_argument('--summary-only', action='store_true', help='显式跳过完整对话存档')
     parser.add_argument('--max-snippets', type=int, default=8)
     parser.add_argument('--snippet-chars', type=int, default=800)
     try:

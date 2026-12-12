@@ -99,7 +99,7 @@ func LoadConfig(path string) (Config, error) {
 		if a.ID != appID || a.Root != "/opt/"+appID || seen[appID] {
 			return c, errors.New("invalid or duplicate application root")
 		}
-		// Legacy declarations must never reactivate retired backup schedules.
+		// 旧版声明文件绝不得重新激活已退役的定时备份单元。
 		a.Units = slices.DeleteFunc(a.Units, func(u string) bool { return strings.Contains(u, "-backup.") })
 		seen[appID] = true
 		c.Apps = append(c.Apps, a)

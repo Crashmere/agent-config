@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check shared auth cookie forwarding using isolated Nginx and synthetic credentials."""
+"""使用隔离的 Nginx 与合成凭据检查共享鉴权 Cookie 转发行为。"""
 import argparse
 import http.server
 from pathlib import Path

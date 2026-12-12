@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit the agent-config repository for skill validity, metadata budget, links, and hygiene."""
+"""审计 agent-config 仓库的 Skill 合法性、元数据预算、链接与规范卫生。"""
 
 from __future__ import annotations
 
@@ -95,8 +95,8 @@ def check_markdown_links(md_path: Path, repo_root: Path) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit personal skills and repository hygiene.")
-    parser.add_argument("--skip-links", action="store_true", help="Skip running sync-skill-links.sh.")
+    parser = argparse.ArgumentParser(description="审计个人 Skill 与仓库规范卫生。")
+    parser.add_argument("--skip-links", action="store_true", help="跳过运行 sync-skill-links.sh。")
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
@@ -174,19 +174,19 @@ def main() -> int:
                 if rel_ref not in content and top_ref.name not in content:
                     warnings.append(f"{sdir.name}: {rel_ref} is not directly linked from SKILL.md")
 
-    # Check README.md for stale skill entries
+    # 检查 README.md 中是否存在已失效的 Skill 条目
     for m in re.finditer(r"\./skills/([a-z0-9-]+)/SKILL\.md", readme_text):
         listed = m.group(1)
         if listed not in active_skills:
             errors.append(f"README.md references missing skill: {listed}")
 
-    # Budget check
+    # 检查描述元数据预算
     if total_desc_chars > BUDGET_LIMIT:
         errors.append(f"description metadata budget exceeded: {total_desc_chars} / {BUDGET_LIMIT}")
     elif total_desc_chars > BUDGET_WARN:
         warnings.append(f"description metadata budget high: {total_desc_chars} / {BUDGET_LIMIT}")
 
-    # Client symlink check
+    # 检查客户端符号链接
     link_summary = "skipped"
     if not args.skip_links:
         sync_script = script_dir / "sync-skill-links.sh"

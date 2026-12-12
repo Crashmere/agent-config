@@ -1,4 +1,4 @@
 interface:
-  display_name: "AI Calendar Import"
-  short_description: "Import AI usage, full chats, and originals with source labels"
-  default_prompt: "Use $ai-calendar-import to organize the past week's AI usage records, label their sources, and import full conversations and calendar summaries through direct NAS LAN HTTPS. Stop if LAN access fails; use VPS only when the user explicitly requests it."
+  display_name: "AICalendar 导入"
+  short_description: "导入 AI 使用记录、完整聊天存档与原始材料并标注来源标签"
+  default_prompt: "使用 $ai-calendar-import 整理近一周的 AI 使用记录，标注来源标签，并通过直连 NAS 局域网 HTTPS 导入完整对话与日历摘要。若局域网访问失败则停止；仅在用户明确要求时使用 VPS。"

@@ -1,38 +1,38 @@
-# Python package indexes
+# Python 包索引源
 
-Use a mirror to improve availability and download speed without changing the dependency graph or weakening verification. Inspect the project's existing index configuration first and preserve it when it is deliberate.
+在不改变依赖关系图、不削弱安全校验的前提下，可使用镜像源提升可用性与下载速度。务必先检查项目既有的索引配置；若属于刻意配置，则予以保留。
 
-## Temporary PyPI mirror
+## 临时 PyPI 镜像
 
-Prefer a per-command override. For users in mainland China, try the HTTPS Tsinghua TUNA PyPI mirror first:
+优先采用单条命令级覆盖。针对中国大陆网络环境，优先尝试 HTTPS 的清华 TUNA PyPI 镜像：
 
 ```bash
 uv pip install --default-index https://pypi.tuna.tsinghua.edu.cn/simple <package>
 .venv/bin/python -m pip install --index-url https://pypi.tuna.tsinghua.edu.cn/simple <package>
 ```
 
-On Windows, use `.venv\Scripts\python.exe -m pip install` with the same `--index-url`. Replace `.venv` with the selected environment path when the project uses another location.
+在 Windows 上，使用 `.venv\Scripts\python.exe -m pip install` 并配合相同的 `--index-url`。如果项目环境位于其他路径，请将 `.venv` 替换为实际选定的环境路径。
 
-Apply the same `uv` option to `uv sync` or `uv run` when that command performs dependency resolution. If the installed `uv` version does not recognize `--default-index`, inspect `uv <command> --help` and use its documented index option rather than guessing.
+当 `uv sync` 或 `uv run` 需要执行依赖解析时，同样应用该 `uv` 选项。如果已安装的 `uv` 版本不识别 `--default-index`，应查看 `uv <command> --help` 并使用文档记录的索引参数，不要靠猜测。
 
-For a task containing several commands, use a task-scoped environment variable instead of repeating the URL, then unset it or keep it local to the subprocess:
+如果单次任务包含多条命令，可使用任务作用域的环境变量代替重复填写 URL，并在任务结束后取消设置或仅将其限定在子进程内：
 
 ```bash
 UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple uv sync
 PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple .venv/bin/python -m pip install <package>
 ```
 
-Do not write a persistent global `pip`, `uv`, Poetry, or Conda configuration unless the user asks for it. If persistence is requested, inspect existing configuration, explain the scope, preserve authenticated or private sources, and verify the resulting effective configuration.
+除非用户明确要求，否则不要写入持久化的全局 `pip`、`uv`、Poetry 或 Conda 配置。若用户要求持久化配置，应先检查现有配置、说明影响范围、保留需认证源或私有源，并在完成后验证实际生效的配置。
 
-## Source selection
+## 包源选择
 
-- Use a general PyPI mirror only for packages normally resolved from PyPI.
-- Preserve project-declared indexes and private repositories. Do not expose credentials in commands or logs.
-- Use the official PyTorch index or the project's documented source for CUDA, ROCm, CPU, or other accelerator-specific wheels; a general mirror may not carry the required build.
-- Follow vendor instructions for packages distributed through custom indexes or direct URLs.
-- Keep Git, local-path, and direct-URL dependencies on their declared sources.
-- Treat Conda channels separately from PyPI indexes and preserve the project's channel order and strictness.
+- 仅对原本从 PyPI 解析的普通包使用通用 PyPI 镜像。
+- 保留项目声明的索引和私有仓库。不要在命令或日志中泄露凭据。
+- 对于 CUDA、ROCm、CPU 或其他加速器专用的 wheel 包，使用官方 PyTorch 索引或项目文档指定的包源；通用镜像可能不提供所需构建版本。
+- 对于通过自定义索引或直链分发的包，遵循厂商说明。
+- Git、本地路径和直链（direct-URL）依赖保持使用其声明的来源。
+- 将 Conda 频道（channel）与 PyPI 索引分开处理，并保留项目的频道顺序和严格模式设置。
 
-## Fallback and verification
+## 回退与验证
 
-If the mirror times out, lacks a release, returns stale metadata, changes resolution, or fails a hash check, retry against the original or official index before altering dependency constraints. After installation, verify the selected interpreter, resolved package version and origin when relevant, imports, and the task that required the package.
+如果镜像超时、缺少目标版本、返回过期元数据、改变依赖解析结果或哈希校验失败，应先改回原始源或官方源重试，再考虑调整依赖约束。安装完成后，验证选定的解释器、解析到的包版本及来源（如相关）、模块导入情况，以及需要该包的目标任务。

@@ -1,12 +1,12 @@
-# Comfy CLI operations
+# Comfy CLI 操作
 
-These references consolidate the useful contracts from the official [comfy-cli skill family](https://github.com/Comfy-Org/comfy-cli/tree/main/comfy_cli/skills), reviewed from versions 1.18.0 and 1.21.0. Command examples follow the 1.21.0 material. Use the installed command's `--help`, `comfy --json discover`, and live schemas to resolve version differences; do not upgrade an installation just to match an example. In particular, the newer surface uses `model`, not the older `models`, and hides deprecated nodes by default.
+本参考整合了官方 [comfy-cli 技能系列](https://github.com/Comfy-Org/comfy-cli/tree/main/comfy_cli/skills) 中的关键契约，审阅版本为 1.18.0 与 1.21.0。命令示例遵循 1.21.0 资料。遇到版本差异时，以当前已安装命令的 `--help`、`comfy --json discover` 及实时 schema 为准，不要仅为对齐示例而升级安装。特别注意：较新接口使用 `model` 而非旧版 `models`，且默认隐藏已弃用节点。
 
-## Choose the backend before execution
+## 执行前选定后端
 
-Routing precedence is `--where` > `COMFY_WHERE` > the governing `comfy.yaml` project's `defaults.where` > persisted `comfy set-default --where` > auto-detection. Auto-detection can choose cloud when credentials exist. Use an explicit `--where local` for a local-only task rather than assuming that a local CLI means local execution.
+路由优先级为：`--where` > `COMFY_WHERE` > 生效的 `comfy.yaml` 项目中的 `defaults.where` > 持久化的 `comfy set-default --where` > 自动检测。存在云端凭据时，自动检测可能选中 cloud。仅限本地的任务应显式指定 `--where local`，不要默认本地 CLI 就等于本地执行。
 
-`COMFY_LOCAL_URL` selects the local server address, not the backend. Its precedence is per-command `--host`/`--port` > `COMFY_LOCAL_URL` > a CLI-managed background server > `127.0.0.1:8188`. Inspect the resolved workspace and credentials without extracting secrets:
+`COMFY_LOCAL_URL` 指定本地服务地址，而非后端类型。其优先级为：命令级 `--host`/`--port` > `COMFY_LOCAL_URL` > CLI 托管后台服务 > `127.0.0.1:8188`。在不提取密钥的前提下检查解析后的工作区与凭据状态：
 
 ```bash
 comfy --json env
@@ -15,13 +15,13 @@ comfy --json cloud whoami
 comfy --json cloud status
 ```
 
-Cloud authentication prefers a live OAuth session, then `COMFY_CLOUD_API_KEY`, then a stored key. Setting a key does not override the live session; `cloud whoami` identifies the active method and base URL. Use the CLI's login/logout flow for a credential change. Do not upload tokens to a third-party decoder.
+云端认证优先使用活跃的 OAuth 会话，其次是 `COMFY_CLOUD_API_KEY`，再次是已存储密钥。设置密钥不会覆盖活跃会话；`cloud whoami` 会指出当前生效方式与基础 URL。更换凭据请使用 CLI 的 login/logout 流程，不要把 token 上传到第三方解码器。
 
-When `cloud status` reports `balance_confirmed: false`, a null balance is unknown, not zero. Read its explanatory `message` before reporting funds or choosing paid work.
+当 `cloud status` 返回 `balance_confirmed: false` 时，空余额表示未知而非零。在汇报资金或选择付费任务前，先阅读其解释性的 `message`。
 
-## Discover capabilities and parse results
+## 发现能力与解析结果
 
-Use `comfy --json discover` for the command tree, output schemas, and error codes. Ordinary commands return an envelope with `ok`, `command`, `version`, `where`, `data`, and `error`. Read `error.code`, `hint`, and `details`; a suggested command still needs to fit the user's authorization and the actual failure.
+使用 `comfy --json discover` 获取命令树、输出 schema 与错误码。常规命令返回包含 `ok`、`command`、`version`、`where`、`data` 与 `error` 的统一信封。阅读 `error.code`、`hint` 与 `details`；提示中的建议命令仍须符合用户授权范围与实际故障原因。
 
 ```bash
 comfy --json nodes ls --produces IMAGE --limit 10
@@ -32,18 +32,18 @@ comfy --json model list-folder checkpoints
 comfy --json templates ls --type image --limit 10
 ```
 
-- `nodes show` exposes the target server's exact class, input types, outputs, and enum choices. Local and cloud catalogs may differ. Without a server, supported discovery commands accept `--input object_info.json`.
-- `data.close_match: true` means a search returned similar names after finding no actual match. Nonempty rows alone do not establish that a requested class exists.
-- `data.total` can exceed the rows returned under `--limit`. A node row's `is_api_node` distinguishes a partner API node; open-weight nodes on cloud can still consume cloud compute.
-- `data.stale: true` or an `object_info_stale` warning means the schema came from cache. `nodes refresh` refreshes annotations, not the live `object_info` schema.
-- Optional `data.knowledge` or `knowledge pick` results are recommendations, not an executable catalog. A missing block or `zero_hit` is not evidence that a capability is unsupported. Live schemas override cached prose, and the user's explicit model choice is not replaced merely by a ranking.
-- With `knowledge pick --check-local`, missing models and `available_locally: false` identify installation gaps. A missing or unsuccessful `local_check` does not establish that an alternative is runnable. `templates check` can identify required files before any download.
+- `nodes show` 展示目标服务器的精确节点类、输入类型、输出以及枚举选项。本地与云端目录可能不同。无服务器时，支持离线模式的发现命令可接收 `--input object_info.json`。
+- `data.close_match: true` 表示未找到实际匹配项，只返回了相似名称。非空结果行本身不代表请求的节点类确实存在。
+- `data.total` 可能大于 `--limit` 返回的行数。节点行的 `is_api_node` 用于区分合作方 API 节点；云端上的开源权重节点依然会消耗云端算力。
+- `data.stale: true` 或 `object_info_stale` 警告表示 schema 来自缓存。`nodes refresh` 刷新的是注解信息，而不是实时 `object_info` schema。
+- 可选的 `data.knowledge` 或 `knowledge pick` 结果属于推荐信息，不是可执行目录。缺少该字段或返回 `zero_hit` 不代表某能力不受支持。实时 schema 优先级高于缓存说明文字，且不应仅因排名替换用户明确指定的模型。
+- 使用 `knowledge pick --check-local` 时，缺失模型与 `available_locally: false` 标识安装缺口。缺失或失败的 `local_check` 不能证明替代方案可运行。`templates check` 可在下载前识别所需文件。
 
-For provider calls, `generate list --json` and `generate schema <alias> --json` expose aliases and parameter schemas. Successful `generate <alias> --json` calls can return the raw provider response rather than the ordinary envelope; `generate upload --json` returns a signed URL structure. Do not parse a pretty table or assume every success has `data.prompt_id`.
+对于提供商直调接口，`generate list --json` 与 `generate schema <alias> --json` 展示别名和参数 schema。成功的 `generate <alias> --json` 调用可能直接返回原始提供商响应而非普通信封；`generate upload --json` 返回签名 URL 结构。不要解析排版表格，也不要假设所有成功响应都包含 `data.prompt_id`。
 
-## Submit, track, and collect
+## 提交、追踪与收集结果
 
-Validate the workflow as described in [workflows.md](workflows.md), then choose one waiting model:
+先按 [workflows.md](workflows.md) 校验工作流，再选择一种等待方式：
 
 ```bash
 comfy --json run --workflow workflow.json --where local
@@ -51,31 +51,31 @@ comfy --json jobs watch <prompt_id> --where local
 comfy --json download <prompt_id> --where local
 ```
 
-`run` is asynchronous by default and returns a prompt id and a state-file path. `jobs watch` attaches to that job; `run --wait` is the synchronous alternative. A lost watcher or interrupted wait does not cancel server-side work. Check `jobs status <prompt_id>` and reattach before considering another submission.
+`run` 默认异步执行，返回 prompt id 与状态文件路径。`jobs watch` 附着监听该任务；`run --wait` 则是同步替代方式。监听断开或等待中断不会取消服务端执行。重新提交前，先执行 `jobs status <prompt_id>` 并尝试重新附着。
 
-`jobs ls` is scoped to the resolved backend; `jobs ls --all` includes tracked jobs across targets. For a deliberate batch of independent jobs, use `jobs wait <id>...` rather than a sleep-poll loop. `jobs watch` succeeds only on completion; inspect failed/canceled terminal results before downloading or starting a dependent stage. Prefer `outputs_by_node` and `outputs_by_item` over output-array order.
+`jobs ls` 的范围限定在当前解析出的后端；`jobs ls --all` 包含跨目标追踪的全部任务。对于一批彼此独立的任务，使用 `jobs wait <id>...`，不要手写 sleep 轮询循环。`jobs watch` 仅在成功完成时返回成功；下载或启动下游阶段前，先检查失败/取消等终态结果。优先按 `outputs_by_node` 与 `outputs_by_item` 定位产物，而非依赖输出数组顺序。
 
-In the reviewed CLI, `run --timeout` bounds silence between progress events, not total runtime. Use a supported wall-clock bound such as `jobs watch --max-wait`, or a bounded batch wait, when the user needs a time limit.
+在审阅的 CLI 版本中，`run --timeout` 限制的是进度事件之间的静默间隔，而非总运行时长。若用户需要墙钟时间上限，请使用受支持的超时控制（如 `jobs watch --max-wait`）或有界批量等待。
 
-`generate` is a separate provider-call surface, not a workflow job. It normally waits internally; deliberate async calls use that surface's `resume` command. `generate --emit-workflow` can produce a partner-node workflow without running a generation, making a one-shot prototype reusable.
+`generate` 是独立的提供商调用接口，不是工作流任务。它通常在内部等待完成；刻意异步调用时使用该接口对应的 `resume` 命令。`generate --emit-workflow` 可在不执行生成的情况下产出合作方节点工作流，便于把一次性原型沉淀为可复用资产。
 
-Partner-node workflow runs use `--allow-spend`; provider `generate` calls use `--yes`. Noninteractive calls can fail with `spend_consent_required`. Pass the flag only for spending the user actually approved, and never change persistent consent merely to clear an error. CLI acceptance does not itself prove that cloud compute is free.
+合作方节点工作流运行使用 `--allow-spend`，提供商 `generate` 调用使用 `--yes`。非交互调用可能因 `spend_consent_required` 失败。仅对用户实际批准的消费传递该参数，绝不得为了消除报错而修改持久化授权设置。CLI 接受参数本身也不代表云端算力免费。
 
-## Recover by failure class
+## 按失败类别恢复
 
-| Evidence | Appropriate next step |
+| 证据 | 恰当的下一步 |
 | --- | --- |
-| `server_not_running` | Inspect `env` and `which`; start the intended local installation if startup is within scope. |
-| `cloud_not_configured` / pre-submit `cloud_unauthorized` | Check the active session and base URL, then use the authorized login flow. |
-| A terminal cloud job reports `transient_auth` mid-execution | This is a server-side partner token failure, not necessarily a CLI login problem. After confirming the job failed, consider one resubmit within the approved spending/retry scope. |
-| `prompt_rejected` | Read `details.node_errors`; verify exact node classes, loader choices, required inputs, and graph links. |
-| `workflow_invalid_json` | Check whether the saved file is actually JSON rather than an HTML download error. |
-| `workflow_not_api_format` / `conversion_error` | Use the target schema for UI-to-API conversion, or export API format from ComfyUI. |
-| `cql_no_graph` | Restore target reachability or use a valid offline `object_info.json`. |
-| `ws_timeout` / `ws_disconnected` | Check the existing job and reattach; the server may still be executing it. |
-| `cloud_timeout` | Check the existing job before resubmitting; a silence timeout need not mean execution ended. |
-| HTTP error with XML authentication text | Verify the base URL and route; cloud ComfyUI endpoints are under `/api/`, while other paths can hit a CDN catch-all. |
+| `server_not_running` | 检查 `env` 与 `which`；若启动在任务范围内，启动目标本地安装。 |
+| `cloud_not_configured` / 提交前 `cloud_unauthorized` | 检查活跃会话与基础 URL，然后走授权登录流程。 |
+| 终态云端任务在执行中途报 `transient_auth` | 这是服务端合作方 token 故障，未必是 CLI 登录问题。确认任务确已失败后，可在已批准的消费/重试范围内考虑重提一次。 |
+| `prompt_rejected` | 阅读 `details.node_errors`；核对精确节点类、加载器选项、必填输入与图连线。 |
+| `workflow_invalid_json` | 检查保存的文件是否确为 JSON，而非 HTML 下载错误页。 |
+| `workflow_not_api_format` / `conversion_error` | 使用目标 schema 执行 UI 到 API 转换，或从 ComfyUI 直接导出 API 格式。 |
+| `cql_no_graph` | 恢复目标连通性，或提供有效的离线 `object_info.json`。 |
+| `ws_timeout` / `ws_disconnected` | 查询现有任务并重新附着；服务端可能仍在执行。 |
+| `cloud_timeout` | 重新提交前先检查现有任务；静默超时不代表执行已结束。 |
+| 返回带 XML 鉴权文本的 HTTP 错误 | 核对基础 URL 与路由；云端 ComfyUI 端点位于 `/api/` 下，其他路径可能落入 CDN 兜底响应。 |
 
-For pending jobs, inspect queue position; for running jobs, compare the lack of progress with the node's expected work; for terminal failures, read details and server logs. Use [troubleshooting.md](troubleshooting.md) for model/backend failures and successful-looking corrupt images.
+排队中任务检查队列位置；运行中任务将无进度时长与当前节点预期耗时对比；终态失败任务阅读错误详情与服务端日志。涉及模型/后端故障或“看似成功实则损坏”的图像，见 [troubleshooting.md](troubleshooting.md)。
 
-If operating specifically inside the local `comfy-agent`, respect its exposed path/host permission tools and user-approval channel. A recorded request does not grant access, and chat consent does not replace that application's technical approval mechanism. Its sandbox rules are application-specific, not rules for every coding agent.
+如果专门在本地 `comfy-agent` 内运行，请遵守其暴露的路径/主机权限工具与用户审批通道。仅记录请求并不授予访问权限，聊天中的口头同意也不能替代该应用的技术审批机制。其沙箱规则属于该应用专属约束，并非所有编码代理的通用规则。

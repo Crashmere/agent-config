@@ -46,7 +46,7 @@ async function renderPreview(options, engine, signal, timeout) {
   assert(map && typeof map === 'object' && !Array.isArray(map) && Object.values(map).every(v => typeof v === 'string'), '--media-map must map app-relative image URLs to local file paths.');
   const directory = resolve(options.out);
   await mkdir(dirname(directory), { recursive: true, mode: 0o700 });
-  await mkdir(directory, { mode: 0o700 }); // Exclusive ownership; never overwrite a previous run.
+  await mkdir(directory, { mode: 0o700 }); // 独占创建；绝不覆盖已有输出目录。
   let work, local, remote, remotePromise, browser;
   const report = { rendered: false, checksPassed: false, visualReviewRequired: true, sourceDocument: { id: original.document.id, revision: original.document.revision }, renderer: { ...manifest, productionVersionChecked: false }, scope: options.scope || 'full', ...(options.scope === 'section' ? { path: options.path } : {}), browser: options.browser || 'webkit', theme, media: { local: 0, downloaded: 0, attachmentCards: 0 }, views: [], issues: [], warnings: [], limitations: ['Local body layout only; production authentication, link targets, directory/backlinks and attachment contents are not checked.'] };
   const started = performance.now();
@@ -76,12 +76,12 @@ async function renderPreview(options, engine, signal, timeout) {
         return client;
       });
       const client = await remotePromise;
-      const response = await client.request(src.slice(1), { raw: true }); // Only GET image bytes, never GET the document or write upstream.
+      const response = await client.request(src.slice(1), { raw: true }); // 仅 GET 图片字节流，绝不 GET 文档正文或写入上游。
       const chunks = []; let size = 0;
       for await (const chunk of response.body) { size += chunk.length; assert(size <= 25 * 1024 ** 2, 'Preview image exceeds 25 MiB.'); chunks.push(chunk); }
       report.media.downloaded++; return Buffer.concat(chunks);
     };
-    // Small bounded batches; duplicate references and multiple viewports reuse each image.
+    // 小批量受限并发；重复引用与多视口复用同一份图片。
     for (let start = 0; start < images.length; start += 4) {
       const results = await Promise.allSettled(images.slice(start, start + 4).map(async src => {
         const bytes = await imageBytes(src);
@@ -127,7 +127,7 @@ async function renderPreview(options, engine, signal, timeout) {
     }
     const attachments = entries.filter(e => e.node.type === 'attachment');
     if (attachments.length) {
-      // Card name/size/MIME come from the original node. Real bytes are unnecessary for screenshots.
+      // 卡片的名称/大小/MIME 取自原始节点；截图无需下载真实附件字节。
       const form = new FormData(); form.append('file', new Blob(['Local preview placeholder; attachment body omitted.']), 'preview.txt');
       const placeholder = await local.request('api/attachments', { method: 'POST', body: form });
       for (const { node } of attachments) node.attrs.src = placeholder.url;
@@ -145,7 +145,7 @@ async function renderPreview(options, engine, signal, timeout) {
       const context = await browser.newContext({ viewport, colorScheme: theme, isMobile: viewport.width < 600, hasTouch: viewport.width < 600, serviceWorkers: 'block' });
       try {
         await context.addInitScript(theme => localStorage.setItem('yuyan:theme', theme), theme);
-        // Browser traffic never reaches production, third-party media, or other local services.
+        // 浏览器流量绝不触达生产服务、第三方媒体或其他本地服务。
         await context.route('**/*', async route => {
           const url = new URL(route.request().url());
           if (url.origin === local.origin && ['GET', 'HEAD'].includes(route.request().method())) return route.continue();

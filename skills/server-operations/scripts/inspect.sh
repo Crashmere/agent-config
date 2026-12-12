@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only host inspection; does not read business data, environment files, or SSH keys, or trigger releases or backups.
+# 只读主机巡检脚本；不读取业务数据、环境变量文件或 SSH 密钥，也不触发发布或备份。
 set -uo pipefail
 if [[ $(uname -s) != Linux ]]; then
   printf 'Run on the Linux server, not on the local workstation.\n' >&2

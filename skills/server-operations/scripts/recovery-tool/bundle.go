@@ -1,5 +1,5 @@
-// Package backup implements checksummed, content-addressed full and incremental archives.
-// Archives never apply changes to a running system. Recovery materializes a new staging directory.
+// Package backup 实现带校验和、内容寻址的全量与增量归档。
+// 归档操作绝不直接修改运行中的系统，恢复时仅物化到一个新的暂存目录中。
 package main
 
 import (
@@ -83,7 +83,7 @@ func validHash(s string) bool {
 	return e == nil && s == strings.ToLower(s)
 }
 func validPath(s string) bool {
-	// systemd escaped unit names contain literal backslashes on POSIX hosts.
+	// POSIX 主机上经过转义的 systemd 单元名称可能包含字面反斜杠。
 	if strings.ContainsRune(s, '\x00') || filepath.Separator == '\\' && strings.ContainsRune(s, '\\') {
 		return false
 	}
@@ -144,8 +144,8 @@ func ScanContext(ctx context.Context, sources []Source, scope string) (Manifest,
 	m := Manifest{Version: 1, ID: NewID(), Created: time.Now().UTC(), Scope: scope, Entries: []Entry{}, Removed: []string{}, Repositories: map[string]string{}}
 	blobs := map[string]string{}
 	seen := map[string]bool{}
-	// Historical media snapshots can reference one inode thousands of times.
-	// Reuse only an unchanged hardlink's digest; archive writing hashes it again.
+	// 历史媒体快照中单个 inode 可能被硬链接引用数千次。
+	// 仅对未变更的硬链接复用摘要；写入归档时会再次计算哈希校验。
 	type cachedDigest struct {
 		info os.FileInfo
 		hash string
@@ -381,7 +381,7 @@ func (r contextReader) Read(b []byte) (int, error) {
 	return n, e
 }
 
-// Read accepts plain gzip archives and legacy age archives, checking all payloads.
+// Read 同时支持普通 gzip 归档与旧版 age 加密归档，并校验全部负载。
 func Read(file, blobDir string, identity age.Identity) (Manifest, error) {
 	return ReadContext(context.Background(), file, blobDir, identity)
 }
@@ -422,7 +422,7 @@ func readCompressed(ctx context.Context, file, blobDir string, identity age.Iden
 	if e != nil {
 		return m, e
 	}
-	// Drain the gzip checksum and, for legacy archives, the age authentication tag.
+	// 读取至结尾以校验 gzip 校验和，以及旧版归档的 age 认证标签。
 	if _, e = io.Copy(io.Discard, contextReader{ctx, gz}); e != nil {
 		return m, e
 	}
@@ -576,7 +576,7 @@ func Materialize(m Manifest, blobs, out string) error {
 	if e := os.Mkdir(out, 0700); e != nil {
 		return e
 	}
-	// Files are created before symlinks, and no entry may have a symlink ancestor.
+	// 先创建普通文件再创建符号链接，且任何条目均不得有符号链接祖先目录。
 	hardlinks := map[string]string{}
 	for _, en := range m.Entries {
 		p := filepath.Join(out, filepath.FromSlash(en.Path))

@@ -1,41 +1,41 @@
-# Plan Tracking and Session Handoff Templates
+# 计划追踪与会话交接模板
 
-## 1. Whole-product redesign plan template (Mode A)
+## 1. 全产品重构计划模板（模式 A）
 
-Store this in a persistent Markdown file (e.g., `docs/ui-redesign-plan.md` or an artifact path) or sync it to Yuyan via `yuyan-doc` if the user specifies a Yuyan document.
+将其存放在持久化 Markdown 文件（例如 `docs/ui-redesign-plan.md` 或产物路径），或在用户指定语燕文档时通过 `yuyan-doc` 同步到语燕（Yuyan）。
 
 ```markdown
-# <Product Name> UI Redesign Plan
+# <产品名称> UI 重构计划
 
-## Design Baseline & Invariants
-- **Visual System / Tokens**: <token file paths, light/dark surface palette, typography, z-index scale>
-- **Shared Interaction Invariants**: <keyboard/focus rules, modal stack rules, URL sync, non-destructive/undo rules>
-- **Verification Environment**: <local dev/isolated E2E command, read-only preview rules, desktop/mobile viewports>
+## 设计基准与不变量
+- **视觉体系 / Tokens**：<token 文件路径、亮暗表面色板、排版字阶、z-index 层级>
+- **共享交互不变量**：<键盘/焦点规则、弹窗层级栈规则、URL 同步、非破坏性/撤销规则>
+- **验证环境**：<本地开发/隔离 E2E 命令、只读预览规则、桌面/移动端视口>
 
-## Module Backlog
+## 模块待办清单
 
-| Order | Module | Scope / Key Files | Tier | Status | Notes |
+| 顺序 | 模块 | 范围 / 关键文件 | 等级 | 状态 | 备注 |
 |---|---|---|---|---|---|
-| 1 | <Module A> | `<paths>` | L3 | `completed` | <commit / summary> |
-| 2 | <Module B> | `<paths>` | L2 | `next` | <focus areas> |
-| 3 | <Module C> | `<paths>` | L2 | `pending` | — |
+| 1 | <模块 A> | `<paths>` | L3 | `completed` | <提交哈希 / 摘要> |
+| 2 | <模块 B> | `<paths>` | L2 | `next` | <重点方向> |
+| 3 | <模块 C> | `<paths>` | L2 | `pending` | — |
 
-Status lifecycle: `pending` -> `auditing` -> `prototyping` -> `aligned` -> `verified` -> `completed`
+状态流转：`pending` -> `auditing` -> `prototyping` -> `aligned` -> `verified` -> `completed`
 ```
 
 ---
 
-## 2. Ready-to-copy fresh-session handoff prompt (Stage 6)
+## 2. 可直接复制的新会话交接提示词（第 6 阶段）
 
-Output a self-contained handoff block at the end of a session (especially after completing 1–2 modules) so the user can paste it directly into a new conversation without re-explaining context or repeating setup instructions.
+在会话结束时（尤其是完成 1–2 个模块后）输出一段自包含的交接代码块，方便用户直接粘贴进新对话，无需重新解释上下文或重复流程要求。
 
-**Authoring rules for the handoff prompt**:
-- Write the handoff prompt in the **user's conversation language** (for example, Chinese when conversing in Chinese).
-- Keep it self-contained, concise, and immediately actionable inside a fenced `text` or `markdown` block so the user can copy with one click.
-- Include only verified file paths, doc IDs/paths, commit hashes, token/pattern anchors, and environment details directly observed in the current session.
-- Explicitly invoke `$ui-redesign-workflow` and restate the anti-drift gates (`L2/L3` tier, dual-track audit, `generative_ui` HTML prototypes, `ask_question` alignment, full-stack freedom, and dual-viewport screenshot verification).
+**交接提示词编写规则**：
+- 使用**用户的对话语言**编写交接提示词（例如中文对话时使用中文）。
+- 放在围栏 `text` 或 `markdown` 代码块内，确保自包含、精炼、可直接一键复制执行。
+- 仅写入本次会话中直接核实过的文件路径、文档 ID/路径、提交哈希、Token/模式锚点与环境细节。
+- 显式调用 `$ui-redesign-workflow`，并重申防退化闸门（`L2/L3` 等级、双轨诊断、`generative_ui` HTML 原型、`ask_question` 对齐、全栈改造权限以及双视口截图复核）。
 
-### Template (adapt to user's language)
+### 模板（按用户语言适配）
 
 ```markdown
 使用 $ui-redesign-workflow 推进下一阶段 UI 重构，延续既定设计规范与高标准重塑节奏（不要退化为单纯修 Bug）。

@@ -44,8 +44,8 @@ func ReadinessState(err error) string {
 	return "error"
 }
 
-// OpenExports pins the verified volume through an open mount descriptor. A
-// detached/replaced mount can never redirect a job to the NAS root filesystem.
+// OpenExports 通过打开的挂载目录描述符固定已校验的外接卷。
+// 即使挂载点被卸载或替换，也绝不会将任务重定向到 NAS 根文件系统。
 func OpenExports(c Config, create bool) (string, func(), error) {
 
 	if c.UUID == "" {
@@ -133,7 +133,7 @@ func backupUnits(c Config) []string {
 	for unit := range seen {
 		units = append(units, unit)
 	}
-	// Timers stop before services so no new scheduled work can begin.
+	// 先停止 timer 再停止 service，防止新的定时任务启动。
 	sort.Slice(units, func(i, j int) bool {
 		if strings.HasSuffix(units[i], ".timer") != strings.HasSuffix(units[j], ".timer") {
 			return strings.HasSuffix(units[i], ".timer")
@@ -174,7 +174,7 @@ func resumeUnits(units []string) error {
 	return nil
 }
 
-// ResumeInterrupted is an explicit administrator operation after an interrupted agent job.
+// ResumeInterrupted 用于在代理备份任务中断后，由管理员显式恢复已暂停的单元。
 func ResumeInterrupted(c Config) error {
 	b, e := os.ReadFile(pausedReceipt)
 	if os.IsNotExist(e) {
@@ -210,8 +210,8 @@ func coldSources(c Config) []Source {
 		app := app
 		sources = append(sources, Source{Path: app.Root, Target: "rootfs/" + strings.TrimPrefix(app.Root, "/"), Service: app.ID, Skip: func(rel string, d fs.DirEntry) bool {
 			first := strings.Split(filepath.ToSlash(rel), "/")[0]
-			// Preserve every data/config file regardless of its extension. Programs,
-			// model installations and deployment staging have separate source provenance.
+			// 无论扩展名如何，保留所有 data/config 文件。程序二进制、
+			// 模型安装目录与部署暂存目录均有独立的来源溯源。
 			return first == "bin" || first == "staging" || first == "backups" || first == "releases" || transient(rel, d)
 		}})
 	}
@@ -224,15 +224,15 @@ func coldSources(c Config) []Source {
 	return sources
 }
 
-// Older failed upgrade snapshots may include bin. Exclude it only from the new
-// capture; their retained databases, private configuration and manifests remain.
+// 较早的失败升级快照可能包含 bin 目录；仅在新采集时排除它，
+// 其保留的数据库、私有配置和清单文件仍会纳入备份。
 func retainedRuntime(path string) bool {
 	parts := strings.Split(filepath.ToSlash(filepath.Clean(path)), "/")
 	return len(parts) >= 7 && parts[1] == "var" && parts[2] == "lib" &&
 		parts[3] == "server-upgrades" && parts[6] == "bin"
 }
 
-// Read-only size preflight: no file contents, mount, archive or service changes.
+// 只读体积预检：不读取文件内容，也不更改挂载、归档或服务状态。
 func capturePlan(c Config) error {
 	type plannedSource struct {
 		Path    string `json:"path"`
@@ -322,7 +322,7 @@ func sourceBytes(sources []Source) (int64, error) {
 	return total, nil
 }
 
-// GenerateManual combines an acknowledged VPS capture with cold NAS state locally.
+// GenerateManual 在本地将已确认的 VPS 采集结果与 NAS 冷备状态合并打包。
 func GenerateManual(ctx context.Context, c Config, gatewayID string, phase func(string)) (m Manifest, out string, err error) {
 	if e := ctx.Err(); e != nil {
 		return m, "", e
@@ -360,7 +360,7 @@ func GenerateManual(ctx context.Context, c Config, gatewayID string, phase func(
 		}
 		unlocks = append(unlocks, unlock)
 	}
-	// Reject registry/configuration drift between initial inspection and locking.
+	// 拒绝在初始检查与加锁之间发生注册表或配置漂移。
 	if c.Path != "" {
 		fresh, e := LoadConfig(c.Path)
 		if e != nil {
@@ -405,8 +405,8 @@ func GenerateManual(ctx context.Context, c Config, gatewayID string, phase func(
 		}
 	}()
 	phase("pausing")
-	// Stopping a dependency can stop another writer before its turn in this list.
-	// Record the complete initial active set before issuing any stop command.
+	// 停止某个依赖单元可能会在轮到列表后续写入服务前连带将其停止。
+	// 因此在发出任何 stop 命令前，先完整记录初始处于活跃状态的单元集合。
 	for _, unit := range backupUnits(c) {
 		info := Unit(unit)
 		if info["LoadState"] != "loaded" || info["ActiveState"] == "" {
@@ -505,7 +505,7 @@ func GenerateManual(ctx context.Context, c Config, gatewayID string, phase func(
 	if currentError != nil || pinnedError != nil || current.Sys().(*syscall.Stat_t).Dev != pinned.Sys().(*syscall.Stat_t).Dev {
 		return m, "", errors.New("external mount changed before internal cleanup; verified package and staging retained")
 	}
-	// Staging belongs solely to this successful job, never to another archive.
+	// 该暂存目录仅归属于本次成功任务，绝不影响其他归档。
 	if e = os.RemoveAll(stage); e != nil {
 		return m, "", e
 	}

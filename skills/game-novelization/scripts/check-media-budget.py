@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only preflight for image batches. Standard library only; no model calls."""
+"""图片批次只读预检脚本。仅使用标准库，不调用模型。"""
 
 import argparse
 import json
@@ -46,7 +46,7 @@ def inspect_manifest(manifest):
         info = path.stat()
         if not stat.S_ISREG(info.st_mode) or info.st_size == 0:
             raise ValueError(f"{manifest}:{line_number}: expected a nonempty regular file")
-        count += 1  # Repeated embeddings count even when they use the same path.
+        count += 1  # 即使路径相同，重复加载的图片也须重复计数。
         raw_bytes += info.st_size
         encoded_bytes += 4 * ((info.st_size + 2) // 3) + IMAGE_ENVELOPE_BYTES
     return {"images": count, "raw_bytes": raw_bytes, "encoded_bytes": encoded_bytes}
@@ -54,8 +54,8 @@ def inspect_manifest(manifest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--retained", required=True, help="images still in this context; one path per line")
-    parser.add_argument("--next", required=True, dest="pending", help="all images proposed for the next batch")
+    parser.add_argument("--retained", required=True, help="当前上下文中仍留存的图片清单，每行一个路径")
+    parser.add_argument("--next", required=True, dest="pending", help="计划纳入下一批次的全部图片清单")
     parser.add_argument("--max-images", type=positive_int, default=4)
     parser.add_argument("--batch-mib", type=mib_bytes, default=8 * MIB, dest="batch_bytes")
     parser.add_argument("--request-mib", type=mib_bytes, default=40 * MIB, dest="request_bytes")

@@ -1,4 +1,4 @@
-// Snapshot device settings and capture bounded integer PCM through AudioQueue.
+// 快照记录音频设备配置，并通过 AudioQueue 录制有界时长的整型 PCM。
 import Foundation
 import CoreAudio
 import AudioToolbox
@@ -231,8 +231,8 @@ func main() throws {
       coreaudio select DEVICE_ID SAMPLE_RATE
       coreaudio restore STATE.json
       coreaudio record OUTPUT.wav DEVICE_UID SAMPLE_RATE SECONDS [READY_FILE [STOP_FILE]]
-    Recording is stereo 24-bit integer PCM, bounded to at most one hour.
-    Save state and arm recovery before selecting BlackHole. Outputs are not overwritten.
+    录制格式为立体声 24-bit 整型 PCM，单次最长不超过 1 小时。
+    切换到 BlackHole 前请先保存设备状态并挂好恢复机制；输出文件绝不覆盖已有路径。
     """
     if args.isEmpty || args == ["--help"] { print(help); return }
     switch args[0] {

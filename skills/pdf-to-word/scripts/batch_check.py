@@ -1,4 +1,4 @@
-"""Validate package structure, page count, text transfer and render geometry."""
+"""校验文档包结构、页数、文本传递与渲染几何边界。"""
 from pathlib import Path
 import json,re,sys,subprocess,hashlib
 from collections import Counter

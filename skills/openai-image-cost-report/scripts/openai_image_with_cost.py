@@ -40,7 +40,7 @@ OUTPUT_COST_TABLE = {
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Call the OpenAI Image API and emit a cost summary."
+        description="调用 OpenAI Image API 并输出费用摘要。"
     )
     subparsers = parser.add_subparsers(dest="mode", required=True)
 
@@ -64,14 +64,14 @@ def parse_args() -> argparse.Namespace:
         subparser.add_argument(
             "--overwrite",
             action="store_true",
-            help="replace existing image and report files (disabled by default)",
+            help="覆盖已存在的图片和报告文件（默认禁用）",
         )
         subparser.add_argument("--dry-run", action="store_true")
 
-    generate = subparsers.add_parser("generate", help="Generate a new image")
+    generate = subparsers.add_parser("generate", help="生成新图片")
     add_common(generate)
 
-    edit = subparsers.add_parser("edit", help="Edit one or more input images")
+    edit = subparsers.add_parser("edit", help="编辑一张或多张输入图片")
     add_common(edit)
     edit.add_argument("--image", action="append", required=True)
 

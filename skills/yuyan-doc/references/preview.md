@@ -1,62 +1,62 @@
-# Local reading page preview
+# 本地阅读页预览
 
-Use only when this change requires judging actual layout or the user requests visual acceptance. Deliver ordinary writing directly after `verified:true`; do not automatically add a preview.
+仅在本次改动需要依据实际渲染判断排版，或用户明确要求视觉验收时使用。普通写作在 `verified:true` 后直接交付，不要默认追加预览。
 
-## Initial setup and version updates
+## 首次准备与版本更新
 
-Preview reuses Yuyan's Go program, Vue reading page, CSS, formulas, and diagram enhancements; it does not implement another HTML renderer. Install optional browser dependencies only in this skill directory and maintain them through software-installation; do not add them to Yuyan's package.json. Skip installation when dependencies and browsers already exist:
+预览直接复用 Yuyan 自身的 Go 程序、Vue 阅读页、CSS、公式与图表增强，不另实现一套 HTML 渲染器。可选浏览器依赖仅安装在本技能目录并通过 `software-installation` 维护，不要写进 Yuyan 的 `package.json`。依赖与浏览器已就绪时直接跳过安装：
 
 ```sh
 skill_dir="$HOME/agent-config/skills/yuyan-doc"
 npm --prefix "$skill_dir" ci --ignore-scripts
-# Run only if the browser is not installed; do not reinstall for every preview.
+# 仅在未安装浏览器时执行；不要每次预览都重装。
 node "$skill_dir/node_modules/playwright/cli.js" install webkit
 node "$YUYAN_DOC" preview-setup
 ```
 
-macOS/Linux arm64 and x64 are supported. The default is WebKit; use `--browser chromium` if desired after installing the corresponding Playwright browser. `preview-setup` requires committed code in the Yuyan checkout, existing web dependencies installed from the lockfile, and an available Go toolchain and module cache. It does not download the Go toolchain/modules or install npm dependencies. It exports an isolated source copy from Git, reuses the original web/node_modules, and builds only in the copy. The project directory remains read-only.
+支持 macOS/Linux 的 arm64 与 x64。默认浏览器为 WebKit；如需使用 `--browser chromium`，需先安装对应的 Playwright 浏览器。`preview-setup` 要求 Yuyan 仓库源码已提交、已按 lockfile 安装好 Web 依赖，并具备可用的 Go 工具链与模块缓存。它不会自动下载 Go 工具链/模块，也不会安装 npm 依赖。脚本会通过 Git 导出隔离源码副本、复用原有的 `web/node_modules`，仅在副本中完成构建，项目目录全程保持只读。
 
-The build cache defaults to `~/.cache/yuyan-doc/preview` and honors `XDG_CACHE_HOME`; override it with `YUYAN_PREVIEW_CACHE`. Cache keys include the OS, architecture, and Go/web source-tree fingerprints; documentation-only changes do not trigger a rebuild. Run `preview-setup` again after code changes; cache hits return immediately. Normal `preview` fails immediately if the build is missing or stale, without building on demand.
+构建缓存默认位于 `~/.cache/yuyan-doc/preview`，遵循 `XDG_CACHE_HOME`，也可用 `YUYAN_PREVIEW_CACHE` 覆盖。缓存键包含操作系统、架构与 Go/Web 源码树指纹；仅修改文档不会触发重建。代码更新后重新运行 `preview-setup` 即可；命中缓存时会立即返回。普通 `preview` 在构建缺失或过期时会立即报错，不会按需隐式构建。
 
-The report records the build's source commit and fingerprint. It verifies layout in the local version, not whether that version is deployed. For exact comparison with the production page, first confirm matching code from project release records; do not repeatedly check deployment for every document preview.
+报告中会记录构建对应的源码 commit 与指纹。它验证的是本地版本的排版，不代表该版本已经部署到线上。若要与生产页面严格比对，请先查阅项目发布记录确认版本一致，不要每次文档预览都反复检查线上部署。
 
-## Preview from a saved snapshot
+## 基于已保存快照预览
 
 ```sh
-# Captures the first 1280×900 viewport by default; out must be a new directory.
+# 默认截取首屏 1280×900 视口；out 必须是尚不存在的新目录。
 node "$YUYAN_DOC" preview --snapshot "$work_dir/after.json" --out "$work_dir/preview"
 
-# Check only the section starting at top-level heading path=3; collect only images referenced in that section.
-# One startup and one media preparation produce the two required viewports.
+# 仅检查顶级标题 path=3 开始的章节，并只收集该章节引用的图片。
+# 单次启动与单次媒体准备即可同时产出两个所需视口。
 node "$YUYAN_DOC" preview --snapshot "$work_dir/after.json" \
   --scope section --path 3 --viewport 1280x900,375x667 \
   --media-dir "$work_dir/images" --out "$work_dir/section-preview"
 ```
 
-- Input must be the full original snapshot from `read/create/edit --out`; the script checks integrity. It neither rereads the remote body nor modifies the snapshot. Only documents are previewed, not tree groups.
-- `--scope` is `full` (default) or `section`; section paths follow the editing reference. `--viewport` accepts at most four distinct sizes, with width 320–3840 and height 320–2160. Explicitly request narrow screens when needed; checking both desktop and mobile is not the default.
-- By default, capture only the viewport. Add `--full-page` only when checking the entire selected scope. Collapsible blocks retain the document's collapsed state; a screenshot does not imply hidden content was visually inspected.
-- `--theme light|dark` defaults to light; `--browser webkit|chromium` defaults to webkit.
-- The default total preview deadline is 45 seconds; build preparation defaults to 180 seconds. `--timeout` accepts 1000–600000 milliseconds, not 0. There are no implicit retries.
+- 输入必须是由 `read`/`create`/`edit --out` 产出的完整原始快照；脚本会校验完整性，既不重读远端正文也不修改快照。仅支持预览文档，不支持目录分组。
+- `--scope` 可选 `full`（默认）或 `section`；章节路径遵循编辑参考文档规则。`--viewport` 最多指定 4 个不同尺寸，宽度 320–3840、高度 320–2160。需要窄屏时请显式指定，默认不会同时检查桌面端和移动端。
+- 默认仅截取当前视口；需要检查所选范围全文时再加 `--full-page`。折叠块会保持文档自身的折叠状态，截图不代表折叠隐藏的内容已经被目视检查过。
+- `--theme light|dark` 默认 `light`；`--browser webkit|chromium` 默认 `webkit`。
+- 预览默认总超时 45 秒，构建准备默认 180 秒。`--timeout` 接受 1000–600000 毫秒，不支持 `0`。无隐式重试。
 
-## Media and connections
+## 媒体与连接
 
-Prefer reusing local image files, verifying their content hashes against Yuyan media IDs. Prepare images only once for repeated references or multiple viewports. Fetch missing images with at most four concurrent reads; each retains the platform's 25 MiB limit.
+优先复用本地图片文件，并将内容哈希与 Yuyan 媒体 ID 比对校验。同一图片被多次引用或用于多个视口时只准备一次。拉取缺失图片最多 4 并发，单张维持平台 25 MiB 上限。
 
-- `--media-dir DIR` searches `DIR/<media-ID>.<extension>`, `DIR/assets/...`, or `DIR/attachments/...`, supporting already-downloaded media and single-document export directories.
-- If originals retain their original filenames, use `--media-map FILE`: a JSON object maps `/assets/<ID>.png` to file paths, with relative paths resolved from the map file's directory. Missing specified files or incorrect hashes cause errors; images are not silently substituted.
-- If no local image is found, reuse the original task's `--server`/`--ssh`/authentication parameters to GET only the needed images from the snapshot's service. Do not download externally linked images, read the remote full body, or write to the original service. Remote reads still follow server-operations connection rules.
-- `--offline` completely disables connections to the original service and fails immediately if local images are missing. With no images or all media available locally, the original service is not contacted even without this option.
-- For drawings, read the exact original package and verify its content hash, register the package and dependencies again in the temporary instance, and use the same static preview. `--media-dir` supports packages and images directly in that directory or its attachments subdirectory; `/drawings/ID/file` in a map can explicitly specify the package. Missing local files are read only as media from the snapshot's service; offline mode fails immediately. Unknown versions cannot be reimported locally; retain source files and update the program.
-- Attachments retain the node's name, size, and MIME and use local placeholder resources to display cards, without downloading actual attachments. Attachment previews, download contents, and text-link targets are not checked.
+- `--media-dir DIR` 依次查找 `DIR/<media-ID>.<ext>`、`DIR/assets/...` 或 `DIR/attachments/...`，兼容已下载媒体与单篇文档导出目录。
+- 若原图保留了原始文件名，使用 `--media-map FILE`：JSON 对象将 `/assets/<ID>.png` 映射到文件路径，相对路径以 map 文件所在目录为基准。指定文件缺失或哈希不符均直接报错，绝不静默替换图片。
+- 本地未找到图片时，沿用原任务的 `--server`/`--ssh`/鉴权参数，仅从快照所属服务 GET 所需图片。不下载外链图片、不重读远端全文、也不写回原服务。远端读取仍遵循 `server-operations` 的连接规则。
+- `--offline` 彻底禁止连接原服务，本地缺图立即报错。若文档无图片或全部媒体本地均已命中，即使未传 `--offline` 也不会联系原服务。
+- 对于绘图，读取精确原始绘图包并校验内容哈希，在临时实例中重新注册绘图包及其依赖图片，并沿用相同的静态预览。`--media-dir` 支持直接放在该目录或其 `attachments` 子目录下的绘图包与图片；map 中可用 `/drawings/ID/file` 显式指定绘图包。本地缺失时仅作为媒体从快照所属服务拉取；离线模式立即报错。未知版本无法在本地重导，请保留源文件并升级程序。
+- 附件保留节点的名称、大小与 MIME，在临时实例中使用本地占位资源渲染卡片，不下载真实附件。不检查附件预览、下载内容与文本链接目标。
 
-## Output and stopping conditions
+## 输出与停止条件
 
-The output directory contains `<width>x<height>.png` and `report.json`, with directory mode 0700 and file mode 0600; existing paths are not overwritten. View screenshots directly with `view_image` rather than taking another screenshot through browser MCP. Success, failure, timeout, or Ctrl+C all close the browser, temporary service, and tunnel, then delete the temporary database and media. Output screenshots and reports remain for inspection. Forced SIGKILL or host power loss prevents cleanup.
+输出目录包含 `<width>x<height>.png` 与 `report.json`，目录权限 `0700`、文件权限 `0600`，绝不覆盖已有路径。请直接用 `view_image` 查看截图，不要通过浏览器 MCP 另行截屏。无论成功、失败、超时还是收到 Ctrl+C，脚本都会关闭浏览器、临时服务与隧道，并清理临时数据库与媒体；输出截图与报告保留供审阅。仅在强杀 `SIGKILL` 或主机断电时可能来不及清理。
 
-The report includes source document revision, build provenance, media source counts, screenshot scope, image dimensions, loading/rendering errors, and warnings. The browser permits only GET/HEAD access to the temporary instance, with no access to production, external addresses, or other local services. Screenshots wait for formulas and Mermaid to render and for fonts and images to be ready.
+报告记录了源文档版本、构建来源、媒体来源计数、截图范围、图片尺寸、加载/渲染错误与警告。浏览器仅允许向临时实例发起 GET/HEAD 请求，无法访问生产服务、外部地址或其他本地服务。截图前会等待公式与 Mermaid 渲染完毕以及字体与图片就绪。
 
-- `rendered:true` means screenshots were produced for the selected viewports. `checksPassed:true` means no loading or rendering errors were detected; **it does not mean layout has passed visual acceptance**. Inspect screenshots relevant to this change, then stop.
-- Image failures, formula/diagram errors, unexpected network requests, or page errors produce a nonzero exit code. The error receipt's `preview` points to the existing report and screenshots; do not rewrite the document.
-- Horizontal page overflow and browser ResizeObserver loop notifications are recorded as warnings. Do not hide them or automatically treat them as layout failures; use screenshots to judge their impact on this task's goal.
-- Follow the editing stopping rules for missing dependencies, stale builds, or preview failures. Do not install an environment on the spot or expand optional checks into site-wide troubleshooting. Report honestly if user-requested acceptance or known defects remain unresolved.
+- `rendered:true` 表示已为选定视口产出截图。`checksPassed:true` 表示自动检查未发现加载或渲染错误；**但这不代表排版已通过视觉验收**。请审阅与本次改动相关的截图，确认无误即停止。
+- 图片失败、公式/图表错误、非预期网络请求或页面报错都会返回非零退出码。错误回执中的 `preview` 字段会指向已生成的报告与截图，切勿因此擅自重写文档。
+- 页面横向溢出与浏览器的 `ResizeObserver loop` 提示记作警告（warnings）。不要隐藏它们，也不要一律视为排版失败，应结合截图判断其对本次任务目标的实际影响。
+- 遇到依赖缺失、构建过期或预览失败时遵循编辑文档的停止规则：不要当场安装环境，也不要把可选检查扩大成全站排障。若用户明确要求的验收或已知缺陷尚未解决，请如实说明。

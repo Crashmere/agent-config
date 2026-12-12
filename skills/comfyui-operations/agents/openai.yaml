@@ -1,4 +1,4 @@
 interface:
-  display_name: "ComfyUI Operations"
-  short_description: "Install, operate, and troubleshoot ComfyUI safely"
-  default_prompt: "Use $comfyui-operations to install, operate, or troubleshoot this ComfyUI environment."
+  display_name: "ComfyUI 运维与操作"
+  short_description: "安全地安装、运行、维护与排查 ComfyUI"
+  default_prompt: "使用 $comfyui-operations 安装、运行或排查当前 ComfyUI 环境。"

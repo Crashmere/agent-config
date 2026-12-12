@@ -1,18 +1,10 @@
-# macOS Playback Recording
+# macOS 播放录制
 
-Use official Music playback with BlackHole 2ch as the loopback device. Confirm
-the requested song/version and available source quality in Music. Do not parse
-encrypted offline packages into playable audio. Capture inherits Music's
-decoder, mixer, volume and system processing; it is not a bit-exact extraction.
-For albums, newly downloaded songs, interrupted batches or per-song delivery,
-start with [Apple batch workflow](apple-batch.md) to reuse verified work.
+使用官方“音乐”应用播放，并通过 BlackHole 2ch 作为回环设备进行录制。先在“音乐”中确认目标歌曲/版本及可用音源质量。切勿解析加密离线包来生成可播放音频。播放录制会经过“音乐”的解码器、混音器、音量控制及系统音频处理，并非比特精确的原始流提取。处理整张专辑、新下载曲目、中断续录或逐首交付时，优先参阅 [Apple 批量录制与交付](apple-batch.md) 以复用已验证成果。
 
-## Preparation and recovery
+## 准备与恢复保障
 
-Inspect `system_profiler SPAudioDataType`, `gamdl --version`, `ffmpeg -version`
-and the Music app. Install missing software only through the applicable skill;
-BlackHole installation and microphone/automation access need authorization.
-Read the native helper's `--help` before changing any device.
+检查 `system_profiler SPAudioDataType`、`gamdl --version`、`ffmpeg -version` 以及“音乐”应用状态。缺失软件仅通过对应安装 skill 安装；安装 BlackHole 及授予麦克风/自动化权限均须用户授权。更改任何音频设备前先阅读原生辅助程序的 `--help`：
 
 ```sh
 swiftc "$SKILL/scripts/apple/coreaudio.swift" -o "$WORK/coreaudio"
@@ -20,111 +12,42 @@ swiftc "$SKILL/scripts/apple/coreaudio.swift" -o "$WORK/coreaudio"
 "$WORK/coreaudio" save "$WORK/audio-state.json"
 ```
 
-Snapshot Music player state, current track/position and sound volume with
-AppleScript before changes. Resolve the target track by ID or validated title,
-artist and album rather than assuming a title search returns one item. Saved
-state and recordings belong in private task staging, not the skill repository.
+在做出任何改动前，通过 AppleScript 快照记录“音乐”播放器状态、当前曲目/播放位置与音量。按 ID 或经核验的曲名、艺人及专辑唯一定位目标曲目，不要假设按歌名搜索只会返回一条结果。保存的状态文件与录音必须存放在私密任务暂存目录，而非 skill 仓库内。
 
-Arm restoration in the controlling process before selecting BlackHole. Keep
-the saved state available for explicit recovery if the agent/tool is killed.
-The following trap covers normal shell exit/INT/TERM, not power loss or SIGKILL:
+切换默认设备到 BlackHole 前，先在主控进程中挂好恢复钩子；同时保留状态快照文件，便于 agent 或工具被强杀后人工显式恢复。以下 `trap` 仅覆盖正常 shell 退出、SIGINT 与 SIGTERM，不覆盖断电或 SIGKILL：
 
 ```sh
 trap '"$WORK/coreaudio" restore "$WORK/audio-state.json"' EXIT INT TERM
 "$WORK/coreaudio" select "$BLACKHOLE_DEVICE_ID" "$SAMPLE_RATE"
 ```
 
-Wait with a bounded deadline for the actual settings controls before reading or
-clicking them. A fixed delay after opening Music settings can expire before its
-Playback window is ready, even when the same UI worked during preparation.
+读取或点击“音乐”设置界面控件前，使用带超时上限的轮询等待控件真正出现。打开设置窗口后的固定延时即便在准备阶段碰巧生效，也可能在“播放”设置面板就绪前过早超时。
 
-Use the source sample rate where known and supported, usually 44100 or 48000;
-do not force a high rate to imply higher source quality. The helper routes the
-default playback output and input to the selected device, leaving system-alert
-output alone. Nevertheless stop competing audio and notification sounds. Check
-headphone/Bluetooth/aggregate-device behavior instead of assuming defaults.
-Disable equalizer, Sound Check, crossfade and sound enhancement when they alter
-the intended recording, preserving the user's original settings for recovery.
-Music volume controls affect captured amplitude. Choose a nonclipping level
-and report the capture path; do not normalize the finished recording silently.
+采样率已知且设备支持时采用音源原生采样率（通常为 44100 或 48000）；不要刻意强设高采样率以暗示更高音质。辅助程序会把默认输出与默认输入切换到选定设备，保持系统提示音输出不变。即便如此，录制期间仍应关闭其他发声程序与通知提示音。务必检查耳机、蓝牙或聚合设备行为，不要想当然套用默认假设。若均衡器、音量平衡（Sound Check）、交叉渐入渐出与声音增强会影响目标录音，录制前予以关闭，并保存用户原始设置以便恢复。“音乐”音量会直接影响录制电平，应选择不削波的音量并如实报告录制链路，切勿对成品录音做静默归一化。
 
-## Capture and control playback
+## 录制与播放控制
 
-The native helper uses AudioQueue input and writes interleaved 24-bit integer
-stereo WAV. It selects the exact device UID obtained from `list`. It has a hard
-duration bound, exclusive output creation, a ready marker and an optional stop
-marker. `SECONDS` includes startup/tail allowance; it is not source duration
-metadata. Inspect errors before accepting a recording.
+原生辅助程序基于 AudioQueue 采集输入，写入交错式 24-bit 整型立体声 WAV。它严格按 `list` 返回的设备 UID 选中录音设备，具备硬性时长上限、独占式文件创建、就绪标记文件与可选停止标记文件。`SECONDS` 包含启动与收尾余量，并非音源元数据时长。采纳录音前必须检查错误输出。
 
 ```sh
 "$WORK/coreaudio" record "$RECORDING_WAV" "$BLACKHOLE_DEVICE_UID" \
   "$SAMPLE_RATE" "$SECONDS" "$WORK/ready" "$WORK/stop"
 ```
 
-Run the recorder in a managed process/session. Wait for the ready marker before
-starting the selected Music track at position zero. Keep the player on the
-target track, stop at its end before the next track/crossfade, and create the
-stop marker or terminate the managed recorder gracefully. SIGINT/SIGTERM close
-the WAV; do not kill it with SIGKILL. A readiness timeout, Music failure or
-early input error stops the workflow and triggers restoration rather than
-starting a silent full-length recording.
+在受管进程/会话中运行录制器。等待就绪标记文件出现后，再让“音乐”从 0 秒起播放选定曲目。全程确保播放器停留在目标曲目上，在曲末进入下一首或交叉淡出前及时停止，并创建停止标记文件或温和终止受管录制进程。SIGINT/SIGTERM 会正常封尾关闭 WAV，切勿用 SIGKILL 强杀。若就绪超时、“音乐”启动失败或输入端提前报错，立即中止流程并触发恢复，不要白白录制一整首静音音频。
 
-Music 1.7.2 can continue to another song despite AppleScript's `once true`.
-Snapshot and disable Autoplay (`自动连播`) separately from shuffle and repeat;
-verify the UI control by its `AXIdentifier` (`autoplay`) instead of assuming a
-fixed checkbox position on another version. A task-owned temporary playlist
-containing exactly one verified library track prevents ordinary queue advance.
-Before changing its contents, verify the playlist ID, count and previous track
-ID so user-added items are not removed. Retain that playlist after capture unless
-cleanup is authorized. Monitor the actual player state and track ID throughout
-capture; elapsed time alone does not establish that the expected song played.
+实测 Music 1.7.2 即便在 AppleScript 中指定 `once true`，仍可能自动续播下一首。请将自动连播（Autoplay）与随机/循环分开快照并关闭；通过控件的 `AXIdentifier`（`autoplay`）核验复选框身份，不要假设其他版本中复选框位置固定。创建一个仅包含单首经核验资料库曲目的任务专属临时歌单，可有效阻止常规队列自动切歌。修改其内容前先核对歌单 ID、曲目数与原有曲目 ID，避免误删用户自行加入的歌曲；录制完成后除非清理获批，否则保留该歌单。录制全程须持续监控播放器实际状态与曲目 ID；单靠耗时流逝不能证明正在播放的是目标歌曲。
 
-Reuse `scripts/apple/playback.mjs` in the controller instead of recreating the
-end-of-song checks. Feed one Music state snapshot and elapsed seconds to
-one retained `PlaybackMonitor({trackId, duration})` instance's `update(snapshot, elapsed)`, with
-`snapshot = {state, track: {id, position}}`; omit `track` when unavailable.
-It accepts a cleared current-track identity only after playback was observed
-on the expected ID and the last verified position was near its natural end.
-An early stop, another ID, unidentified playing state or exceeded bound fails.
-The controller still owns recorder readiness, interrupts, WAV validation and
-restoration; this monitor does not control devices or authorize accepting a WAV.
+在主控脚本中直接复用 `scripts/apple/playback.mjs`，不要重复手写曲末判定逻辑。持有一个 `PlaybackMonitor({trackId, duration})` 实例，每次将单次采集到的“音乐”状态快照与已耗时秒数传给 `update(snapshot, elapsed)`，其中 `snapshot = {state, track: {id, position}}`（曲目信息不可用时省略 `track`）。仅当此前已观测到预期 ID 正在播放且最后一次经核验进度已接近曲目自然结尾时，监控器才会接受 `currentTrack` 被清空的正常停止。提前停止、切到其他 ID、播放中无法识别曲目或超时越界均会抛出错误。主控脚本仍负责录制器就绪检查、中断处理、WAV 校验与环境恢复；该监控器本身不操控设备，也不直接批准采纳 WAV。
 
-First capture a short sample. Check codec, sample rate, channels, duration,
-nonzero signal and peak level with FFprobe/FFmpeg (`astats` or `volumedetect`),
-and listen when possible. macOS microphone privacy may block AudioQueue until
-the invoking terminal/app receives permission; ask the user to grant it through
-System Settings instead of modifying TCC databases. Native format/device errors
-require inspecting supported rates and channels, not repeated blind retries.
+正式录制前先录一段短样。用 FFprobe/FFmpeg（`astats` 或 `volumedetect`）核验编码、采样率、声道数、时长、非零信号与峰值电平，条件允许时人工试听。macOS 麦克风隐私权限可能会阻断 AudioQueue，直到调用终端或宿主应用获得授权；请引导用户在“系统设置”中授权，切勿篡改 TCC 数据库。遇到原生格式或设备错误时，应排查设备实际支持的采样率与声道配置，不要盲目重复重试。
 
-For a full capture, preserve the WAV until FLAC PCM equality is established.
-Do not trim leading/trailing silence without checking whether it belongs to the
-song. If trimming is requested, retain the source and include that timeline
-change in lyric alignment; a trimmed file is no longer PCM-identical to the
-whole untrimmed source.
+整曲录制完成后，在验证 FLAC 与 WAV 解码 PCM 完全一致前始终保留 WAV。切勿在未核实是否属于歌曲本身内容的情况下裁切首尾静音。若用户明确要求裁切，须保留原始录音并在歌词对齐中计入时间轴偏移；裁切后的文件不再与完整未裁切原录音 PCM 一致。
 
-## Restore and finish
+## 恢复与收尾
 
-Pause Music and stop recording before restoring CoreAudio. Restore every saved
-device and nominal rate, reread defaults and compare them to the snapshot. If a
-saved device is missing, report it and retain the snapshot rather than silently
-substituting another device. Silence Music and restore CoreAudio before UI-based
-preference recovery. Attempt independent recovery steps even if another fails,
-collect their errors, and mark recovery verified only after every required step
-passes. A settings-window error must not leave default devices on BlackHole.
-Restore Music volume and processing preferences;
-restore its prior track/position, and clarify whether to resume audible playback
-when the user did not explicitly request it. Do not delete restoration state
-until recovery has been checked.
+恢复 CoreAudio 前先暂停“音乐”并停止录制。按快照逐一恢复所有保存的默认设备与标称采样率，随后重读当前默认设置并与快照比对。若原先保存的设备已断开或缺失，应如实汇报并保留快照，不要静默替换为其他设备。先将“音乐”静音并恢复 CoreAudio，再执行基于 UI 的偏好设置恢复。各独立恢复步骤即便某一项失败也要继续执行其余步骤，汇总全部错误，仅在所有必需项全部复核通过后才标记恢复已验证。绝不能因为设置窗口操作失败就把系统默认音频设备遗留在 BlackHole 上。恢复“音乐”音量与播放处理偏好，并恢复录制前的曲目与进度；若用户未明确要求恢复有声播放，请先确认是否继续出声。恢复校验全部通过前切勿删除恢复状态文件。
 
-Restoring a prior track is asynchronous: playing it can finish after an immediate
-pause and seek. Keep volume at zero, wait with a bounded deadline for the saved
-track ID and advancing position, then seek and pause. Reread the final player
-state after a short settling delay and verify track ID, position, volume,
-shuffle/repeat, EQ, processing preferences and Autoplay against the snapshots.
-Keep playback paused unless audible resumption was explicitly requested. Retain
-the recovery snapshots and report any mismatch rather than marking restoration
-successful from command exit codes alone.
+恢复先前曲目是异步过程：触发播放后若立即暂停并跳转进度，播放器状态可能尚未稳定。务必将音量保持为 0，带超时上限地轮询确认目标曲目 ID 已加载且进度开始前进，再执行定位与暂停。短暂稳定等待后重读最终播放器状态，逐项核对曲目 ID、播放位置、音量、随机/循环、均衡器、播放处理偏好与自动连播是否与快照一致。除非用户明确要求恢复出声，否则保持暂停。保留恢复快照，若存在任何不一致须如实汇报，不能仅凭命令退出码为 0 就宣称恢复成功。
 
-Proceed to [Packaging](packaging.md). A consumer showing album-artist credits
-such as `群星` may still read the track singer correctly; verify `ARTIST`
-separately before treating it as a capture/tagging failure.
+随后进入 [元数据与 FLAC 封装](packaging.md)。某些播放器前端展示专辑艺人（如 `群星`）时，底层的单曲演唱者标签 `ARTIST` 仍可能完全正确；将其判定为录制或打标故障前，请先单独核查 `ARTIST` 字段。

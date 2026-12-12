@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AICalendar v1 client. Standard library only; explicit, resumable imports."""
+"""AICalendar v1 客户端：仅依赖标准库，支持显式、可断点续传的导入。"""
 import argparse
 from contextlib import contextmanager
 import datetime as dt
@@ -33,7 +33,7 @@ def load(path):
 def private_write(path, value):
     path = Path(path).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    # Plans are immutable: never overwrite a previous plan or a symlink.
+    # 计划文件不可变：绝不覆盖已有计划或符号链接。
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, 'w') as out:
         json.dump(value, out, ensure_ascii=False, indent=2)
@@ -81,7 +81,7 @@ class Client:
         context = ssl.create_default_context(cafile=str(Path(ca_file).expanduser()) if ca_file else None)
         handlers = [NoRedirect(), HTTPSHandler(context=context)]
         if not via_vps:
-            # A LAN destination must not be routed through environment/system proxies.
+            # 局域网目标不得经过环境变量或系统代理转发。
             handlers.append(ProxyHandler({}))
         self.opener = build_opener(*handlers)
 
@@ -204,7 +204,7 @@ def prepare(payload, client, upsert):
         current.append(record)
     if current:
         batches.append(batch(current))
-    # Coverage is committed only after all record batches succeed.
+    # 覆盖范围声明仅在所有记录批次全部成功后提交。
     coverage = payload.get('coverage', [])
     for i in range(0, len(coverage), 40):
         batches.append(batch([], coverage[i:i + 40]))
@@ -273,8 +273,8 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', help='Private LAN configuration; with --via-vps, base_url must match the primary client-vps.json')
-    parser.add_argument('--via-vps', action='store_true', help='Use client-vps.json instead of direct NAS LAN access, only when the user explicitly requests VPS uploading')
+    parser.add_argument('--config', help='私有局域网配置；配合 --via-vps 使用时，base_url 必须与主 client-vps.json 一致')
+    parser.add_argument('--via-vps', action='store_true', help='改用 client-vps.json 而非直连 NAS 局域网，仅在用户明确要求经由 VPS 上传时使用')
     commands = parser.add_subparsers(dest='command', required=True)
     p = commands.add_parser('validate');p.add_argument('--file', required=True)
     p = commands.add_parser('prepare');p.add_argument('--file', required=True);p.add_argument('--out', required=True);p.add_argument('--upsert', action='store_true')

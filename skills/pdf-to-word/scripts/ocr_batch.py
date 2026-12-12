@@ -1,4 +1,4 @@
-"""Local Chinese OCR with cached, reviewable bounding-box output."""
+"""本地中文 OCR 脚本，输出带边界框的可复核缓存结果。"""
 from pathlib import Path
 import json, sys, time
 from rapidocr import RapidOCR, ModelType, OCRVersion

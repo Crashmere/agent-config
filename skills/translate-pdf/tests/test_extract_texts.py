@@ -1,4 +1,4 @@
-"""Behavior checks for evidence preservation, not semantic segmentation guesses."""
+"""校验证据保留行为，而非语义分段推测。"""
 import hashlib
 import importlib.util
 import json
@@ -20,7 +20,7 @@ class ExtractionTests(unittest.TestCase):
     def make_source(self, path):
         with pymupdf.open() as doc:
             page = doc.new_page(width=400, height=300)
-            # Store bottom text first: neither PDF order nor geometry is treated as semantic truth.
+            # 先写入页面底部文本：PDF 原始顺序与几何坐标均不被当作语义真值。
             page.insert_text((30, 230), 'The researchers could')
             page.insert_text((30, 50), 'Report')
             page.insert_text((250, 50), 'Report')

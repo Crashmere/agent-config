@@ -1,4 +1,4 @@
 interface:
-  display_name: "Game Guide Collection"
-  short_description: "Collect multilingual game guides in Chinese for Yuyan"
-  default_prompt: "Use $game-guide to collect comprehensive guides for this game, standardize terms to its Simplified Chinese edition, and use yuyan-doc to verify the current structure before saving them in the game's own knowledge base under the homepage game guides group, organized by topic at the knowledge-base root by default."
+  display_name: "游戏攻略整理"
+  short_description: "跨语言搜集简体中文游戏攻略并存入 Yuyan"
+  default_prompt: "使用 $game-guide 为这款游戏全面搜集攻略，将术语统一为简体中文版，并通过 yuyan-doc 核对当前结构后，默认按主题保存到首页“游戏攻略”分组下对应游戏知识库的根目录。"

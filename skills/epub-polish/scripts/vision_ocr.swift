@@ -1,9 +1,9 @@
-// macOS native Apple Vision line-level OCR helper for extracted full-resolution page images.
-// Compile once into a task workspace:
+// macOS 原生 Apple Vision 行级 OCR 辅助工具，用于已提取的全分辨率页面图像。
+// 在任务工作区中编译一次：
 //   swiftc -O scripts/vision_ocr.swift -o /path/to/work/vision_ocr
-// Run on page numbers or inclusive ranges (reads <dir>/<prefix><padded>.<ext>, default page-001.jpg):
+// 按页码或闭区间运行（读取 <dir>/<prefix><padded>.<ext>，默认 page-001.jpg）：
 //   /path/to/work/vision_ocr /path/to/pages [--prefix page-] [--ext jpg] [--pad 3] [--langs zh-Hans,en-US] [--correction on|off] 5-10 13-337
-// Outputs one JSON object per page (NDJSON/JSONL) with top-left normalized bounding boxes.
+// 每页输出一行 JSON 对象（NDJSON/JSONL），包含左上角原点的归一化边界框。
 
 import CoreGraphics
 import Foundation
@@ -83,7 +83,7 @@ func parsePageSpecs(_ specs: [String]) throws -> [Int] {
 
 func run() throws {
     let args = Array(CommandLine.arguments.dropFirst())
-    let usage = "usage: vision_ocr IMG_DIR [--prefix page-] [--ext jpg] [--pad 3] [--langs zh-Hans,en-US] [--correction on|off] PAGE_OR_RANGE..."
+    let usage = "用法: vision_ocr IMG_DIR [--prefix page-] [--ext jpg] [--pad 3] [--langs zh-Hans,en-US] [--correction on|off] PAGE_OR_RANGE..."
     guard let dirArg = args.first, !dirArg.hasPrefix("-") else {
         throw ToolError.usage(usage)
     }

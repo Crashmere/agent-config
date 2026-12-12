@@ -1,4 +1,4 @@
-"""Package current checked artifacts; never infer that human review occurred."""
+"""打包当前已通过校验的产物；绝不推定或虚构人工复核记录。"""
 import argparse
 import json
 import zipfile

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Submit a ComfyUI API prompt and wait for its outputs."""
+"""提交 ComfyUI API 提示词并等待其输出结果。"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ SAMPLER_TYPES = {
 
 
 def node_links(node: dict[str, Any], prompt: dict[str, Any]) -> set[str]:
-    """Return direct upstream node IDs referenced by a prompt node."""
+    """返回提示词节点直接引用的上游节点 ID 集合。"""
     links: set[str] = set()
     inputs = node.get("inputs", {})
     if not isinstance(inputs, dict):
@@ -38,7 +38,7 @@ def node_links(node: dict[str, Any], prompt: dict[str, Any]) -> set[str]:
 
 
 def output_ancestors(prompt: dict[str, Any], output_nodes: set[str]) -> set[str]:
-    """Return nodes that contribute to one of the outputs in this history record."""
+    """返回对本次历史记录中的任意输出有贡献的节点集合。"""
     ancestors: set[str] = set()
     pending = list(output_nodes)
     while pending:
@@ -54,7 +54,7 @@ def output_ancestors(prompt: dict[str, Any], output_nodes: set[str]) -> set[str]
 
 
 def execution_events(messages: list[Any]) -> tuple[set[str], set[str]]:
-    """Extract cached nodes and any explicit per-node execution evidence."""
+    """提取缓存命中节点以及任何显式的逐节点执行证据。"""
     cached: set[str] = set()
     executed: set[str] = set()
     for event in messages:
@@ -69,7 +69,7 @@ def execution_events(messages: list[Any]) -> tuple[set[str], set[str]]:
 
 
 def safe_download_destination(root: Path, image: dict[str, Any]) -> Path:
-    """Build a non-traversing local path for a ComfyUI image response."""
+    """为 ComfyUI 图像响应构建防止路径穿越的本地保存路径。"""
     filename = image.get("filename")
     subfolder = image.get("subfolder", "")
     if not isinstance(filename, str) or not filename:
@@ -128,19 +128,19 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="replace existing downloaded files (disabled by default)",
+        help="覆盖已存在的本地下载文件（默认禁用）",
     )
     parser.add_argument(
         "--require-execution",
         action="store_true",
-        help="fail if every critical generation node was returned from cache",
+        help="若所有关键生成节点均来自缓存则判定失败",
     )
     parser.add_argument(
         "--require-node",
         action="append",
         default=[],
         metavar="NODE_ID",
-        help="node that must execute; repeat for multiple critical nodes",
+        help="必须实际执行的节点；可重复指定多个关键节点",
     )
     args = parser.parse_args()
     if args.overwrite and args.download_dir is None:
@@ -196,9 +196,8 @@ def main() -> int:
             + ", ".join(unreachable_required_nodes)
         )
 
-    # A successful returned descendant plus absence from the authoritative cache event
-    # is the strongest evidence available from the history API when it omits per-node
-    # events. Preserve direct events separately when the server supplies them.
+    # 当历史记录 API 省略逐节点执行事件时，“返回了成功下游节点且未出现在权威缓存事件中”
+    # 是可得的最强执行证据；若服务端提供了直接执行事件，则另行保留。
     successful = record.get("status", {}).get("status_str") == "success"
     inferred_executed_nodes = (ancestors - cached_set) if output_nodes and successful else set()
     evidenced_executed_nodes = (event_executed_nodes | inferred_executed_nodes) - cached_set

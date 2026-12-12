@@ -62,7 +62,7 @@ func openExternalMount(mount, uuid string) (*os.File, error) {
 		f.Close()
 		return nil, volumeError("mismatch", errors.New("the backup volume must not be the NAS root filesystem"))
 	}
-	// Recheck after opening so replacement between lookup and open is rejected.
+	// 打开后再次核验，以拒绝在查找与打开间隙发生挂载替换。
 	b, e = exec.CommandContext(ctx, "findmnt", "--json", "--mountpoint", mount, "--output", "TARGET,UUID").Output()
 	var again struct {
 		Filesystems []struct {

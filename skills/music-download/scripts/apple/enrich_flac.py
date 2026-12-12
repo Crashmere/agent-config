@@ -1,4 +1,4 @@
-"""Add Apple original/bilingual lyrics to a new FLAC without changing audio frames."""
+"""在不改动音频帧的前提下，将 Apple 原文/双语歌词写入新的 FLAC 文件。"""
 
 import argparse
 import hashlib
@@ -80,7 +80,7 @@ def main():
     parser.add_argument("--song-id", required=True)
     parser.add_argument("--lyrics-dir", type=Path, required=True)
     parser.add_argument("--lyrics-display", choices=("original", "bilingual", "translation"), default="original")
-    parser.add_argument("--lyrics-language", default="zh-Hans", help="Translation language for explicit bilingual/translation mode")
+    parser.add_argument("--lyrics-language", default="zh-Hans", help="显式指定双语或纯译文模式时使用的译文语言")
     args = parser.parse_args()
     print(json.dumps(enrich(args.source, args.output, args.lyrics_dir, args.song_id,
                            args.lyrics_display, args.lyrics_language), ensure_ascii=False))

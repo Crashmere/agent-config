@@ -1,91 +1,91 @@
 ---
 name: epub-polish
-description: "Convert PDFs (including scanned OCR) and polish, split, or upgrade local or Folio EPUB books with bespoke typography, metadata, covers, and EPUB 3 checks."
+description: "将本地或 Folio 中的 PDF（含扫描 OCR）转换为 EPUB，并对 EPUB 进行定制排版、拆分升级、元数据补全、封面核验与 EPUB 3 校验。"
 ---
 
-# EPUB Polish
+# EPUB 精修
 
-Transform raw, omnibus, poorly formatted EPUB files—or local and Folio PDF books (born-digital or scanned)—into collector-grade EPUB 3 editions tailored to each book's literary identity. Define clear quality goals and hard verification boundaries while leaving typographic design, visual motifs, font choices, and implementation craft to the agent working on that specific book. For PDF-to-DOCX document conversion, use `pdf-to-word` instead.
+将粗糙的、合集类的、排版拙劣的 EPUB 文件，以及本地或 Folio 中的 PDF 书籍（原生数字版或扫描版），打磨为契合作品文学气质的收藏级 EPUB 3 版本。本 skill 明确质量目标与硬性验证边界，而将具体的版式设计、视觉元素、字体选配与实现工艺交由处理该书的 agent 自主发挥。若需将 PDF 转换为可编辑 DOCX 文档，请改用 `pdf-to-word`。
 
-## Core principles
+## 核心原则
 
-1. **One work at a time.** Treat each standalone book or single series as an individual craft project. Never batch multiple unrelated works through one generic pipeline; depth of literary and visual attention is the entire point.
-2. **Design from the book outward.** Read the work's structure, genre, era, language, and in-world textual artifacts first, then craft a bespoke editorial and visual treatment. Do not impose a one-size-fits-all stylesheet or canned component set.
-3. **Preserve originals.** Never overwrite or mutate source EPUBs or PDFs. Keep polished outputs, OCR caches, build scripts, and downloaded cover assets in a dedicated task workspace (never inside this skill directory), and remove task-local leftovers once Folio delivery is confirmed.
-4. **Define outcomes, not rigid CSS.** This skill specifies what a finished EPUB must achieve (editorial fidelity, visual coherence, complete metadata, theme compatibility, valid EPUB 3 packaging), not how individual visual effects or stylesheets must be coded.
-5. **Verify semantic boundaries, not just source markup.** Raw EPUBs routinely have messy conversions at structural transitions—such as fused opening/closing lines, split blocks, or inconsistent tagging. Treat heuristic detection as a starting point and verify that every transformed block forms a complete, accurate semantic unit.
+1. **一书一作。** 将每部独立书籍或单个系列视为独立的手工打磨项目。切勿用通用流水线批量处理多部无关作品；深度投入文学与视觉细节正是本 skill 的核心价值。
+2. **由书及形，量身设计。** 先通读作品的结构、题材、时代、语种及书中特有的文本形式，再制定专属的编校与视觉方案。切勿套用千篇一律的样式表或固定组件模板。
+3. **保护原件。** 严禁覆盖或修改源 EPUB 或 PDF。将精修成品、OCR 缓存、构建脚本与下载的封面素材保存在独立任务工作区（切勿存入本 skill 目录），并在确认交付至 Folio 后清理任务本地残留文件。
+4. **界定结果，而非僵化 CSS。** 本 skill 规定成品 EPUB 必须达成的标准（编校忠实度、视觉一致性、元数据完整性、主题兼容性、合规 EPUB 3 封装），不限制具体视觉效果或样式表的编写方式。
+5. **核验语义边界，而非仅看源标记。** 原始 EPUB 在结构过渡处常存在杂乱转换——例如首尾行与相邻段落粘连、块级元素被错误拆散或标签不统一。应将启发式识别视为起点，逐一核验每个转换后的块级元素是否构成完整、准确的语义单元。
 
-## Workflow
+## 工作流程
 
-### 0. Convert PDF sources to a verified draft EPUB (PDF inputs only)
+### 0. 将 PDF 源转换为经核验的 EPUB 草稿（仅限 PDF 输入）
 
-When the source book is a local or Folio PDF (born-digital or scanned):
-- Read [references/pdf-to-epub.md](references/pdf-to-epub.md) before rendering, OCR, or reflowing.
-- Triage page boundaries, embedded text reliability, and archive junk first; convert clean text layers natively and scanned/broken layers via benchmarked local OCR (using `python-environment` for OCR/imaging dependencies).
-- Avoid silent edge-stroke erasure, dust-speck indent collapse, and sparse-page baseline drift; cross-check the full book (for scans, pair a secondary OCR engine with automated full-book checks for missing characters, false paragraph splits/merges, unbalanced quotes/brackets, footnote pairing, and scan-verified anomalies) rather than trusting a small page sample.
-- Once the converted text, chapter/scene structure, footnotes, and semantic front matter pass the full-book OCR verification gate, proceed directly through steps 1–5 below to finish editorial polish, metadata, cover verification, and EPUB 3 / Folio delivery.
+当源书籍为本地或 Folio 中的 PDF（原生数字版或扫描版）时：
+- 在渲染、OCR 或重排之前，先阅读 [references/pdf-to-epub.md](references/pdf-to-epub.md)。
+- 先对页码边界、内嵌文字层可靠性与档案馆冗余页进行分诊；干净的原生文字层直接原生提取，扫描版或损坏文字层则通过经基准测试的本地 OCR 处理（OCR 与图像处理依赖通过 `python-environment` 管理）。
+- 避免静默擦除边缘笔画、噪点导致缩进坍缩以及稀疏页基线漂移；对全书进行交叉校验（扫描件应配合第二套 OCR 引擎，结合自动化全书检查排查缺字、误分段/误合并、引号括号失衡、脚注配对与扫描核验异常），切勿仅凭少量抽样页下结论。
+- 待转换文本、章节与场景结构、脚注及语义化前页全部通过全书 OCR 校验关口后，直接继续下方第 1–5 步，完成编校精修、元数据补全、封面核验与 EPUB 3 / Folio 交付。
 
-### 1. Audit the source EPUB
+### 1. 审计源 EPUB
 
-Inspect the archive before writing any build script:
-- Packaging & health: EPUB version, OPF metadata gaps, spine order, NCX/NAV hierarchy, inline HTML TOCs, broken internal links, missing assets, dead local/device font URLs (`res:///`, `file:///`), hard-coded colors or pixel widths.
-- Edition tier:
-  - **High-craft / commercial edition** (rich publisher layouts, curated illustrations, working interactive footnotes, custom ornaments): default to **lossless preservation**—keep the original DOM, effects, artwork, and notes intact while splitting cleanly per volume, pruning unused assets, upgrading OPF/NAV/metadata to EPUB 3, and applying minimal Light/Dark contrast safeguards.
-  - **Rough conversion / web-novel / fan omnibus** (Calibre scrapes, broken legacy `epubBuilder` styles, `<title>未知</title>`, flat unstyled dumps): rebuild cleanly into modern semantic EPUB 3 XHTML + bespoke CSS.
-- Literary inventory: identify every recurring or distinctive textual form inside *this* book—epigraphs, poems/songs, letters, diaries, official dossiers, newspaper clippings, inscriptions, computer/system terminals, tables, chronologies, appendices, footnotes, illustrations, and dialogue conventions.
+在编写任何构建脚本前，先全面检查源包：
+- 封装与健康度：EPUB 版本、OPF 元数据缺失、spine 顺序、NCX/NAV 目录层级、内联 HTML 目录页、失效内部链接、缺失资源、失效本地/设备字体路径（`res:///`、`file:///`）、硬编码颜色或固定像素宽度。
+- 版本分级：
+  - **高工艺/商业精排本**（丰富的出版社版式、精选插图、可用的交互脚注、定制装饰元素）：默认采用**无损保留**——完整保留原始 DOM、版式效果、插图与注释，仅按卷干净拆分、裁剪未引用资源、将 OPF/NAV/元数据升级至 EPUB 3，并补充最小化的亮/暗主题对比度保护。
+  - **粗糙转换本/网文/民间合集**（Calibre 抓取、损坏的旧版 `epubBuilder` 样式、`<title>未知</title>`、无样式平铺导出版）：干净重建为现代语义化 EPUB 3 XHTML + 定制 CSS。
+- 文学体裁盘点：识别*本书*中反复出现或独具特色的文本形态——题记、诗歌/歌词、书信、日记、官方档案、剪报、铭文、计算机/系统终端、表格、年表、附录、脚注、插图及对话规范。
 
-### 2. Design a bespoke editorial plan
+### 2. 制定定制化编校方案
 
-Before coding, decide what will make *this specific book* feel authentic and pleasurable to read:
-- **Splitting & grouping**: Split multi-book omnibuses into standalone volumes (or merge fragmented `上/中/下` parts into one complete volume) so each output corresponds to a natural book with clean multi-level navigation and zero dropped content.
-- **Typography & aesthetic direction**: Choose the visual hierarchy, chapter openers, scene dividers, font pairings (for prose, headings, and special textual artifacts), spacing rhythm, and subtle micro-effects that match the book's world and tone.
-- **Special elements**: Give each narrative artifact a distinct, readable presentation suited to its role—for example, interactive EPUB 3 pop-up footnotes (`epub:type="noteref"` / `<aside epub:type="footnote">`), distinct verse rhythm for poetry/songs, authentic framing for letters/dossiers/diaries/terminals, and responsive framing for maps and illustrations. Prefer centered, symmetrical presentation for poetry, songs, riddles, inscriptions, epigraphs, manuscript title lists, and other vertically stacked line-based artifacts (unless the artifact's form specifically calls for flush alignment, such as prose correspondence, dialogue scripts, or terminal logs). Because source files often fuse opening or closing lines of special blocks onto adjacent prose paragraphs (or split one artifact irregularly across tags), inspect surrounding context—lead-in cues, punctuation, and neighboring paragraphs—so complete semantic units are captured cleanly without leaving stray lines behind or swallowing surrounding prose.
-- **Conservative text hygiene**: Remove unmistakable junk (scraper ads, "返回总目录" nav spam, redundant inline HTML TOC pages, empty spacer paragraphs) and repair unambiguous technical corruption (broken CJK middle-dots, mojibake, empty `<title>` tags). Preserve the author's wording, dialect, punctuation style, and literary voice; do not aggressively rewrite prose.
+动手编码前，先明确如何让*这部特定作品*呈现地道而愉悦的阅读体验：
+- **拆分与合并**：将多卷合集拆分为独立单卷（或将割裂的 `上/中/下` 合并为完整一卷），使每份输出对应自然成书的卷册，具备清晰的多级目录且零内容丢失。
+- **排版与美学方向**：选定契合作品世界观与基调的视觉层级、章首样式、场景分隔符、字体搭配（分别面向正文、标题与特殊文本块）、留白节奏及克制的微装饰效果。
+- **特殊元素**：为各类叙事文本提供清晰易读、符合其身份的版式——例如交互式 EPUB 3 弹窗脚注（`epub:type="noteref"` / `<aside epub:type="footnote">`）、富有韵律的诗歌/歌词排布、贴合语境的书信/档案/日记/终端框体，以及自适应的地图与插图布局。对于诗歌、歌词、谜语、铭文、题记、手稿题名录以及其他纵向分行排列的文本块，优先采用居中对称排布（除非体裁本身要求齐边排布，如散文体书信、剧本对话或终端日志）。由于源文件常将特殊块的首行或尾行与相邻正文粘连（或将同一文本块不规则地拆散到多个标签中），务必检查前后语境——引导句、标点与相邻段落——确保完整语义单元被干净提取，既不遗落孤行，也不吞并周边正文。
+- **保守的文本洁净处理**：清除确凿无疑的垃圾信息（爬虫广告、“返回总目录”导航垃圾、冗余内联 HTML 目录页、空白占位段落），修复明确的技术损坏（异常中文间隔号、乱码、空白 `<title>` 标签）。忠实保留作者的措辞、方言、标点习惯与文学声腔，切勿激进改写正文。
 
-### 3. Complete bibliographic metadata
+### 3. 补全书目元数据
 
-Enrich every output volume with thorough, accurate, verified metadata rather than copying sparse source fields. Research authoritative bibliographic details (publisher catalogs, ISBN records, Douban, Open Library, etc.) as needed so every applicable field is populated cleanly:
-- Canonical `dc:title` (clean title and volume subtitle; fix obvious typos in source metadata)
-- `dc:creator` (author, plus translator or contributor entries with standard roles/attribution where applicable)
-- `dc:language` (accurate BCP 47 tag such as `zh-CN`, `zh-TW`, `en`)
-- `dc:publisher` and original `dc:date` (ISO date `YYYY` or `YYYY-MM-DD`)
-- `dc:identifier` (verified ISBN when available, or a deterministic unique URN/UUID)
-- `dc:description` (concise, well-written, spoiler-free synopsis tailored to that specific volume)
-- `dc:subject` (curated, consistent genre/theme tags—not noisy scraper tags)
-- Dual series metadata for split/multi-volume works: EPUB 3 `belongs-to-collection` (`collection-type=series`) + `group-position`, paired with `calibre:series` + `calibre:series_index`
-- `dcterms:modified` timestamp and proper `cover-image` manifest property
+为每卷输出填充完整、准确、经核实的元数据，而不仅仅照搬源文件残缺的字段。按需检索权威书目资料（出版社目录、ISBN 记录、豆瓣、Open Library 等），干净填好所有适用字段：
+- 规范的 `dc:title`（干净的书名及卷册副题；修正源元数据中的明显错字）
+- `dc:creator`（作者，适用时补充带标准角色/署名属性的译者或贡献者条目）
+- `dc:language`（准确的 BCP 47 标签，如 `zh-CN`、`zh-TW`、`en`）
+- `dc:publisher` 与原始 `dc:date`（ISO 日期 `YYYY` 或 `YYYY-MM-DD`）
+- `dc:identifier`（有据可查的 ISBN，或确定性的唯一 URN/UUID）
+- `dc:description`（针对该特定卷册撰写的简明、流畅、无剧透简介）
+- `dc:subject`（精选、统一的题材/主题标签，而非杂乱的抓取标签）
+- 拆分/多卷作品需提供双轨系列元数据：EPUB 3 `belongs-to-collection`（`collection-type=series`）+ `group-position`，同时搭配 `calibre:series` + `calibre:series_index`
+- `dcterms:modified` 时间戳以及正确的 `cover-image` manifest 属性
 
-See [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md) for exact OPF conventions and reader-compatibility details.
+具体 OPF 规范与阅读器兼容性细节见 [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md)。
 
-### 4. Source and visually verify covers
+### 4. 获取并目视核验封面
 
-When splitting an omnibus or replacing a low-quality cover:
-- Source high-resolution **flat 2D official publisher covers**, preferring a unified visual edition across all volumes of a series.
-- **Visually inspect every downloaded cover image** before embedding it. Reject 3D angled book mockups, multi-book box-set photos, heavy promotional obi bands, watermarks, low-resolution thumbnails, square padded images (trim clean margins only if the underlying art is flat and crisp), and wrong editions or wrong books.
-- If a source EPUB already embeds clean high-resolution per-volume covers matching the edition, compare them against web candidates and pick the best set.
+在拆分合集或替换低质量封面时：
+- 获取高分辨率的**平面 2D 官方出版社封面**，同一系列各卷优先选用视觉统一的同一出版版本。
+- **嵌入前必须目视检查每一张下载的封面图片**。果断拒绝 3D 倾斜立体书效果图、多册套装实拍图、遮挡画面的巨幅腰封/宣传条、水印、低分辨率缩略图、带留白的正方形图（仅在底层画面平整清晰时裁去干净白边），以及错版或错书封面。
+- 若源 EPUB 已内置与该版本相符的清晰高分辨率分卷封面，应与网络候选图对比并择优采用。
 
-### 5. Build, validate, and visually verify
+### 5. 构建、校验与目视检查
 
-- Build outputs with deterministic, reproducible Python scripts (standard library preferred; use the `python-environment` skill if third-party packages are needed).
-- Prune assets per volume when splitting so each volume carries only its own referenced images, CSS, and fonts (avoiding multi-volume bloat while never dropping CSS `url(...)` ornaments or embedded fonts).
-- Run `scripts/verify_epub.py` on every output EPUB to verify:
-  - valid ZIP container (`mimetype` first and stored uncompressed), valid XML across OPF, NAV, NCX, and all content documents;
-  - zero broken internal links, fragment anchors, stylesheets, fonts, or image references;
-  - metadata completeness (flagging missing title, creator, description, date, cover, or series tags);
-  - pure-text character fidelity against the source (target ~100% body-text retention, explaining any intentional deletions like stripped inline TOCs or ads).
-- **Boundary & content spot-check**: Inspect immediate preceding and following paragraphs around transformed special blocks (and scan for missed lead-ins) to confirm complete semantic units were extracted cleanly without stranded lines, truncated blocks, or false positives.
-- **Visual spot-check in a real browser**: Render representative pages (chapter opener, body prose, special elements/illustrations/footnotes) in **both Light and Dark themes**, plus the cover set, and inspect screenshots before concluding. Fix any contrast issues, clipping, broken fonts, or overflow immediately.
-- **Post-Folio local cleanup**: When delivering to Folio, wait until upload/replacement and post-sync checks (`folio_sync.py audit`, plus Trash verification for splits/PDFs) succeed, then remove all task-created local working directories, pulled Folio copies, OCR/render caches, previews, scripts, staging `.epub`s, and task-scoped temp profiles/logs. Keep local `.epub` outputs only when requested, and leave pre-existing user files outside the task workspace untouched unless the user asks to remove them.
+- 使用确定性、可复现的 Python 脚本构建成品（优先使用标准库；若需第三方包，通过 `python-environment` skill 管理）。
+- 拆分多卷时按卷裁剪资源，使每卷仅携带自身引用的图片、CSS 与字体（避免多卷冗余膨胀，同时绝不误删 CSS `url(...)` 装饰图或嵌入字体）。
+- 对每个输出 EPUB 运行 `scripts/verify_epub.py`，核验以下项目：
+  - 合规 ZIP 容器（`mimetype` 位于首位且无压缩存储），OPF、NAV、NCX 及全部内容文档 XML 良构；
+  - 零失效内部链接、片段锚点、样式表、字体或图片引用；
+  - 元数据完整性（标出缺失的书名、作者、简介、出版日期、封面或系列标签）；
+  - 与源文件的纯文本字符忠实度（目标约 100% 正文保留率，并说明剥离内联目录或广告等有意删减）。
+- **边界与内容抽检**：检查转换后特殊块紧邻的前后段落（并扫描可能遗漏的引导句），确认完整语义单元提取干净，无孤立遗留行、截断块或误判。
+- **真实浏览器目视抽检**：在**亮色与暗色两种主题**下渲染代表性页面（章首、正文、特殊元素/插图/脚注）以及整套封面，结束前务必查看截图。一旦发现对比度问题、裁切、字体失效或溢出，立即修复。
+- **Folio 交付后本地清理**：交付至 Folio 时，待上传/替换及同步后检查（`folio_sync.py audit`，拆分与 PDF 转换还需核验回收站）全部通过后，删除所有任务创建的本地工作目录、拉取的 Folio 副本、OCR/渲染缓存、预览图、脚本、暂存 `.epub` 及任务级临时配置/日志。仅在用户明确要求时保留本地 `.epub` 输出，且除非用户要求删除，否则不要动任务工作区之外的既有用户文件。
 
-## References and scripts
+## 参考文档与脚本
 
-- Read [references/pdf-to-epub.md](references/pdf-to-epub.md) whenever the source work is a local or Folio PDF (born-digital or scanned) so PDF triage, safe cropping, dual-engine OCR cross-checking, paragraph reflow, and full-book QA run before final polishing.
-- Read [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md) before writing a book's OPF metadata, Light/Dark CSS safeguards, reader custom-font hooks, or cover selection logic.
-- Read [references/folio-workflow.md](references/folio-workflow.md) whenever the source book lives in (or should be published back to) the user's **Folio** library. Use `scripts/folio_sync.py` to list/audit Folio EPUBs across both normal and hidden scopes on demand, pull a target book locally, replace a single polished book in place (preserving `bookId`, visibility, shelf status, reading sessions, bookmarks, and highlights), or publish split volumes into the source's visibility scope while moving the source omnibus to Trash, then clean up local task leftovers once Folio confirmation passes.
-- Run `python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]` after building to verify structural validity, link/asset integrity, metadata completeness, and optional text fidelity.
+- 只要源作品为本地或 Folio 中的 PDF（原生数字版或扫描版），即先阅读 [references/pdf-to-epub.md](references/pdf-to-epub.md)，确保在最终精修前完成 PDF 分诊、安全裁切、双引擎 OCR 交叉核验、段落重排与全书质检。
+- 在编写 OPF 元数据、亮/暗主题 CSS 防护、阅读器自定义字体兼容钩子或封面筛选逻辑前，先阅读 [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md)。
+- 当源书籍位于用户的 **Folio** 书库（或需发布回 Folio）时，阅读 [references/folio-workflow.md](references/folio-workflow.md)。使用 `scripts/folio_sync.py` 按需列出/审计 Folio 中的普通与隐藏书库 EPUB、将目标书拉取到本地、原地替换单本精修书（保留 `bookId`、可见范围、书架状态、阅读记录、书签与划线），或将拆分后的分卷发布至源书所在可见范围并将原合集移入回收站，并在 Folio 确认无误后清理本地任务残留。
+- 构建完成后运行 `python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]`，核验结构合规性、链接与资源完整性、元数据完备度以及可选的纯文本忠实度。
 
-## Maintaining this skill
+## 维护本 skill
 
-Keep every future addition to this skill **high-level, goal-oriented, and work-agnostic**:
-- When polishing a book exposes a new source defect or edge case, abstract the lesson into a general editorial, structural, or verification principle rather than adding book-specific fixes, narrow single-case checklists, or rigid styling/implementation recipes.
-- Define *what quality outcome or invariant must hold*, leaving *how to design and implement it* to the agent crafting that specific book.
+今后对本 skill 的所有补充都应保持**高层次、目标导向且与具体作品解耦**：
+- 当打磨某本书暴露出新的源文件缺陷或边界情形时，应将经验抽象为通用的编校、结构或验证原则，而不是加入针对某本书的补丁、狭隘的单例清单或僵化的样式/实现套路。
+- 明确*必须满足的质量结果或不变量*，将*如何设计与实现*交由打磨该特定书籍的 agent 决定。

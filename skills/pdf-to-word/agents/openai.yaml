@@ -1,4 +1,4 @@
 interface:
-  display_name: "PDF to Word"
-  short_description: "Convert PDFs to editable Word with verified content and layout"
-  default_prompt: "Use $pdf-to-word to convert these PDFs to Word, prioritize content quality, verify the previews, and incorporate newly encountered issues and reusable solutions into the skill."
+  display_name: "PDF 转 Word"
+  short_description: "将 PDF 转换为内容与版面经核验的可编辑 Word 文档"
+  default_prompt: "使用 $pdf-to-word 将这些 PDF 转换为 Word，优先保证内容准确完整，核验导出预览，并将新遇到的问题与可复用方案沉淀回 skill。"

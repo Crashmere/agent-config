@@ -1,70 +1,70 @@
-# PDF-to-EPUB Conversion & OCR Quality Guide
+# PDF 转 EPUB 转换与 OCR 质量指南
 
-When a source book arrives as a local or Folio PDF (born-digital or scanned), convert it into a verified, structurally faithful draft EPUB first, then complete the standard `epub-polish` workflow (editorial typography, metadata enrichment, cover verification, EPUB 3 validation, visual checks, and Folio delivery).
+当源书籍以本地或 Folio PDF（原生数字版或扫描版）形式提供时，先将其转换为经过核验、结构忠实的 EPUB 草稿，再完成标准的 `epub-polish` 工作流（编校排版、元数据补全、封面核验、EPUB 3 校验、目视检查与 Folio 交付）。
 
-Keep all task-specific renders, OCR caches, crop coordinates, compiled OCR binaries, virtual environments, and build scripts in a dedicated local workspace—never overwrite the original PDF or store book-specific artifacts inside this skill directory. Use the `python-environment` skill whenever imaging or OCR packages require a dedicated environment, and remove that workspace along with any task-scoped temp artifacts once Folio delivery is confirmed.
+将所有任务专用的页面渲染图、OCR 缓存、裁切坐标、编译后的 OCR 二进制、虚拟环境与构建脚本集中在独立的本地工作区中——绝不覆盖原始 PDF，也绝不在本 skill 目录中存放特定书籍产物。需要图像处理或 OCR 包时，通过 `python-environment` skill 管理独立环境；确认交付至 Folio 后，连同所有任务级临时产物一并清理。
 
-## Local toolchain
+## 本地工具链
 
-Prefer standard locally installable tools (installed on demand via `software-installation` / `python-environment`, never vendored into this repository) plus the bundled macOS Vision helper:
-- **PDF inspection & extraction**: `poppler` (`pdfinfo`, `pdftotext`, `pdfimages`, `pdftoppm`).
-- **Primary OCR & image processing** (in an isolated `uv` `.venv` per `python-environment`): `rapidocr`, `onnxruntime`, `opencv-python`, `pillow`, `numpy`.
-- **Secondary OCR on macOS**: bundled `scripts/vision_ocr.swift` (uses built-in Apple Vision; compile once into the task workspace via `swiftc -O scripts/vision_ocr.swift -o <work>/vision_ocr` and run directly against extracted page images—avoid raw CoreGraphics PDF rendering wrappers, which can mis-scale pages with non-standard CropBox/MediaBox transforms).
-- **Validation & visual rendering**: bundled `scripts/verify_epub.py`, `epubcheck` (installable via Homebrew or official JAR), and headless Google Chrome / Chromium for Light and Dark theme screenshots.
+优先使用标准可本地安装的工具（按需通过 `software-installation` / `python-environment` 安装，绝不内置进本仓库）以及随 skill 附带的 macOS Vision 辅助脚本：
+- **PDF 检查与提取**：`poppler`（`pdfinfo`、`pdftotext`、`pdfimages`、`pdftoppm`）。
+- **主 OCR 与图像处理**（按 `python-environment` 放在隔离的 `uv` `.venv` 中）：`rapidocr`、`onnxruntime`、`opencv-python`、`pillow`、`numpy`。
+- **macOS 辅助 OCR**：随附的 `scripts/vision_ocr.swift`（调用系统内置 Apple Vision；通过 `swiftc -O scripts/vision_ocr.swift -o <work>/vision_ocr` 一次性编译至任务工作区，并直接对提取出的页面图片运行——避免使用原生 CoreGraphics PDF 渲染封装，以免遇到非常规 CropBox/MediaBox 变换时页面缩放失准）。
+- **校验与视觉渲染**：随附的 `scripts/verify_epub.py`、`epubcheck`（可通过 Homebrew 或官方 JAR 安装），以及用于亮暗主题截图的无头 Google Chrome / Chromium。
 
-## 1. Triage the source PDF before rendering
+## 1. 渲染前先对源 PDF 进行分诊
 
-Inspect the PDF structure before choosing a conversion pipeline:
-- **Verify page boundaries and archive junk**: Check page count, dimensions, and attachments. Scanned library/archive PDFs (such as DuXiu or Anna's Archive exports) frequently append non-book metadata sheets at the end, omit or reorder cover/back-cover pages, or include blank guard sheets. Visually inspect front matter, chapter openers, and the final pages to confirm exact body-page bounds so neither book endings are truncated nor archive pages are ingested as prose.
-- **Test text layer reliability**: Never trust an embedded text layer blindly. Compare extracted text on representative pages against rendered page images. Use native text extraction only for clean born-digital text layers; use full-page raster OCR for scanned PDFs, broken font encodings/CMaps, or low-accuracy hidden OCR layers.
-- **Watch renderer warnings**: Record warnings from `pdftoppm` / PDF renderers (e.g., JBIG2/CCITT decode errors) and visually inspect affected pages to confirm glyphs rendered intact.
-- **Inventory print layout features**: Note running headers, footers, vertical spine bars, page-number ornaments, bleed-through pages, chapter opener decorations, footnote divider rules and symbols, scene breaks (extra vertical spacing or ornaments), and non-prose blocks (letters, reports, tables, verse, illustrations).
+在选定转换路线前先检查 PDF 结构：
+- **核实页码边界与档案馆冗余页**：检查页数、页面尺寸与附件。扫描版图书馆/档案馆 PDF（如读秀或 Anna's Archive 导出本）常在末尾附加非书内元数据页，遗漏或错排封面/封底，或夹杂空白衬页。目视查看前页、章首及末尾数页，明确正文准确起止页，确保既不截断全书结尾，也不将档案馆附页误作正文收编。
+- **测试文字层可靠性**：切勿盲信内嵌文字层。将代表性页面的提取文本与页面渲染图逐一对照。仅对干净的原生数字文字层采用原生文本提取；对于扫描版 PDF、字体编码/CMap 损坏或低精度隐藏 OCR 层，一律采用整页光栅 OCR。
+- **留意渲染器警告**：记录 `pdftoppm` / PDF 渲染器输出的警告（例如 JBIG2/CCITT 解码错误），并目视检查受影响页面以确认字形完整无缺。
+- **盘点纸书版式特征**：留意页眉、页脚、竖向书脊线、页码装饰符、透字页、章首装饰、脚注分隔线与注标符号、场景空行（额外行距或分隔符），以及非正文块（书信、报告、表格、诗歌、插图）。
 
-## 2. Render, crop, and denoise without silent text loss
+## 2. 渲染、裁切与去噪时杜绝静默丢字
 
-Aggressive preprocessing is the single largest source of systematic silent character loss in scanned-book OCR:
-- **Extract native scans losslessly before rasterizing**: Inspect `pdfimages -list` first. When each scanned page is a single full-page image without rotation/crop transforms (common in DuXiu / Anna's Archive PDFs), extract original images directly with `pdfimages -j` (or `-png` for non-JPEG encodings) to avoid resampling blur and slow rasterization. Fall back to `pdftoppm` (typically 200–300 DPI grayscale for body pages; full RGB for covers) for multi-object, rotated, or vector-heavy pages.
-- **Protect thin strokes at line edges**: Separate margin decorations (spine bars, decorative page-number crosshairs, black scan borders) from body text strictly by **calibrated spatial zone** (outside the true text measure) rather than shape heuristics alone.
-  - Never strip thin horizontal components solely by aspect ratio near text boundaries: single-stroke characters (such as CJK `一` or dashes `—`) match thin horizontal line dimensions and will be systematically erased whenever they fall at the start or end of a line.
-  - Never apply overly strict vertical ink-projection cutoffs (e.g., requiring `>= 3` ink pixels per column) when tightening horizontal line crops; thin strokes and slim punctuation (`一`, `—`, `‘`, `“`, `.`, `,`) get clipped off, causing both missing characters and false rightward shifts of detected line-start coordinates.
-- **Filter isolated margin specks before measuring indentation**: Tiny scan dust specks floating to the left of an indented paragraph opener pull the detected left coordinate (`x`) leftward—simultaneously flattening the paragraph indent (causing a **false paragraph merge**) and injecting phantom leading punctuation (such as `·` or `,`). Remove only tiny isolated specks clearly separated by whitespace from real text before recording line geometry, while keeping generous padding around the final crop sent to OCR.
-- **Protect short trailing lines and crop bounds**: Verify that minimum connected-component mass thresholds do not drop 1–2 character paragraph-ending lines (such as `了。`, `说。`, `一。`), and scan outside the assumed body crop rectangle (`top`, `bottom`, `left`, `right`) across all pages so slightly shifted scans or low footnotes are never sliced off.
+激进的图像预处理是扫描书 OCR 出现系统性静默丢字的最大元凶：
+- **先无损提取原生扫描图，再考虑光栅化**：先执行 `pdfimages -list` 检查。当每一扫描页本身就是无旋转/无裁切变换的整页单图时（读秀 / Anna's Archive PDF 常见），直接用 `pdfimages -j`（非 JPEG 编码用 `-png`）提取原始图像，避免重采样模糊与缓慢光栅化。仅对多对象、带旋转或矢量密集页面回退至 `pdftoppm`（正文页通常 200–300 DPI 灰度；封面用全彩 RGB）。
+- **保护行首行尾细笔画**：区分页边装饰（书脊线、页码十字准星、黑扫边）与正文文本时，必须严格依据**经校准的空间区域**（真正版心宽度之外），而非仅凭形状启发式过滤。
+  - 绝不要在文本边界附近仅按长宽比剔除细长水平连通域：单横笔画汉字（如中文“一”）或破折号（`—`）的几何尺寸与细横线一致，一旦落在行首或行尾就会被系统性抹掉。
+  - 收紧水平行裁切框时，切勿采用过于严苛的垂直墨水投影阈值（例如要求每列 `>= 3` 个墨点）；细笔画与纤细标点（`一`、`—`、`‘`、`“”、`.`、`,`）会被裁掉，既造成缺字，又会导致检测到的行首横坐标向右假性偏移。
+- **测量缩进前过滤孤立页边噪点**：漂浮在缩进段首行左侧的微小扫描噪点会把检测到的左边界坐标（`x`）向左拉偏——同时压平段落缩进（引发**误合并段落**）并注入幽灵前导标点（如 `·` 或 `,`）。在记录行几何位置前，仅清除与真实文字间有明显留白的孤立微噪点，同时为送入 OCR 的最终行裁切图保留充足留白边距。
+- **保护短尾行与裁切边界**：确认最小连通域面积阈值不会过滤掉 1–2 字的段尾短行（如 `了。`、`说。`、`一。`），并全书扫描假定版心裁切框（`top`、`bottom`、`left`、`right`）之外的区域，防止轻微偏移的扫描页或低位脚注被切掉。
 
-## 3. Select OCR engines and cross-check the full book
+## 3. 选择 OCR 引擎并进行全书交叉核验
 
-- **Benchmark locally on hard pages first**: Trial available local OCR engines and model variants (for example, `PP-OCRv6` small vs `PP-OCRv5` server in RapidOCR alongside OS-native Vision OCR—wider line crops can behave very differently across model versions) on representative difficult pages—dense prose, bleed-through, dialogue punctuation, footnotes, mixed scripts/digits—before running the full book. Prefer local OCR; confirm with the user before uploading copyrighted or private books to any remote OCR service.
-- **Use a second OCR engine as a full-book anomaly detector**: Spot-checking 2–3 pages (<1% of a book) misses systematic bugs and gives false confidence. Run a fast secondary engine across all pages and cross-diff primary vs secondary output:
-  - **Secondary longer than primary**: rapidly exposes edge-clipped or systematically erased characters at line starts/ends.
-  - **Same-length character diffs** (after filtering the secondary engine's known systematic confusions): exposes high-confidence single-character errors (`自己`/`自已`, visually similar CJK glyphs, faded strokes, proper nouns) that confidence scores alone never flag.
-  - **Punctuation-only diffs & geometric dash sweep**: exposes missing opening/closing quotes (including dropped opening single quotes `‘`), book-title brackets misread as parentheses (`《...）`), stray border marks turned into commas/periods, and malformed or silently dropped em-dashes (`——`). Because line recognizers can silently drop `——` even at `0.99+` confidence (occasionally in both engines), pair cross-engine diffing with a lightweight geometric thin-horizontal-bar check across line crops when em-dashes occur in the edition.
-- **Audit short lines regardless of confidence score**: Line-recognition models frequently misread 1–3 character lines as short Latin/digit strings (`Jo`, `J0`, `7”`, `1”`) even at moderate confidence (`0.73–0.88`). Audit every short line and every unexpected script/ASCII fragment inside CJK prose rather than trusting a single confidence cutoff.
-- **Verify anomalies against stitched native scan crops**: Never guess or "correct" unusual words from memory alone. Stitch compact visual review sheets of flagged native-resolution line crops so dozens of anomalies can be checked directly against the scan—preserving genuine original-edition wording, translations, and print idiosyncrasies while fixing real OCR defects accurately.
+- **先在疑难页上做本地基准测试**：在跑全书之前，用代表性疑难页（密集正文、透字、对话标点、脚注、混排字母数字）实测可用的本地 OCR 引擎与模型变体（例如 RapidOCR 中的 `PP-OCRv6` small 与 `PP-OCRv5` server 对比系统原生 Vision OCR——较宽的行裁切图在不同模型版本下表现可能迥异）。优先使用本地 OCR；在将受版权保护或私密书籍上传至任何远程 OCR 服务前，必须征得用户确认。
+- **用第二套 OCR 引擎做全书异常探测器**：仅抽查 2–3 页（不足全书 1%）会漏掉系统性缺陷并带来虚假信心。应全书运行一套快速的辅助引擎，将主、辅结果逐行交叉比对：
+  - **辅助结果长于主结果**：能迅速暴露行首/行尾被裁切或被系统性擦除的字符。
+  - **等长单字差异**（过滤掉辅助引擎已知的固定混淆对后）：能揪出置信度极高但实际错误的单字（`自己`/`自已`、形近汉字、淡墨缺笔、专有名词），这类错误单靠置信度阈值永远查不出来。
+  - **纯标点差异与几何破折号扫描**：能暴露缺失的起止引号（包括容易丢失的前单引号 `‘`）、书名号被误识为圆括号（`《...）`）、边框杂点被误识为逗号/句号，以及畸形或静默丢失的破折号（`——`）。由于行识别模型即使在 `0.99+` 高置信度下也可能静默吞掉 `——`（偶发双引擎同时漏识），当版本中存在破折号时，应将跨引擎比对与轻量级行裁切图细长横条几何检测结合使用。
+- **无视置信度，全量审计短行**：行识别模型常将 1–3 字短行误识为短拉丁字母或数字串（`Jo`、`J0`、`7”`、`1”`），且给出中等置信度（`0.73–0.88`）。务必全量审查所有短行以及中文正文中出现的所有意外拉丁字母/ASCII 片段，而非依赖单一置信度门槛。
+- **对照拼接的原生扫描裁切图核实异常**：绝不凭记忆猜测或“脑补纠错”生僻词。将标记出的原生分辨率行裁切图拼接为紧凑的目视审校图集，一次性对照扫描原图核对数十处异常——既精准修正真实 OCR 缺陷，又忠实保留原版措辞、译名与纸书印制原貌。
 
-## 4. Reconstruct paragraphs, footnotes, and front matter cleanly
+## 4. 干净重建段落、脚注与前页
 
-- **Calibrate per-page paragraph baselines robustly**:
-  - On normal prose pages with enough full-width non-indented lines, fit the left margin and a realistically bounded page-skew slope.
-  - On **sparse or dialogue-heavy pages** (few or zero full-width non-indented lines), do not fall back to an uncalibrated global left margin and do not estimate page tilt from noisy right edges or narrow vertical spans—both trigger widespread false mid-sentence splits or multi-paragraph merges. Derive sparse-page baselines from true right-aligned full lines (`right_margin - calibrated_body_measure`, zero slope) or bimodal left-coordinate clustering, and place the indent threshold cleanly in the valley between wrap lines (`~0 em`) and indented openers (`~2 em`).
-- **Capture all footnotes and renumber per chapter**:
-  - Scan every page for footnote divider rules, marker glyphs (`①②③`, `[1]`, `*`), abnormal bottom gaps, and smaller-font bottom lines (some print editions omit horizontal divider rules altogether). Also inspect prose lines for tiny superscript footnote markers misread as bare digits (such as `[1]` read as `1` or `11`) when matching anchors to notes.
-  - Convert footnotes into interactive EPUB 3 `noteref` / `<aside epub:type="footnote">` pairs. When print editions reset footnote numbering on every page, **renumber sequentially per chapter** so reflowable EPUB chapters never display duplicate `①`, `①` markers.
-- **Make scene breaks explicit and preserve print page anchors**:
-  - Detect both intra-page extra vertical gaps and **page-boundary scene breaks** (first-line downward `y` outliers on normal body pages and non-chapter pages ending noticeably early), and render breaks with a subtle centered divider (such as `· · ·`) rather than empty vertical margin alone so breaks remain legible across page turns.
-  - Preserve print page boundaries via EPUB 3 `epub:type="pagebreak"` markers and a hidden `nav[epub:type="page-list"]` when mapping back to the print edition is helpful.
-- **Rebuild front matter semantically and check covers/ISBNs**:
-  - Transcribe title pages, CIP blocks, and colophons into clean semantic XHTML instead of embedding raw white-background page scans (which introduce black borders, library markings, and harsh Dark Mode glare).
-  - Verify the cover against `epub-polish` standards: prefer a clean high-resolution flat 2D publisher cover; if only a high-res print scan with minor physical blemishes (such as a library call-number sticker) exists and online copies are low-resolution thumbnails, inspect candidates and either source a clean edition cover or restore the blemish seamlessly and verify at 100% zoom.
-  - When converting a print 10-digit ISBN from the colophon to ISBN-13, **always recompute the ISBN-13 check digit** (verify against the back-cover barcode when present; never simply prepend `978`).
+- **稳健校准逐页段落基线**：
+  - 对于拥有足够多满宽非缩进行的常规正文页，拟合左边界及合理限幅的页面倾斜斜率。
+  - 对于**稀疏页或对话密集页**（满宽非缩进行极少或为零），不要直接回退到未经校准的全局左边界，也不要用嘈杂的右边缘或过窄的纵向跨度估算页面倾角——两者都会导致大面积误断句分段或误合并多段。应利用真正的右对齐满行（`right_margin - calibrated_body_measure`，零斜率）或左坐标双峰聚类推导稀疏页基线，并将缩进阈值稳妥落在折行（`~0 em`）与段首缩进（`~2 em`）之间的谷底。
+- **完整捕获脚注并按章重新编号**：
+  - 逐页扫描脚注分隔线、注标符号（`①②③`、`[1]`、`*`）、底部异常空隙与小字号底行（部分纸书版本完全不印水平分隔线）。将正文锚点与注释配对时，还需排查正文中被误识为普通数字的微小上标注标（如 `[1]` 被识别成 `1` 或 `11`）。
+  - 将脚注转为交互式 EPUB 3 `noteref` / `<aside epub:type="footnote">` 配对。若纸书按页重置脚注编号，务必**按章顺序重新编号**，避免流式排版的 EPUB 章节中出现重复的 `①`、`①` 注标。
+- **显式呈现场景分隔并保留纸书页码锚点**：
+  - 同时检测页内额外纵向留白与**跨页边界场景分隔**（常规正文页首行 `y` 坐标异常下移，以及非章末页明显提前结束），并使用克制的居中分隔符（如 `· · ·`）而非单纯空白外边距来呈现，确保翻页时场景切换依然清晰可辨。
+  - 当需要与纸书页码对应时，通过 EPUB 3 `epub:type="pagebreak"` 标记和隐藏的 `nav[epub:type="page-list"]` 保留纸书页码边界。
+- **语义化重建前页并核验封面与 ISBN**：
+  - 将扉页、CIP 数据块与版权页转录为干净的语义 XHTML，而非直接嵌入白底原始页面扫描图（原图扫描会带入黑边、馆藏章印并在暗色模式下刺眼发白）。
+  - 按 `epub-polish` 标准核验封面：优先选用高分辨率平面 2D 出版社封面；若仅有带轻微物理瑕疵（如馆藏索书号贴纸）的高清纸书扫描封面而网络版本均为低分辨率缩略图，可比对候选图后寻找干净版本封面，或无缝修复瑕疵并在 100% 缩放下目视核验。
+  - 将版权页上的 10 位纸书 ISBN 转为 ISBN-13 时，**必须重新计算 ISBN-13 校验位**（有封底条形码时以条形码复核；切勿简单在前面拼上 `978`）。
 
-## 5. Mandatory full-book OCR & reflow verification gate
+## 5. 强制全书 OCR 与重排校验关口
 
-Before moving on to final styling verification or publishing to Folio, run automated **full-book** checks over the rebuilt EPUB (in addition to `verify_epub.py` and `EPUBCheck` when available):
-1. **Coverage integrity**: Confirm every printed body page and chapter is present, zero extra archive pages leaked in, and zero uncaptured text bands remain outside crop bounds or below ink-mass cutoffs.
-2. **Two-way paragraph boundary check**:
-   - *False splits*: inspect every paragraph that does not end with standard terminal punctuation (`。！？…”’）》—:：`) and audit twilight-zone indent deltas near the threshold.
-   - *False merges*: flag every line transition where the previous printed line ended well short of the right margin (guaranteed paragraph end) yet was not followed by a paragraph break, as well as merged multi-speaker dialogue (`。”“` / `？”“`).
-3. **Punctuation and delimiter balance**: Verify per-paragraph balance of double/single quotes (`“”`, `‘’`), book-title brackets (`《》`), and parentheses (`（）`), zero stray ASCII quotes/noise symbols in CJK prose, and consistent `——` / `……` usage.
-4. **Character and proper-noun anomaly sweep**: Scan for unexpected Latin/digit fragments, isolated CJK radicals, common OCR confusion pairs, and spelling drift across recurring character and place names.
-5. **Footnote and structural check**: Verify 1:1 `noteref`-to-footnote pairing, unique sequential footnote numbers within each chapter, and clean Light/Dark browser rendering of front matter, chapter openers, body prose, scene breaks, and footnotes.
+在进入最终样式检查或发布至 Folio 之前，对重建后的 EPUB 运行自动化**全书**检查（除 `verify_epub.py` 与可用的 `EPUBCheck` 之外）：
+1. **覆盖完整性**：确认每一纸书正文页与每一章节均已完整收录，零档案馆多余页混入，且裁切框之外或墨水面积阈值之下无遗漏文本带。
+2. **双向段落边界检查**：
+   - *误分段*：核查每一个未以标准句末标点（`。！？…”’）》—:：`）结尾的段落，并复核处于缩进阈值灰区的行偏移差。
+   - *误合并*：标记所有上一纸书行明显未到右边界（必然段尾）却未换段的行过渡，以及多人对话粘连（`。”“` / `？”“`）。
+3. **标点与定界符配对平衡**：逐段核验双引号/单引号（`“”`、`‘’`）、书名号（`《》`）与圆括号（`（）`）是否成对闭合，中文正文中零残留 ASCII 引号或噪声符号，且 `——` / `……` 用法统一。
+4. **字符与专名异常扫描**：扫描意外拉丁字母/数字片段、孤立汉字偏旁、常见 OCR 混淆字对，以及反复出现的人名与地名的拼写漂移。
+5. **脚注与结构检查**：验证 `noteref` 与脚注一一对应、各章内脚注编号唯一且连续，以及前页、章首、正文、场景分隔与脚注在亮/暗主题浏览器中的渲染效果干净无误。
 
-Once this gate passes with zero unresolved defects, complete the remaining `epub-polish` steps (metadata, cover, `verify_epub.py`, browser visual inspection, Folio delivery, and post-Folio local workspace cleanup).
+待此关口零未解决缺陷通过后，继续完成 `epub-polish` 的其余步骤（元数据补全、封面核验、`verify_epub.py`、浏览器目视检查、Folio 交付及交付后本地工作区清理）。

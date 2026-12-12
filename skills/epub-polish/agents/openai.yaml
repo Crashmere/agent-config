@@ -1,4 +1,4 @@
 interface:
-  display_name: "EPUB Polish"
-  short_description: "Convert PDF/OCR books and polish, split, or upgrade EPUB 3 editions"
-  default_prompt: "Use $epub-polish to convert this PDF (if needed, with full-book OCR verification) and polish it into a bespoke EPUB 3 edition with complete bibliographic metadata, verified flat covers, and Light/Dark visual checks."
+  display_name: "EPUB 精修"
+  short_description: "转换 PDF/OCR 书籍，并精修、拆分或升级 EPUB 3 电子书"
+  default_prompt: "使用 $epub-polish 处理这本书：若为 PDF 则先进行全书 OCR 校验转换，再打磨为定制版 EPUB 3，补全书目元数据、核验平面封面，并完成亮暗主题视觉检查。"

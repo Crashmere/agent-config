@@ -1,4 +1,4 @@
-"""Preserve TTML and render complete official lyric translations and timing."""
+"""保留原始 TTML，并渲染完整的官方歌词译文与时间轴。"""
 
 import argparse
 from copy import deepcopy
@@ -35,7 +35,7 @@ def select_bundle(output, language=None):
         candidates.append({"name": name, "text": text, "lrc": lrc,
                            "timed_lines": timed_lines(lrc), "summary": summary,
                            "language": language if language and name.startswith("lyrics-" + language) else summary.get("language")})
-    # A file extension does not establish timing; an original timed variant beats plain translation.
+    # 仅凭文件扩展名不能证明存在时间轴；带时间轴的原文变体优先于纯文本译文。
     return next((item for item in candidates if item["timed_lines"]), candidates[0] if candidates else None)
 
 
@@ -50,7 +50,7 @@ def select_display_bundle(output, display="original", language="zh-Hans"):
         if not selected or selected["language"] != language:
             raise ValueError("Requested complete official translation is unavailable")
         return selected
-    # Pair within a single official tree; timestamps or row counts alone are not identity.
+    # 仅在同一份官方 TTML 树内按 key 配对；单靠时间戳或行数相等不能确定对应关系。
     for name in ("lyrics", "lyrics-enhanced"):
         path = Path(output) / (name + ".ttml")
         if not path.exists():

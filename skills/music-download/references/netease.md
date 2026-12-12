@@ -1,10 +1,10 @@
-# NetEase Queries, Planning, and Downloads
+# 网易云音乐查询、规划与下载
 
-Navigation: [Prepare the directory](#1-prepare-the-task-directory) · [Query](#2-find-users-and-complete-track-lists) · [Set difference](#3-analyze-overlap-and-build-the-set-difference) · [Download and substitute](#4-download-and-controlled-substitution) · [Resume and deliver](#5-resuming-output-and-delivery)
+快速导航：[准备任务目录](#1-准备任务目录) · [查询用户与曲目](#2-查找用户与完整曲目列表) · [重叠分析与差集规划](#3-分析重叠并构建差集计划) · [下载与受控替代](#4-下载与受控替代) · [续传输出与交付](#5-断点续传输出与交付)
 
-## 1. Prepare the task directory
+## 1. 准备任务目录
 
-Use existing Node.js 20+, curl, ffmpeg, and ffprobe. Examples use a POSIX shell; invoke scripts with `node`, without installing the upstream repository or starting a web service.
+直接使用已安装的 Node.js 20+、curl、ffmpeg 与 ffprobe。以下示例采用 POSIX shell，直接通过 `node` 调用脚本，无需安装上游仓库或启动 Web 服务。
 
 ```bash
 mscd_skill="$HOME/agent-config/skills/music-download"
@@ -14,11 +14,11 @@ node "$mscd_skill/scripts/netease/library.mjs" --help
 node "$mscd_skill/scripts/netease/download.mjs" --help
 ```
 
-Choose the music output directory for this task, preferring the location explicitly specified by the user. The work directory stores query snapshots, plans, and substitution rules; `.mscd` inside the final output stores the state needed to resume. Retain snapshots and reports the user needs at completion, without committing them to the skill repository.
+为本次任务确定音乐输出目录，优先采用用户明确指定的路径。工作目录用于存放查询快照、下载计划与替代规则；最终输出目录内的 `.mscd` 保存断点续传所需状态。完成后保留用户所需的快照与报告，切勿将其提交到 skill 仓库。
 
-## 2. Find users and complete track lists
+## 2. 查找用户与完整曲目列表
 
-Fill the variables below with values verified for this task; do not write personal accounts into the skill:
+将下列变量替换为本次任务核实后的实际值，不要把个人账号写入 skill：
 
 ```bash
 node "$mscd_skill/scripts/netease/library.mjs" search-users "$mscd_nickname" --out "$mscd_work/users.json"
@@ -27,13 +27,13 @@ node "$mscd_skill/scripts/netease/library.mjs" playlist "$mscd_playlist_id" --ou
 node "$mscd_skill/scripts/netease/library.mjs" playlist "$mscd_liked_id" --out "$mscd_work/liked.json"
 ```
 
-Select the matching numeric UID from `users.json`; do not use a nickname as a UID. `createdByUser` distinguishes created and saved playlists. Liked-playlist names vary by user; do not choose one based on a fixed name or historical count. When the user specifies playlists named with a few characters, retrieve their IDs individually and save snapshots.
+从 `users.json` 中选取匹配的数字 UID，切勿将昵称当作 UID。`createdByUser` 用于区分用户自建歌单与收藏歌单。“我喜欢的音乐”名称因用户而异，切勿按固定名称或历史曲目数猜测。若用户指定了仅有少数字符的歌单名，应逐一查实其 ID 并保存快照。
 
-For album requests, fetch `/album?id=...` and compare `album.size` with the returned songs before assembling the download plan. Apply that release's name, cover, date and album-level artist credits to each normalized track. Set the optional `albumArtist` string from `album.artists` (or `album.artist` when that list is absent), joining multiple credited names with ` / `; keep `artists` as the individual track's credits. Do not infer album artists from featured-track artists. The tagger preserves and verifies `albumArtist` separately; omitting it can split one release into multiple album groups in players such as Lilt on `nas`. Annotate reused collection containers with `sourceType: "album"` and preserve album order. Before reporting album delivery, verify the remote release groups and counts as well as playlist membership.
+处理整张专辑请求时，先拉取 `/album?id=...`，组装下载计划前比对 `album.size` 与实际返回歌曲数。将该发行版本的专辑名、封面、发行日期与专辑级艺人署名应用到每首标准化曲目：根据 `album.artists`（若该列表缺失则取 `album.artist`）生成可选字段 `albumArtist`，多位署名艺人用 ` / ` 连接；`artists` 则保持为单曲本身的演唱艺人列表，切勿从单曲合作艺人反推专辑艺人。打标器会独立保留并校验 `albumArtist`；遗漏该字段会导致 `nas` 上的 Lilt 等播放器把同一张专辑拆分成多个专辑分组。对复用的集合容器标注 `sourceType: "album"` 并保留原始专辑曲序。汇报专辑交付前，同时核验远端专辑分组、曲目总数及歌单归属。
 
-`playlist` fills in `/song/detail` in `trackIds` order and preserves `declaredCount`, `returnedIds`, `unresolvedIds`, and `countGap`. It does not automatically use every cross-check API; when gaps appear, read the API troubleshooting reference and investigate. `--out` in all query commands refuses to overwrite existing files; use a new filename to refresh.
+`playlist` 子命令会按 `trackIds` 顺序补全 `/song/detail`，并保留 `declaredCount`、`returnedIds`、`unresolvedIds` 与 `countGap`。脚本不会自动轮询所有交叉校验接口；若出现计数缺口，请查阅 [网易云 API 说明](netease-api.md) 并排查。所有查询命令的 `--out` 均拒绝覆盖已有文件；如需刷新请换用新文件名。
 
-## 3. Analyze overlap and build the set difference
+## 3. 分析重叠并构建差集计划
 
 ```bash
 node "$mscd_skill/scripts/netease/library.mjs" overlap \
@@ -44,44 +44,34 @@ node "$mscd_skill/scripts/netease/library.mjs" plan \
   --exclude "$mscd_work/liked.json" --out "$mscd_work/plan.json"
 ```
 
-- Repeat `--snapshot` to add targets and `--exclude` to add excluded playlists. A single-playlist download needs only one `--snapshot`; omit `--exclude` when no exclusions are needed.
-- The matrix in `overlap.json` follows the order of `playlists`, with each cell an array of shared song IDs; `unique` counts unique IDs, and `records` is the total number of records across lists.
-- The plan's `items` merges target playlists by ID, `memberships` preserves every original position, and `skipped` records exclusion reasons.
-- `versionCandidates` compares only target and excluded playlists: matching titles and artists, duration differences of at most 20 ms, and different IDs. Download these by default; use `--dedupe-versions` only when the user explicitly accepts deduplication based on this metadata match. It does not prove identical recordings or merge releases with different IDs within target playlists.
-- `--exclude` excludes by playlist membership and does not scan local disks. If the user wants exclusions based on actual local files, verify manifests and files first; add only genuinely valid original/substitute IDs to the working plan and retain traceable exclusion records.
-- Incomplete snapshots block plan generation by default. If IDs remain missing after investigation, use `--allow-partial` to download the resolved portion; this flag does not eliminate gaps, which must appear in the final report. Known IDs in exclusion snapshots are excluded even without details, but IDs omitted by the API cannot be inferred.
+- 多次传入 `--snapshot` 添加目标歌单，多次传入 `--exclude` 添加排除歌单。下载单个歌单只需一个 `--snapshot`；无需排除时省略 `--exclude`。
+- `overlap.json` 中的 `matrix` 按 `playlists` 顺序排列，每个单元格为两个歌单共享的歌曲 ID 数组；`unique` 统计去重后的唯一 ID 总数，`records` 为各歌单记录总数之和。
+- 计划中的 `items` 按 ID 合并目标歌单，`memberships` 保留每首歌在各歌单中的原始位置，`skipped` 记录排除原因。
+- `versionCandidates` 仅对比目标歌单与排除歌单：曲名与艺人一致、时长差不超过 20 ms 但 ID 不同。默认仍会下载这些候选曲目；仅当用户明确接受基于该元数据匹配的去重时才启用 `--dedupe-versions`。该匹配不证明两版录音完全相同，也不会合并目标歌单内部不同 ID 的发行版本。
+- `--exclude` 仅依据歌单成员关系排除，不扫描本地磁盘。若用户要求按本地已有文件排除，须先核验本地清单与实际音频文件，仅将确实有效的原 ID 或替代 ID 加入工作计划，并保留可追溯的排除记录。
+- 不完整的快照默认会阻断计划生成。若排查后仍有无法解析的 ID，可显式传入 `--allow-partial` 下载已解析部分；该开关不会消除缺口，最终报告仍须如实列明。排除快照中已知的 ID 即使缺少详情也会被排除，但 API 本身遗漏的 ID 无法凭空推断。
 
-## 4. Download and controlled substitution
+## 4. 下载与受控替代
 
 ```bash
 node "$mscd_skill/scripts/netease/download.mjs" \
   --plan "$mscd_work/plan.json" --out "$mscd_output" --jobs 3
 ```
 
-Add `--allow-mp3` when the user permits lossy fallback. The script first tries Meting lossless, then NetEase-compatible lossless/legacy URLs and Meting 320; the first valid FLAC takes priority. Without FLAC, compare actual MP3 bitrates, which may be only 192 or 128 kbps and must not be reported as 320. This workflow does not search every platform or guarantee the highest sample rate among multiple FLACs.
+仅在用户同意有损回退时才加 `--allow-mp3`。脚本依次尝试 Meting 无损、网易云兼容无损/传统接口与 Meting 320，首个有效 FLAC 优先胜出。无 FLAC 时比较实测 MP3 码率——实际可能只有 192 或 128 kbps，严禁一律报成 320。本流程不会全网搜索所有平台，也不保证在多个 FLAC 源中挑选最高采样率。
 
-For a single song, use `library.mjs plan-song "$SONG_ID" --out "$mscd_work/plan.json"`
-and the same download command. It makes a single-song plan without an invented
-playlist and publishes at the output root. Existing playlist plan schema and
-`.mscd` state remain unchanged. Read [API details](netease-api.md) when routes,
-counts or source quality fail; treat ENA-QWQ/Mscd as upstream configuration, not
-as an upstream CLI. Verify current `config.js` before changing service bases.
+下载单曲时，先运行 `library.mjs plan-song "$SONG_ID" --out "$mscd_work/plan.json"`，再用相同的下载命令即可。它会生成不虚构歌单的单曲计划，并将成品发布到输出根目录。既有歌单计划 schema 与 `.mscd` 状态结构均保持兼容。遇到路由、计数或音源质量异常时阅读 [网易云 API 说明](netease-api.md)；将 ENA-QWQ/Mscd 视作上游配置参考，而非上游 CLI 工具。修改服务基地址前先核对当前 `config.js`。
 
-Fresh companions use a 1600-pixel cover long edge by default (`--cover-size max`
-or an explicit pixel size overrides it). Matching LRCLIB lyrics supplement empty
-NetEase/Meting responses unless `--no-lrclib` is specified. The record preserves
-`lyricSource` and actual `coverSize`; old successful files are not silently
-changed by these defaults. Ambiguous fallback candidates remain unavailable in
-the audio journal and need a separate reviewed [lyric task](lyrics.md).
+新下载的配套封面默认采用长边 1600 像素（可通过 `--cover-size max` 或具体像素值覆盖）。除非传入 `--no-lrclib`，当网易云与 Meting 均无歌词时会自动尝试元数据匹配的 LRCLIB 歌词。记录中会保留 `lyricSource` 与实际 `coverSize`；这些默认值不会静默改动此前已成功的旧文件。存在歧义的回退候选在音频日志中记为不可用，需要另行通过经审阅的 [歌词获取](lyrics.md) 流程处理。
 
-When failed entries need another release, search first, then retrieve normalized candidate details:
+若失败条目需要改用其他发行版本，先搜索候选再拉取标准化详情：
 
 ```bash
 node "$mscd_skill/scripts/netease/library.mjs" search-songs "$mscd_search_text" --out "$mscd_work/candidates.json"
 node "$mscd_skill/scripts/netease/library.mjs" song "$mscd_candidate_id" --out "$mscd_work/candidate.json"
 ```
 
-In this task's `replacements.json`, use the original ID as the key, put the complete candidate object in `song`, and describe verified differences and the substitution reason in `note`:
+在本任务的 `replacements.json` 中，以原始歌曲 ID 为键，将完整候选曲目对象放入 `song`，并在 `note` 中写明核对过的差异与替代原因：
 
 ```json
 {
@@ -97,23 +87,23 @@ In this task's `replacements.json`, use the original ID as the key, put the comp
 }
 ```
 
-Example IDs/URLs illustrate the format only and cannot be downloaded directly. Use `--replacements "$mscd_work/replacements.json"` and supply it again for subsequent resumes and audits. The script requires matching artists, a duration difference of at most 2 seconds, and a note; different titles also require `acceptTitleDifference: true`. Set that boolean only after actual verification and any necessary authorization. The script cannot replace listening or release judgment. A substitute source conflicting with another song or excluded ID in this plan is rejected in advance; adjust the plan or exclusion policy before proceeding, without duplicate downloads.
+以上示例 ID 与 URL 仅作格式说明，不可直接下载。通过 `--replacements "$mscd_work/replacements.json"` 启用替代规则，并在后续续传和审计时继续传入。脚本强制要求艺人匹配、时长差不超过 2 秒且必须填写 `note`；若曲名有差异，还须显式设置 `acceptTitleDifference: true`（仅在实际核对并获得必要授权后设置）。脚本不能替代人工试听或版本甄别。若替代音源与本计划中的另一首曲目或排除 ID 冲突，会被提前拒绝；请先调整计划或排除策略，避免重复下载。
 
-## 5. Resuming, output, and delivery
+## 5. 断点续传、输出与交付
 
-Repeat the original command to resume. Audit with the same plan, quality, and substitution arguments, plus `--audit`; auditing fetches no audio, lyrics, or cover art, but updates verification records and reports. After moving the entire output directory, only `--out` needs to change; relative paths and M3U references remain usable.
+重复运行原下载命令即可续传。审计时使用相同的计划、音质与替代参数，额外加上 `--audit`；审计不发起任何音频、歌词或封面网络请求，仅复核本地文件并更新记录与报告。整体移动输出目录后，只需更新 `--out`，相对路径与 M3U 引用均可继续使用。
 
-| File | Purpose |
+| 文件 | 用途 |
 | --- | --- |
-| `<playlist-name> [ID]/<position> - <song> [original-ID].flac/mp3` | Verified audio; shared tracks go in the first target playlist's directory |
-| Each playlist's `playlist.m3u8` | Current supplemental download results, referencing shared files in original order; excluded songs do not appear in this M3U |
-| `manifest.json`, `results.csv` | Success/failure, actual quality, lyrics, cover art, source IDs, substitution notes, and relative paths |
-| `.mscd/plan.json` | Fixed original download plan; use a new output directory for a different task |
-| `.mscd/records/<original-ID>.json` | Per-song progress, hashes, and verification results |
-| `.mscd/summary.json`, `running.lock` | Summary and process lock; the lock is removed on normal completion |
+| `<歌单名> [ID]/<序号> - <歌曲> [原始ID].flac/mp3` | 经校验的音频文件；跨歌单共享曲目存放在首个目标歌单目录中 |
+| 各歌单目录下的 `playlist.m3u8` | 本次补充下载结果，按原歌单顺序引用共享文件；已排除曲目不列入此 M3U |
+| `manifest.json`、`results.csv` | 成功/失败状态、实际音质、歌词、封面、来源 ID、替代说明与相对路径 |
+| `.mscd/plan.json` | 固化的原始下载计划；不同任务请使用新的输出目录 |
+| `.mscd/records/<原始ID>.json` | 单曲下载进度、哈希与校验结果 |
+| `.mscd/summary.json`、`running.lock` | 汇总统计与进程锁；正常结束时自动移除锁文件 |
 
-Exit code `0` means the entire plan succeeded with no unavailable lyrics or snapshot gaps; `2` means song failures, unavailable lyrics, or snapshot gaps require reading the report and handling each category; `1` means argument, lock, or other global errors. Instrumental tracks do not count as unavailable lyrics.
+退出码 `0` 表示整个计划全部成功，且无缺失歌词或快照缺口；`2` 表示存在歌曲失败、歌词不可用或快照缺口，需逐类阅读报告处理；`1` 表示参数、锁冲突或其他全局错误。纯音乐不计入歌词不可用。
 
-Resuming existing successful files checks tags, lyric hashes, duration, file size, and audio packet hashes; `--audit` also performs full decoding. Ordinary resuming does not fetch lyrics again for successful audio whose lyrics were temporarily unavailable; follow the troubleshooting instructions to add them, rather than expecting endless reruns to recover automatically. Preserve corrupted files and mark failure instead of silently overwriting them.
+对已成功文件执行续传时，会校验标签、歌词哈希、时长、文件大小及音频数据包哈希；`--audit` 还会执行完整解码。普通续传不会为音频已成功但歌词暂缺的文件重新拉取歌词；请按故障排查与素材补全指南处理，切勿指望反复重跑自动恢复。损坏文件会被保留并标记失败，绝不静默覆盖。
 
-Finally, provide links to the output directory and manifest, and distinguish completion of the resolvable plan from completeness against the playlist's original total. Report the actual MP3 bitrate distribution, lyrics/instrumental/missing status, substitute releases, and unresolved errors; do not commit personal accounts, music, or runtime state to the repository.
+最终交付时，给出输出目录与清单链接，明确区分“可解析计划完成度”与“相对原歌单总数的完整度”。如实汇报实际 MP3 码率分布、歌词/纯音乐/缺词统计、替代发行版本及未解决错误；切勿将个人账号、音乐文件或运行状态提交到仓库。

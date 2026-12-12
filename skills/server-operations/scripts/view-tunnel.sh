@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Run locally: map the server's loopback-only HTTP inspection endpoint through an SSH tunnel so agents can view real production pages.
-# Usage: view-tunnel.sh [start | stop | status]. The default is start; reuse an existing healthy tunnel.
-#   Open http://127.0.0.1:<port>/<application-name>/, for example /ledger/.
-# Environment: VIEW_HOST (default: vps), VIEW_PORT (default: 18180).
+# 在本地运行：通过 SSH 隧道映射服务器仅监听回环地址的 HTTP 巡检端点，供代理查看真实生产页面。
+# 用法：view-tunnel.sh [start | stop | status]。默认为 start；若已有健康隧道则直接复用。
+#   打开 http://127.0.0.1:<port>/<application-name>/，例如 /ledger/。
+# 环境变量：VIEW_HOST（默认：vps），VIEW_PORT（默认：18180）。
 set -euo pipefail
 
 host=${VIEW_HOST:-vps}

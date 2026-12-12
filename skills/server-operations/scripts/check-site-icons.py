@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check any site's real HTML and anonymous HTTPS branding resources (standard library only)."""
+"""检查任意站点的真实 HTML 与匿名 HTTPS 品牌图标资源（仅使用标准库）。"""
 import argparse
 from html.parser import HTMLParser
 import json
@@ -39,7 +39,7 @@ def check(page_url, public_url):
     origin = urlsplit(public_url)
     if origin.scheme != 'https' or not origin.netloc or origin.username or origin.password:
         raise ValueError('--public-url must be an HTTPS page URL without credentials')
-    # No cookie jar, Authorization header, certificate bypass or redirect following.
+    # 不使用 Cookie 容器、Authorization 请求头、证书绕过或重定向跟随。
     client = build_opener(NoRedirect)
 
     def fetch(url, method='GET'):
@@ -130,13 +130,13 @@ def check(page_url, public_url):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--page-url', required=True, help='trusted local upstream HTML page URL')
-    parser.add_argument('--public-url', required=True, help='corresponding public HTTPS page URL')
+    parser.add_argument('--page-url', required=True, help='受信任的本地上游 HTML 页面 URL')
+    parser.add_argument('--public-url', required=True, help='对应的公网 HTTPS 页面 URL')
     args = parser.parse_args()
     try:
         check(args.page_url, args.public_url)
     except Exception as error:
-        # Avoid printing credentials, HTML, production addresses or business content.
+        # 避免打印凭据、HTML、生产地址或业务内容。
         message = str(error) if isinstance(error, ValueError) else type(error).__name__
         print('FAIL: ' + message, file=sys.stderr)
         sys.exit(1)

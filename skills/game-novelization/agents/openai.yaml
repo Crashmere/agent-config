@@ -1,4 +1,4 @@
 interface:
-  display_name: "Game Story Novelization"
-  short_description: "Adapt game stories into Chinese novels; write and revise"
-  default_prompt: "Use $game-novelization with walkthroughs and a complete, detailed review of my videos in capacity-controlled batches to faithfully adapt the main story and match the game's style; read as someone who has never played it, judge writing and revision needs by the overall reading experience, reduce walkthrough-like narration, and check facts and cross-chapter consistency while comparing old and new expression during rereading, then deliver only the Chinese novel text. If I request saving to Yuyan, first verify the game's separate novel knowledge base under the home-page group “游戏小说” and place chapters at the knowledge-base root by default."
+  display_name: "游戏剧情小说化"
+  short_description: "将游戏主线剧情改编为中文小说，涵盖写作与修订"
+  default_prompt: "使用 $game-novelization，结合攻略并在控制单批容量的前提下完整细看我提供的视频，忠实改编游戏主线剧情并贴合原作风格；以没玩过游戏的读者视角通读，依据整体阅读体验判断写作与修订需求，减少攻略腔叙述，在重读时核对事实与跨章一致性并对照新旧表达效果，最终只交付中文小说正文。如果我要求保存到 Yuyan，请先确认首页分组“游戏小说”下该游戏的独立小说知识库，默认将章节直接放在知识库根目录。"

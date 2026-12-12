@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Unified native deploy script for personal services on nas (run as root).
-# Usage: deploy.sh [deploy|rollback|portal|nginx] [project-dir]
+# nas 上个人服务的统一原生部署脚本（以 root 身份运行）。
+# 用法：deploy.sh [deploy|rollback|portal|nginx] [项目目录]
 set -euo pipefail
 
 action=${1:-deploy}
@@ -10,7 +10,7 @@ cfg="$project/deploy/release.json"
 
 [[ -f "$cfg" ]] || { echo "Missing $cfg" >&2; exit 1; }
 
-# Parse release.json using stdlib python3 (no jq dependency).
+# 使用标准库 python3 解析 release.json（无需 jq 依赖）。
 eval "$(python3 - "$cfg" <<'PY'
 import json, shlex, sys
 c = json.load(open(sys.argv[1]))
@@ -46,7 +46,7 @@ if [[ ! -d "$app_root" ]]; then
   exit 1
 fi
 
-# Auto-enable local nas-proxy for package downloads when listening on 127.0.0.1:7890.
+# 当本地 127.0.0.1:7890 处于监听状态时，自动启用 nas-proxy 用于依赖包下载。
 if [[ -z "${HTTP_PROXY:-}" ]] && (exec 3<>/dev/tcp/127.0.0.1/7890) 2>/dev/null; then
   exec 3>&-
   export http_proxy="http://127.0.0.1:7890"
@@ -137,7 +137,7 @@ case "$action" in
     install -m 0755 "$built" "$installed_bin.next"
     mv -f "$installed_bin.next" "$installed_bin"
 
-    # Sync simplified systemd unit(s) if changed
+    # 如精简版 systemd 单元有变更则同步更新
     units_changed=0
     for unit in "$project"/deploy/*.service "$project"/deploy/*.timer; do
       [[ -f "$unit" ]] || continue
@@ -177,7 +177,7 @@ case "$action" in
     ;;
 
   *)
-    echo "Usage: deploy.sh [deploy|rollback|portal|nginx] [project-dir]" >&2
+    echo "用法：deploy.sh [deploy|rollback|portal|nginx] [项目目录]" >&2
     exit 64
     ;;
 esac

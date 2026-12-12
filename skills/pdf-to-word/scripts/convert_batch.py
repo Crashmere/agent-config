@@ -1,4 +1,4 @@
-"""Local PDF-to-Word pipeline. Automated output remains a draft until reviewed."""
+"""本地 PDF 转 Word 流水线。自动输出结果在人工复核前仅视为草稿。"""
 import argparse
 import json
 import os
@@ -21,7 +21,7 @@ def prepare(stem, mode='auto'):
     fingerprint=folder/'source.sha256'
     if fingerprint.exists() and fingerprint.read_text().strip()!=sha(src):
         raise ValueError(f'{stem}: source changed; use a new basename or clear its work folder after review')
-    # Write before OCR so failed/interrupted runs cannot silently reuse stale images.
+    # 在启动 OCR 前写入指纹，防止失败或中断后静默复用过期图像。
     fingerprint.write_text(sha(src)+'\n')
     pdf=fitz.open(src)
     methods=(settings.get('page_methods') or route(pdf)) if mode=='auto' else [mode]*len(pdf)
@@ -49,8 +49,7 @@ def render(stems):
     for stem in stems:
         word=word_path(stem);dest=render_path(stem)
         if not word.is_file():raise FileNotFoundError(word)
-        # LibreOffice can return success without writing a file. A fresh path
-        # prevents an old preview from being mistaken for the current render.
+        # LibreOffice 可能未写出文件却返回成功；先清理旧目标可避免将过期预览误认作本次渲染。
         dest.unlink(missing_ok=True)
         run([binary,'-env:UserInstallation='+(ROOT/'work/lo-profile').as_uri(),'--headless','--convert-to','pdf','--outdir',out,word],env=env)
         if not dest.is_file():raise RuntimeError(f'{stem}: LibreOffice did not create a preview')
@@ -59,7 +58,7 @@ def render(stems):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage',choices=['prepare','build','render','check','all'])
-    parser.add_argument('files',nargs='*',help='PDF basenames in input/; omit for all')
+    parser.add_argument('files',nargs='*',help='input/ 中的 PDF 文件名（不含扩展名）；省略则处理全部')
     parser.add_argument('--mode',choices=['auto','native','ocr'],default='auto')
     args=parser.parse_args()
     require_external(ROOT)

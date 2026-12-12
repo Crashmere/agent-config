@@ -1,83 +1,83 @@
-# Original style and video details
+# 原作风格与视频细节
 
-## Build a style profile from the original
+## 从原作建立风格档案
 
-Summarize the experience the original seeks to give players from its actual presentation. Creator interviews and official statements may support this, but do not present personal guesses as production intent. Do not stop at genre labels such as fantasy, horror, or science fiction, or infer the game's literary style from a walkthrough writer's or streamer's tone.
+从原作的实际呈现中概括它试图带给玩家的体验。创作者访谈与官方说明可作佐证，但不要把个人猜测说成制作意图。不要停留在奇幻、恐怖、科幻等题材标签上，也不要从攻略作者或主播的语气去推断游戏的文学风格。
 
-Record a few actionable conclusions in the style profile in `project.md`, linking the scenes that support them:
+在 `project.md` 的风格档案中记录数条可执行的结论，并关联支撑它们的场景：
 
-| Observation dimension | What it determines in the novel |
+| 观察维度 | 在小说中决定的内容 |
 |---|---|
-| Narration and emotion | The actual blend of austerity/warmth, irony/sincerity, despair/hope; allow changes present in the original |
-| Narrative voice | Current viewpoint and narrative distance, diction formality, sentence rhythm, rhetoric, and pauses; calibrate using the same game and approved passages in this book |
-| Character dialogue | Formality, brevity/complexity, humor, subtext, forms of address, and differences between characters |
-| Pacing and ambiguity | Where the original is urgent, slow, or silent; when to explain and when to let readers understand on their own |
-| Visuals and space | Recurring light, materials, scale, and compositional relationships; choose features useful to experience or action |
-| Sound and music | Environmental sound, silence, sound distance, and emotions created by the original score; distinguish sounds characters can hear |
-| Themes and value conflicts | Choices, costs, and contrasts through which the original expresses themes; avoid concluding for it through new narration |
+| 叙事与情绪 | 克制/温情、讽刺/真诚、绝望/希望的实际配比；允许原作中原本存在的情绪变化 |
+| 叙述声音 | 当前视角与叙述距离、用词正式度、句式节奏、修辞与停顿；使用同款游戏及本书已认可段落校准 |
+| 角色对话 | 正式程度、简繁、幽默感、潜台词、称呼以及人物之间的差异 |
+| 节奏与留白 | 原作在何处紧迫、舒缓或沉默；何时解释，何时留给读者自行体会 |
+| 画面与空间 | 反复出现的光线、材质、尺度与构图关系；挑选有助于体验或行动的特征 |
+| 声音与配乐 | 环境音、静默、声音距离以及原作配乐营造的情绪；区分角色能听见的声音 |
+| 主题与价值冲突 | 原作借抉择、代价与对照表达的主题；避免通过新增旁白替原作做总结 |
 
-For the current plot segment, 3–6 concrete style rules suffice, for example: retain the character's restraint in speech, carry grief through pauses and consequences that have already occurred, and do not make impassioned declarations on the character's behalf. Tag conclusions with original evidence and mark them provisional when material is insufficient; do not expand the setting to fill a quota.
+针对当前剧情段，3–6 条具体风格规则即可，例如：保留角色的克制言辞，通过停顿与已经发生的后果承载悲伤，不代角色发表激昂宣言。为结论标注原作证据，素材不足时标为暂定；不要为了凑配额而扩充设定。
 
-Different chapters may carry different emotions. Light everyday scenes need not be ominous merely because the book is classified as horror, and sudden original humor should not disappear for stylistic uniformity. Continuation checks should respect both whole-book traits and variations native to the current scene.
+不同章节可以承载不同情绪。轻松的日常场景不必因为全书归类为恐怖就强行阴森，原作中突如其来的幽默也不应为了风格统一而被抹去。续写检查应同时尊重全书特质与当前场景的原生变化。
 
-Record the current scene's voice and functional choices in the same profile, such as solemn forms of address, hesitant ellipses, ritual repetition, or supported narrator commentary; do not create a separate whitelist of banned words. Writing, polishing, and review reuse the same agreements, resolving conflicts dimension by dimension through the natural-narration reference. Style consistency does not mean identical chapters, and reducing AI-like prose must not override deliberate original expression.
+将当前场景的叙述声音与功能性选择记录在同一份档案中，例如庄重称呼、犹豫的省略号、仪式性重复或有据可依的叙述者评论；不要另建禁用词白名单。写作、润色与复核共用同一套约定，遇冲突时按自然叙述参考逐维消解。风格一致不等于每章雷同，减少 AI 腔更不能覆盖原作刻意为之的表达。
 
-## Use user-downloaded walkthroughs
+## 使用用户下载的攻略
 
-First inventory the provided filenames, formats, and coverage, identifying original/remake editions, DLC, routes, and update dates. Read the actual contents and prioritize reusing them for event order, triggers, locations, key items, and ending prerequisites. Search online to fill gaps rather than ignoring existing materials and searching the entire web again.
+先盘点提供的文件名、格式与覆盖范围，确认原版/重制版、DLC、路线与更新日期。实际阅读内容，优先复用其中的事件顺序、触发条件、地点、关键物品与结局前提。遇到缺口再联网补充，不要无视现成材料重新全网搜索。
 
-Use available tools suited to the format: read plain text/Markdown/HTML directly; use the corresponding file skills for PDF, Word, and similar formats. List archive contents before processing only needed files; do not execute bundled programs of unknown origin. Record source paths and pages/paragraphs, retaining authors and original links when provided.
+选用适合格式的工具：纯文本/Markdown/HTML 直接读取；PDF、Word 等格式使用对应的文件技能。压缩包先列目录，只处理需要的文件；不要运行来源不明的附带程序。记录来源路径及页码/段落，如有作者与原始链接一并保留。
 
-A guide's recommended order, optimal tactics, skipped route, or author interpretation may not be the only story. Distinguish achievement recommendations from main-story requirements. A guide omitting dialogue does not prove the original lacks dialogue or cutscenes.
+攻略的推荐顺序、最优战术、跳过路线或作者解读未必是唯一剧情。区分成就建议与主线必要条件。攻略省略对话并不证明原作没有对话或过场动画。
 
-## Use walkthrough videos or game recording files
+## 使用流程视频或游戏录屏文件
 
-When videos are provided, prioritize obtaining audiovisual details as completely and accurately as possible. The user has explicitly allowed token and time expenditure for this. Do not reduce viewing coverage, density, or verification depth to save resources, accelerate delivery, or reduce tool calls, and do not repeatedly ask whether further detailed viewing is worthwhile. Unless the user explicitly limits the time range or spoiler scope, review every provided video in full by default.
+当用户提供视频时，优先尽可能完整、准确地获取视听细节。用户已明确允许为此投入 token 与时间。不得为节省资源、加快交付或减少工具调用而缩减观看覆盖面、采样密度或核查深度，也不要反复询问是否值得继续细看。除非用户明确限定时间段或剧透范围，默认完整查看所提供的每一段视频。
 
-Gather sufficient material before deciding narrative emphasis. Walkthroughs, automatic subtitles, sparse thumbnails, and key-cutscene compilations help navigation but cannot replace full detailed viewing. Do not skip environment, character responses, or dialogue during review because a segment may later be summarized in the novel.
+先收集充分素材，再决定叙事详略。攻略、自动字幕、稀疏缩略图与关键过场剪辑有助于导航，但不能替代完整细看。不要因为某段后续在小说中可能概括处理，就在细看阶段跳过环境、角色反应或对话。
 
-1. **Inventory**: inspect duration, tracks, resolution, and segmentation. Verify edition, route, editing, MOD use, commentary, speed changes, and skipped cutscenes. Number multiple files separately and always pair timestamps with file IDs to avoid confusing each episode's `00:10:00`.
-2. **Build a timeline and coverage table**: use chapter markers, guides, subtitles, and navigation previews to divide every video into continuous segments. Record pending viewing, viewed in detail, or requiring another look, plus audio/visual/subtitle access for each. Leave suitable overlap at boundaries to avoid missing dialogue, actions, or shot changes spanning segments. Navigation previews do not count as detailed viewing.
-3. **Review completely and in detail**: inspect each segment's visuals, available sound, and subtitles in order, capturing character actions, orientation, gaze, expressions, pauses, spatial relationships, furnishings, text, objects, sounds, and environmental changes. Check travel, waiting, minor NPC dialogue, and failed attempts for unique content before deciding whether they belong to the main story or deserve inclusion.
-4. **Recheck details repeatedly**: revisit context around quest turns, key dialogue, subtle expressions, brief text, fast actions, environmental clues, and ambiguities. Where needed, slow playback, increase frame-extraction density, examine frame by frame at the original frame rate, enlarge regions, separate available audio tracks, and listen again. Do not infer continuous action from one image or replace listening to key dialogue with automatic subtitles.
-5. **Create scene evidence cards**: record identifiable start/end times, characters, space, action sequence, expressions/pauses, objects, light/environmental changes, in-game sounds, dialogue, outcomes, and original atmosphere as fully as possible. Details not yet selected for the novel may remain in this task's temporary cards for later choice. Keep observation, inference, and external commentary separate.
-6. **Update main-story and chapter cards**: link events, scene evidence, and chapters. After sufficient observation, decide which details to use, scenes to expand, and repetitive processes to compress. Thorough detail collection does not mean every observation belongs in the prose.
-7. **Recheck coverage and blind spots**: inspect each segment for missed viewing, jumps, obstructions, brief content, and absent audio tracks. Continue filling accessible blind spots until the full scope has undergone the corresponding review and resolvable doubts have been checked. Preserve genuine limitations where tools or source material prevent access; do not mark those portions fully watched or invent content to complete records.
+1. **盘点**：检查时长、音视频轨道、分辨率与分段。确认版本、路线、剪辑情况、是否使用 MOD、是否含解说、倍速变化以及是否跳过过场。多文件分别编号，时间戳必须配对文件 ID，避免混淆各集的 `00:10:00`。
+2. **建立时间线与覆盖表**：结合章节标记、攻略、字幕与导航预览，将每段视频划分为连续区段。逐段记录待看、已细看或需复看状态，以及画面/音频/字幕获取情况。区段边界留出适当重叠，避免遗漏跨段对话、动作或切镜。导航预览不算细看。
+3. **完整细看**：按顺序查看每段画面、可用声音与字幕，捕捉人物动作、朝向、视线、神态、停顿、空间关系、陈设、文字、物件、声响与环境变化。检查跑图、等待、次要 NPC 对话与失败尝试中是否存在独特内容，再判断其是否属于主线或值得采用。
+4. **反复核查细节**：围绕任务转折、关键对话、细微表情、一闪而过的文字、快速动作、环境线索与模糊之处回看上下文。必要时放慢回放、提高抽帧密度、按原始帧率逐帧检查、局部放大、分离可用音轨并重听。不要凭单张静帧臆断连续动作，也不要用自动字幕替代对关键对话的核听。
+5. **建立场景证据卡**：尽可能完整地记录可辨识的起止时间、人物、空间、动作序列、表情/停顿、物件、光影/环境变化、游戏内声音、对话、结果与原作氛围。暂未选入小说的细节可留在本次任务的临时卡片中供后续取舍。将观察、推论与外部评论分开记录。
+6. **更新主线与章节卡**：关联事件、场景证据与章节。充分观察后再决定采用哪些细节、展开哪些场景、压缩哪些重复流程。采集充分并不意味着每条观察都要塞进正文。
+7. **复查覆盖面与盲区**：逐段检查遗漏、跳段、遮挡、瞬时画面与音轨缺失。持续补齐可获取的盲区，直到整个范围完成对应查看且可解疑点均已核实。受工具或源素材限制确实无法获取的部分，如实保留局限；不得将其标为已完整观看，也不得编造内容补齐记录。
 
-Prefer video-understanding, image-viewing, audio-transcription, and media tools available in the current environment. Before local frame extraction, check for `ffprobe`/`ffmpeg`. Follow `software-installation` for installation and `python-environment` for dependency setup. Do not install packages globally without authorization or upload original videos to external transcription services on your own.
+优先使用当前环境可用的视频理解、图像查看、音频转录与媒体工具。本地抽帧前先检查 `ffprobe`/`ffmpeg`。安装工具遵循 `software-installation`，依赖配置遵循 `python-environment`。未经授权不得全局安装包，也不得自行将原始视频上传至外部转录服务。
 
-These basic commands are examples for use as needed. Quote actual paths safely, place outputs in this task's temporary directory, and avoid overwrites. Replace `HH:MM:SS` with an identified timestamp:
+以下基础命令为按需参考示例。务必安全引用实际路径，输出放入本次任务的临时目录，避免覆盖已有文件。将 `HH:MM:SS` 替换为已确认的时间戳：
 
 ```bash
 ffprobe -v error -show_format -show_streams -of json 'input.mp4'
 ffmpeg -n -ss HH:MM:SS -i 'input.mp4' -frames:v 1 'scene-frame.png'
 ```
 
-Choose frame extraction, segmentation, transcoding, and audio processing according to detail needs. Do not cap total review volume, duration, or revisit count to save tokens or time; each request and current context must still follow the budgets in [Media capacity and checkpoint recovery](media-context.md). If continuous viewing is unavailable, reconstruct the sequence using dense frame extraction by segment and aligned audio/subtitles. Increase density further for brief expressions, text, and rapid action, retaining and viewing every source frame in relevant segments when needed. Sparse sampling from start to finish is not continuous full viewing.
+按细节需要选择抽帧、分段、转码与音频处理方式。不得为节省 token 或时间而给总观看量、时长或复看次数设上限；但每次请求与当前上下文仍须遵守[媒体容量与断点恢复](media-context.md)中的预算规则。若无法连续观看视频，则通过分段高密度抽帧并配合对齐的音频/字幕重建过程；对短暂表情、文字与快速动作进一步提高密度，必要时保留并查看相关区段的全部原始帧。从头到尾稀疏抽样不算连续完整查看。
 
-Batch processing and temporary media management support execution, not reductions in necessary review. Retain enough resolution to identify text, expressions, and objects. Contact sheets serve navigation; open relevant original frames or crops when thumbnails are unclear, and do not default every contact sheet to `detail: original`. Save coverage and detail indexes batch by batch in a separate temporary workspace, and hand off context while payloads are still small. Separate calls, saved notes, or deletion of local images do not automatically remove images already in the conversation. Continue in batches to completion without downgrading the task to a summary because of length. If safe continuation is genuinely unavailable, follow recovery procedures to save the exact stopping point and report the specific limitation.
+分批处理与临时媒体管理是为了支撑执行，而不是为了削减必要查看。保留足以辨识文字、表情与物件的分辨率。缩略图拼图（contact sheet）用于导航；缩略图看不清时打开对应原帧或局部裁切，且不要默认把每张拼图都设为 `detail: original`。在独立临时工作区逐批保存覆盖表与细节索引，在载荷尚小时及时交接上下文。分次调用、落盘笔记或删除本地图片不会自动移除对话历史中已加载的图片。按批次持续推进直至完成，不得因篇幅过长而将任务降级为摘要。如果确实无法安全续接，按恢复流程保存精确断点并说明具体限制。
 
-Judge research completion by actual coverage, discernible detail, and resolved doubts. Clear material without unresolved issues does not need mechanical endless repetition. If video access is unavailable, say so and proceed with readable material without claiming detailed video review.
+以实际覆盖面、可辨识细节与已解决疑点来判断调研是否完成。清晰且无未决疑点的素材无需机械无限重复。若无法访问视频，如实说明并基于可读材料推进，不要宣称已完成视频细看。
 
-## Distinguish four layers in videos
+## 区分视频中的四个层次
 
-- **In-game events and sounds**: evidence for character actions, environment, dialogue, and space.
-- **Score and camera presentation characters cannot perceive**: inform novel rhythm, narrative emphasis, and atmosphere; do not write characters hearing background music or seeing camera cuts.
-- **Player operations, UI, pauses, reloads, and failed attempts**: identify the process; whether they become story events depends on the original mechanisms.
-- **Commentary, scrolling viewer comments, editor-added subtitles, and streamer reactions**: external commentary or navigation clues only. Without verification, do not turn them into original dialogue, character motives, facts, or this book's narrative voice.
+- **游戏内事件与声音**：人物动作、环境、对话与空间的直接证据。
+- **角色无法感知的配乐与镜头调度**：用于启发小说节奏、叙事重心与氛围营造；不要写成角色听见了背景音乐或看见了切镜。
+- **玩家操作、UI、暂停、读档与失败尝试**：用于辨明过程；是否成为剧情事件取决于原作机制。
+- **解说、弹幕、后期字幕与主播反应**：仅作外部评论或导航线索。未经核实，不得将其转为原作台词、角色动机、事实或本书叙述声音。
 
-Automatic subtitles and OCR may misspell names, omit negation, or mix speakers. Rehear/review key commands, promises, identities, and truths, or check reliable text. If audio is unclear, retain the gap rather than inventing a continuation from automatic transcription.
+自动字幕与 OCR 可能拼错人名、漏掉否定词或混淆说话者。关键命令、承诺、身份与真相须重听/复看，或对照可靠文本。若音频听不清，保留缺口，不要凭自动转录自行续编。
 
-## Allocate detail by narrative role
+## 按叙事作用分配详略
 
-| Scene role | Recommended treatment |
+| 场景作用 | 建议处理方式 |
 |---|---|
-| Key decisions changing the main story, relationships, or understanding; central dramatic sequences and finale | Fully develop action, dialogue, pauses, space, and consequences, incorporating useful video evidence |
-| Quiet passages, exploration, and environmental storytelling important to the original style | Keep enough space to establish atmosphere, clues, or emotional transitions; do not omit everything without combat |
-| First presentation of important rules, abilities, places, and enemies | Show perceptible features and their effect on action; do not reintroduce them in later repetition |
-| Repeated travel, grinding, similar collecting, and operations without new information | Briefly summarize or omit while retaining necessary time, resource use, arrival, and outcomes |
-| Pauses, menus, commentary chatter, real-world interruptions, and non-story reloads | Exclude from the novel except for mechanisms with explicit narrative significance in the original |
+| 改变主线、关系或认知的关键抉择；核心戏剧段落与终局 | 充分展开动作、对话、停顿、空间与后果，融入有用的视频证据 |
+| 对原作风格至关重要的静谧段落、探索与环境叙事 | 留出足够篇幅建立氛围、线索或情绪过渡；不要把没有战斗的部分一律略去 |
+| 重要规则、能力、地点与敌人的首次亮相 | 呈现可感知特征及其对行动的影响；后续重复出现时不再重新介绍 |
+| 重复赶路、刷怪、同类收集与无新信息的操作 | 简要概括或略去，同时保留必要的时间、消耗、抵达与结果 |
+| 暂停、菜单、解说闲聊、现实打断与非剧情读档 | 除非原作中该机制具有明确叙事意义，否则不写入小说 |
 
-Allocate length by **causal importance, character change, emotional function, original dramatic emphasis, and the amount of first-time information**. A ten-second key choice may need more prose than ten minutes of travel. A long silence may carry a theme and must not be compressed solely because there is no gameplay operation.
+按**因果重要性、人物变化、情绪功能、原作戏剧重心与首次出现的信息量**分配篇幅。十秒钟的关键抉择可能比十分钟的跑图需要更多笔墨。漫长的沉默也可能承载主题，绝不能只因没有玩法操作就被压缩。
 
-Detailed writing is not a pile of adjectives, camera directions, or body parts. Select details that explain space, change action, convey emotion, reveal relationships, or preserve the original's identity, and remove repeated annotations of the same information. Video detail deepens established scenes rather than authorizing new causality.
+细写不是堆砌形容词、镜头指令或身体部位。挑选能说明空间、改变行动、传达情绪、揭示关系或保留原作特质的细节，删去对同一信息的重复注解。视频细节用于深化既有场景，而非授权新增因果。

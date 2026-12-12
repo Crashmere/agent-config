@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only media structure and tail-decode check; Python stdlib + FFmpeg."""
+"""只读媒体结构与尾部解码校验脚本；仅依赖 Python 标准库与 FFmpeg。"""
 
 import argparse
 import json
@@ -187,17 +187,17 @@ def verify(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)
-    parser.add_argument("--info-json", type=Path, help="Local yt-dlp metadata; compare duration and source chapters (av mode)")
-    parser.add_argument("--expect-duration", type=positive_arg, help="Override expected source seconds")
+    parser.add_argument("--info-json", type=Path, help="本地 yt-dlp 元数据文件；用于对比时长与源章节（av 模式）")
+    parser.add_argument("--expect-duration", type=positive_arg, help="覆盖预期的源视频时长（秒）")
     parser.add_argument("--streams", choices=("av", "video", "audio"), default="av")
     parser.add_argument("--width", type=int)
     parser.add_argument("--height", type=int)
-    parser.add_argument("--fps", help="Expected frame rate, e.g. 60 or 60000/1001")
+    parser.add_argument("--fps", help="预期帧率，例如 60 或 60000/1001")
     parser.add_argument("--expect-chapters", type=int)
-    parser.add_argument("--chapter-tolerance", type=positive_arg, default=0.25, help="Chapter timestamp tolerance in seconds")
-    parser.add_argument("--tolerance", type=positive_arg, default=2.0, help="Duration tolerance in seconds")
+    parser.add_argument("--chapter-tolerance", type=positive_arg, default=0.25, help="章节时间戳容差（秒）")
+    parser.add_argument("--tolerance", type=positive_arg, default=2.0, help="时长容差（秒）")
     parser.add_argument("--tail-seconds", type=positive_arg, default=10.0)
-    parser.add_argument("--timeout", type=positive_arg, default=120.0, help="Timeout per FFmpeg/ffprobe call")
+    parser.add_argument("--timeout", type=positive_arg, default=120.0, help="单次 FFmpeg/ffprobe 调用超时时间（秒）")
     args = parser.parse_args()
     try:
         report = verify(args)

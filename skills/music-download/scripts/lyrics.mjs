@@ -12,10 +12,10 @@ async function main() {
     'meting-base': {type: 'string'}, 'lrclib-base': {type: 'string'}, formats: {type: 'string', default: 'txt,lrc,translation,yrc,source'}, help: {type: 'boolean'}}});
   if (v.help) {console.log(`Usage: node lyrics.mjs --title TITLE --artist ARTIST [--album ALBUM] [--duration SECONDS] [--id LRCLIB_ID] --out NEW_DIR
   --provider netease --id SONG_ID [--lrclib-fallback] --out NEW_DIR
-Default provider: lrclib. Ambiguous matches are saved as candidates, not selected automatically.
-Optional: --formats txt,lrc (or a subset of txt,lrc,translation,yrc,source).
-For Apple TTML use scripts/apple/fetch_metadata.py in the existing Gamdl environment.
-No audio, cover, player control, account login, or audio tools are used.`); return;}
+默认来源：lrclib。存在歧义匹配时仅保存候选列表，不会自动择一。
+可选参数：--formats txt,lrc（或 txt,lrc,translation,yrc,source 的任意子集）。
+获取 Apple TTML 请在已有 Gamdl 环境中运行 scripts/apple/fetch_metadata.py。
+不会获取音频或封面，也不操控播放器、登录账号或调用音频工具。`); return;}
   if (!v.out || !['lrclib', 'netease'].includes(v.provider)) throw new Error('Specify --out and provider lrclib or netease');
   if (v.duration && (!Number.isFinite(Number(v.duration)) || Number(v.duration) <= 0)) throw new Error('Invalid duration');
   if ((v.title && !v.artist) || (!v.title && v.artist)) throw new Error('Supply title and artist together');

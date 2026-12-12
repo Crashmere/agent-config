@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test candidate app Nginx locations with a private mock upstream, never production data."""
+"""使用私有模拟上游测试候选应用的 Nginx location 配置，绝不触碰生产数据。"""
 import argparse
 import http.server
 from pathlib import Path
@@ -12,11 +12,11 @@ import urllib.error
 import urllib.request
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--locations', required=True, type=Path, help='directory containing <app>.conf')
+parser.add_argument('--locations', required=True, type=Path, help='包含 <app>.conf 的目录')
 parser.add_argument('--nginx', default='nginx')
-parser.add_argument('--apps', nargs='+', help='check only these applications (default: all cases)')
+parser.add_argument('--apps', nargs='+', help='仅检查指定应用（默认检查全部用例）')
 parser.add_argument('--auth', type=Path,
-                    help='shared Portal auth snippet; also check Lilt synthetic cookie renewal')
+                    help='共享 Portal 鉴权片段；同时校验 Lilt 的合成 Cookie 续期')
 args = parser.parse_args()
 cases = {
     'ledger': (18080, ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png',
@@ -56,7 +56,7 @@ class Upstream(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.end_headers()
 
-    do_POST = do_GET  # A 403 must come from Nginx, not the mock application.
+    do_POST = do_GET  # 403 必须由 Nginx 返回，而非模拟应用返回。
     do_PATCH = do_GET
 
     def log_message(self, *unused):

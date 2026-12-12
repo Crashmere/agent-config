@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lossless conversation archives: pack, prepare, resume upload, verify, unpack."""
+"""无损对话存档：打包、生成计划、断点续传、校验与解包。"""
 import argparse
 import base64
 import datetime as dt
@@ -28,12 +28,12 @@ def file_hash(path):
 
 
 def fragments(text):
-    # Splitting characters, rather than UTF-8 bytes, preserves all Unicode.
+    # 按字符而非 UTF-8 字节拆分，以确保完整保留所有 Unicode 字符。
     return [text[i:i + 16000] for i in range(0, len(text), 16000)] or ['']
 
 
 def pack(header, messages, sources, out, source_names=None):
-    """sources contains stable private snapshots, never live files."""
+    """sources 仅包含稳定的私有快照，绝不直接使用活跃源文件。"""
     out = Path(out).expanduser()
     specs = []
     for i, path in enumerate(sources):
@@ -83,7 +83,7 @@ def pack(header, messages, sources, out, source_names=None):
 
 
 def snapshot(source, destination):
-    # Copy exactly the observed size. A live log's unfinished tail is retained.
+    # 严格按当前观测到的长度复制；活跃日志未写完的尾部也会保留。
     with Path(source).open('rb') as src, Path(destination).open('xb') as dst:
         os.chmod(destination, 0o600)
         remaining = os.fstat(src.fileno()).st_size
@@ -129,7 +129,7 @@ def submit(plan_path, client):
     stored = client.request('archives/' + archive['id'], retry=True)
     if stored['state'] != 'committed' or stored['manifest']['sha256'] != manifest['sha256'] or stored['manifest']['expanded_sha256'] != manifest['expanded_sha256']:
         raise ValueError('Committed archive receipt verification failed')
-    # Read the actual stored bytes, not only a metadata receipt.
+    # 回读实际存储的字节流，而非仅凭元数据回执判断。
     h = hashlib.sha256(); size = 0
     with client.download('archives/' + archive['id'] + '/download') as response:
         while data := response.read(PART):
@@ -150,7 +150,7 @@ def unpack(path, out):
             if header['type'] != 'header' or header['format'] != FORMAT:
                 raise ValueError('Unknown archive format')
             for spec in header['sources']:
-                # Ignore source names for output paths; never trust archive paths.
+                # 忽略存档中的源文件名来决定输出路径；绝不信任存档内路径。
                 target = out / f"original-{len(files):03d}.bin"
                 files[spec['id']] = target.open('xb'); os.chmod(target, 0o600)
                 progress[spec['id']] = 0; hashes[spec['id']] = hashlib.sha256(); counts[spec['id']] = 0
@@ -183,8 +183,8 @@ def unpack(path, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', help='Private LAN configuration; with --via-vps, base_url must match the primary client-vps.json')
-    parser.add_argument('--via-vps', action='store_true', help='Use client-vps.json instead of direct NAS LAN access, only when the user explicitly requests VPS uploading')
+    parser.add_argument('--config', help='私有局域网配置；配合 --via-vps 使用时，base_url 必须与主 client-vps.json 一致')
+    parser.add_argument('--via-vps', action='store_true', help='改用 client-vps.json 而非直连 NAS 局域网，仅在用户明确要求经由 VPS 上传时使用')
     commands = parser.add_subparsers(dest='command', required=True)
     p = commands.add_parser('pack'); p.add_argument('--file', required=True); p.add_argument('--source-file', action='append', default=[]); p.add_argument('--out', required=True);p.add_argument('--source-label')
     p = commands.add_parser('prepare');p.add_argument('--archive', required=True);p.add_argument('--manifest');p.add_argument('--out', required=True)

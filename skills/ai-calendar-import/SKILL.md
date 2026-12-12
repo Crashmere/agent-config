@@ -1,44 +1,44 @@
 ---
 name: ai-calendar-import
-description: "Import or backfill AI usage history into AICalendar, including TraeX logs, user exports, previews, and verification."
+description: "将 AI 使用历史导入或补录至 AICalendar，涵盖 TraeX 日志、用户导出文件、预览与回读核验。"
 ---
 
-# AI Calendar Import
+# AICalendar 导入
 
-Treat the service as the storage and presentation layer for normalized records. Interpret and convert source materials locally; the service does not need to connect to any AI platform.
+将服务端视为规范化记录的存储与展示层。原始材料的解析与转换在本地完成；服务端无需连接任何 AI 平台。
 
-## Boundaries and sources of truth
+## 边界与权威来源
 
-- Service source code and API contract: `Crashmere/AICalendar`, usually at `~/ali/AICalendar`. First read [API and client](references/api.md) and [Full conversation archives](references/archives.md). The authoritative JSON Schemas are the service's `api/import.schema.json` and `api/archive.schema.json`; do not keep separate copies in the skill.
-- When reading TraeX / traecli, also read [Trae history](references/trae-history.md); for local Codex or Cursor, read [Codex and Cursor history](references/codex-cursor-history.md); for local Antigravity Desktop, read [Antigravity history](references/antigravity-history.md); for ChatGPT web exports, read [ChatGPT exports](references/chatgpt-export.md). For other platforms, interpret the supplied files, preserve original identifiers and uncertainty, and do not apply the Trae format.
-- Run only when the user requests organization. Do not add reporting rules to the global AGENTS file, hooks, resident processes, or scheduled tasks.
-- The current agent summarizes titles, summaries, and tags; deterministic scripts extract times, counts, and stable identifiers. Do not infer counts, time spent, or dates from topics.
-- Keep original conversations, temporary JSON, import plans, and credentials in private directories outside Git. The user has requested full conversation preservation: by default, each import also saves normalized messages and original export materials to the authenticated service. Do not treat summaries or a few review snippets as complete archives. Reading local files may still bring selected snippets into the current model; do not describe this as local model inference.
+- 服务源码与 API 契约：`Crashmere/AICalendar`，通常位于 `~/ali/AICalendar`。请先阅读 [API 与客户端](references/api.md) 和 [完整对话存档](references/archives.md)。权威 JSON Schema 为服务端的 `api/import.schema.json` 与 `api/archive.schema.json`；不要在本技能中保留独立副本。
+- 读取 TraeX / traecli 时，请同时阅读 [Trae 历史](references/trae-history.md)；读取本地 Codex 或 Cursor 时，请阅读 [Codex 与 Cursor 历史](references/codex-cursor-history.md)；读取本地 Antigravity Desktop 时，请阅读 [Antigravity 历史](references/antigravity-history.md)；读取 ChatGPT 网页导出时，请阅读 [ChatGPT 导出](references/chatgpt-export.md)。对于其他平台，直接解析提供的文件，保留原始标识与不确定性，不要套用 Trae 格式。
+- 仅在用户要求整理时运行。不要向全局 AGENTS 文件、钩子（hooks）、常驻进程或定时任务中添加上报规则。
+- 当前代理负责总结标题、摘要与标签；确定性脚本负责提取时间、计数与稳定标识。不要根据主题内容反推次数、耗时或日期。
+- 将原始对话、临时 JSON、导入计划与凭据保存在 Git 仓库外的私有目录中。用户要求完整留存对话：默认情况下，每次导入同时将规范化消息与原始导出材料保存到已鉴权的服务端。不要把摘要或少量审阅片段当作完整存档。读取本地文件时仍可能将所选片段带入当前模型上下文；不要将其描述为本地模型推理。
 
-## Connection policy
+## 连接策略
 
-Use direct `nas` LAN HTTPS for all service requests by default, including coverage queries, full archives, summary previews/submissions, and verification downloads. Before starting an import, run `status` with the same configuration and route that will be used for uploading. If the LAN connection, TLS verification, or authentication fails, report the failure and stop; preserve any existing local materials and fixed plans. Do not automatically retry network failures, select a public configuration, use an SSH tunnel or environment proxy, or switch to `vps` or `ali`.
+默认对所有服务请求使用直连 `nas` 局域网 HTTPS，包括覆盖范围查询、完整存档、摘要预览/提交以及回读校验下载。开始导入前，使用与上传相同的配置和路由先执行 `status`。若局域网连接、TLS 校验或鉴权失败，则报告失败并立即停止，保留已有本地材料与固定计划。不要自动重试网络故障、自行选用公网配置、使用 SSH 隧道或环境变量代理，也不要切换到 `vps` 或 `ali`。
 
-Only when the user explicitly requests uploading through `vps`, add `--via-vps` before the subcommand in both upload scripts. This selects the separate private `client-vps.json`; an optional `--config` must target that same primary VPS entrance. A custom configuration or an old public-bound plan is not permission to use a public route. A VPS failure also stops the import rather than falling back to another entrance. Read [API and client](references/api.md) for configuration, local CA trust, and fixed-plan destination rules.
+仅当用户明确要求通过 `vps` 上传时，在两个上传脚本的子命令前都加上 `--via-vps`。该参数会选用独立的私有配置文件 `client-vps.json`；若同时提供可选的 `--config`，其目标必须指向同一个主 VPS 入口。自定义配置或旧的绑定公网的计划不构成使用公网路由的授权。VPS 失败时同样停止导入，而不是回退到其他入口。配置、本地 CA 信任与固定计划的目标地址规则见 [API 与客户端](references/api.md)。
 
-## Complete workflow
+## 完整工作流
 
-1. **Discover local agents and align with server state**:
-   - When the user triggers this skill without limiting to a single source or export file, automatically check all supported local agent stores (`TraeX / traecli`, `Codex`, `Cursor`, and `Antigravity Desktop`) per the reference files above, and skip any whose local data is absent (report skipped/absent agents in the final summary).
-   - Run `status` first (under the connection policy) to inspect existing `source` namespaces and latest covered dates on the server. For each discovered local agent, match it to the `source` already present on the server and use `lookup --source <source>` (or existing archive manifests) to reuse the exact previously uploaded `source` and `source_label` ("沿用之前上传的 agent 名字") instead of inventing a new name or label. Only if an agent has no prior server history and the user supplied no label, choose a stable default `source` and `source_label`.
-   - Preserve user-supplied `source_label` meanings (up to 80 characters, allowing Chinese characters and spaces); changing a display label must not recreate `source` or `external_id`. The user's specified date range takes precedence; otherwise, start from the server's latest successful coverage per source and overlap the preceding 7 days to include late records (or default to the past 7 days on a first import). Do not treat an unknown range as already fully covered.
-2. **Extract and upload each agent separately**: Run steps 2–8 separately for each discovered agent under its own `source` and `source_label`—never merge different agents into a single `source`. Create a separate private directory for each task/source under `~/.local/state/aicalendar/`. Read the source materials; for Trae, use the extraction script to generate candidate records, separate review snippets, and full conversation archives (enabled by default). For affected conversations, save all currently available context; date filtering controls only calendar statistics. Do not truncate the original text of conversations spanning multiple days.
-3. Review the snippets, add read-only queries for individual conversations when needed, and produce concise titles, summaries of 1–3 sentences, and a few tags. Preserve source_label, edit topic fields in the candidate `records`, and set `quality.topic` to `agent_summary`. For long conversations, do not infer the entire day's topic from only the first few snippets; expand the sample for that conversation or retain a broader title. Check organization progress for each record: set `record_state=final` when the selected materials have been extracted and reviewed with no organization work remaining; retain `partial` when backfilling or review is still pending. Do not simply inherit the candidate state or infer record state from source coverage.
-4. Confirm that each record is a complete daily snapshot of one conversation from one source. `source` is the account namespace, and `external_id` is stable; do not generate random IDs on reimport or add message counts to old values. Use null/unknown when original information is insufficient. Use `--summary-only` to skip originals only when the user explicitly requests summaries alone.
-5. Follow archives.md to generate a fixed upload plan for each complete archive in `archives/index.json`, submit chunks, verify the service receipt, and download to compare hashes. Reuse the original plan after an interruption; do not repack. Commit full archives before importing summaries. Preserve original text unchanged, including unknown fields, tool arguments/results, original multimodal structures, and attachment files supplied in the export; do not read unrelated local files or download external links to fill attachment gaps on your own.
-6. Run local `validate`, then `prepare` to generate a fixed plan that cannot be overwritten. For existing records the user wants completed, use `--upsert` to read the current version; use insert_only for ordinary first imports.
-7. Run `preview` and check the counts of `final` / `partial` records and the specific reasons for retaining pending organization states. Continue directly with already authorized new imports. If there are actual overwrite conflicts, reductions in confirmed counts, deletions, or rollbacks, show the specific differences and act within existing authorization; do not change IDs to bypass deduplication.
-8. Run `submit`. It previews each batch again, submits idempotently, verifies receipts, and finally reads back records. On a LAN network failure, stop the import; once the same authorized entrance is reachable again, resume with the **original plan**. Do not change idempotency keys or skip failed batches to submit a complete-coverage declaration first.
-9. Report the number of full archives, hash verification of original materials, missing attachments/sources, actual sources/date ranges, insertions and updates, retries skipped, unresolved conflicts, and data limitations, and provide the calendar link. On replay, inserted in the receipt is the original batch result; do not describe it as new insertions in this attempt. `superseded_records` means newer versions exist after the original plan succeeded; explain that current data has been updated instead of repeatedly submitting the old plan as though it failed.
+1. **发现本地代理并与服务端状态对齐**：
+   - 当用户触发本技能且未限定单一来源或导出文件时，按上述参考文档自动检查所有受支持的本地代理数据目录（`TraeX / traecli`、`Codex`、`Cursor` 与 `Antigravity Desktop`），跳过本地无数据的代理（在最终报告中列出已跳过/无数据的代理）。
+   - 先按连接策略运行 `status`，查看服务端已有的 `source` 命名空间及最新覆盖日期。对每个发现的本地代理，将其匹配到服务端已有的 `source`，并通过 `lookup --source <source>`（或已有存档清单）复用先前上传的精确 `source` 与 `source_label`（“沿用之前上传的 agent 名字”），不要凭空编造新名称或新标签。仅当某代理在服务端尚无历史记录且用户未提供标签时，才选择稳定的默认 `source` 与 `source_label`。
+   - 保留用户提供的 `source_label` 含义（最多 80 个字符，允许中文和空格）；修改显示标签不得重建 `source` 或 `external_id`。用户指定的日期范围优先；否则按各来源在服务端最近一次成功覆盖的日期起，向前重叠 7 天以纳入迟到记录（首次导入默认最近 7 天）。不要将未知范围当作已经完整覆盖。
+2. **按代理分别提取并上传**：对每个发现的代理在其各自的 `source` 与 `source_label` 下分别执行步骤 2–8——绝不把不同代理合并到同一个 `source`。在 `~/.local/state/aicalendar/` 下为每个任务/来源创建独立的私有目录。读取源材料；对于 Trae，使用提取脚本生成候选记录、独立的审阅片段以及完整对话存档（默认开启）。对于涉及的对话，保存当前可获取的全部上下文；日期过滤仅控制日历统计，不要截断跨多天对话的原文。
+3. 审阅片段，必要时对单个对话补充只读查询，生成简洁的标题、1–3 句摘要与若干标签。保留 `source_label`，在候选 `records` 中编辑主题字段，并将 `quality.topic` 设为 `agent_summary`。对于长对话，不要仅凭前几条片段就推断整天主题，应扩大该对话的抽样范围或采用更宽泛的标题。逐条核对记录整理进度：当所选材料已全部提取并审阅、不再有待整理工作时，设 `record_state=final`；当仍有补录或审阅未完成时，保持 `partial`。不要直接沿用候选状态，也不要根据来源覆盖度反推记录状态。
+4. 确认每条记录都是某一来源单个对话的单日完整快照。`source` 是账号命名空间，`external_id` 必须稳定；重新导入时不得生成随机 ID，也不得把消息数累加到旧值上。原始信息不足时使用 `null`/`unknown`。仅当用户明确要求只要摘要时，才使用 `--summary-only` 跳过原始材料。
+5. 按照 `archives.md` 为 `archives/index.json` 中的每一份完整存档生成固定上传计划，提交分片，校验服务端回执，并下载比对哈希。中断后复用原计划，不要重新打包。务必先提交完整存档，再导入日历摘要。保持原文不变，包括未知字段、工具参数/结果、原始多模态结构以及导出中包含的附件文件；不要擅自读取无关本地文件或下载外部链接来填补附件缺失。
+6. 先运行本地 `validate`，再运行 `prepare` 生成不可覆盖的固定计划。对于用户希望补全的已有记录，使用 `--upsert` 读取当前版本；普通首次导入使用 `insert_only`。
+7. 运行 `preview`，核对 `final` / `partial` 记录数量以及保留待整理状态的具体原因。对已获授权的新导入可直接继续；若存在实质性的覆盖冲突、已确认计数下降、删除或回退，请展示具体差异并在现有授权范围内处理，不要通过改写 ID 绕过去重。
+8. 运行 `submit`。脚本会逐批重新预览、幂等提交、核验回执并在最后回读记录。若发生局域网故障，立即停止导入；待同一已授权入口恢复可达后，使用**原计划**续传。不要更改幂等键，也不要跳过失败批次提前提交完整覆盖声明。
+9. 汇报完整存档数量、原始材料哈希校验结果、缺失的附件/来源、实际来源与日期范围、新增与更新条数、跳过重试情况、未解决冲突以及数据局限，并提供日历链接。重放（replay）时，回执中的 `inserted` 代表原批次的结果，不要将其表述为本次重试的新增数量。`superseded_records` 表示原计划成功后已有更新版本写入；应说明当前数据已更新，而不要把旧计划当作失败反复提交。
 
-## Commands
+## 命令
 
-Resolve the paths below against the actual skill root. The scripts depend only on the Python standard library.
+以下路径均相对于本技能实际根目录解析。脚本仅依赖 Python 标准库。
 
 ```sh
 python3 scripts/import_records.py status
@@ -51,17 +51,17 @@ python3 scripts/import_records.py preview --plan /private/task/plan.json
 python3 scripts/import_records.py submit --plan /private/task/plan.json
 ```
 
-Place `--config /private/client.json` before the subcommand; the default is `~/.config/aicalendar/client.json`, configured for direct NAS LAN HTTPS with its public local CA. `--config` alone cannot enable public access. If the user explicitly authorizes VPS uploading, put `--via-vps` before every online subcommand, starting with `python3 scripts/import_records.py --via-vps status`. Use the same route for archive plans, summary plans, and verification. `status` queries import coverage, and `lookup --source trae-personal` queries existing records (including hidden entries and versions).
+`--config /private/client.json` 必须放在子命令之前；默认配置文件为 `~/.config/aicalendar/client.json`，指向直连 NAS 局域网 HTTPS 及对应的公开本地 CA。仅靠 `--config` 不能启用公网访问。若用户明确授权经由 VPS 上传，请在每个联网子命令前加上 `--via-vps`，从 `python3 scripts/import_records.py --via-vps status` 开始。存档计划、摘要计划与回读校验必须走同一路由。`status` 用于查询导入覆盖范围，`lookup --source trae-personal` 用于查询已有记录（包括已隐藏条目和版本号）。
 
-## Record semantics
+## 记录语义
 
-- `user_message_count` counts only recoverable messages actually sent by the user, including messages added during execution; subagents, tool calls, automatic continuations, and compaction do not count as the user's sends.
-- Once the date, source conversation, and timezone are established, do not change them through ordinary upsert. The first version automatically blocks reductions in confirmed counts or data quality; use a controlled maintenance workflow for actual corrections.
-- `first_activity_at` / `last_activity_at` may represent only message timestamps; when only timestamps are available, use `quality.time=observed_timestamps` and `spans=[]`. Do not subtract the first from the last to estimate time invested.
-- Multiple activity intervals in one day can go in spans; split intervals crossing days according to the timezone. Unknown times are null; unknown counts are null with quality.count=unknown.
-- `record_state` represents organization progress for this calendar record. `final` means the daily snapshot of the selected materials has been fully organized, displayed on the website as “已整理”; `partial` means organization work remains in this task, displayed as “记录待补全”. `final` still allows new materials through upsert with version checks; it does not mean all platform history has been obtained.
-- `quality.count=observed` means only that sends can be directly identified in the selected materials; it does not guarantee the platform retained all history. Declare source and date-range completeness separately through `coverage[].status`; retain `partial` or `unknown` when uncertain. The full conversation snapshot's `manifest.coverage` is also independent of calendar `record_state`. Keep specific explanations for missing source images, missing message bodies, and similar gaps; a record whose available materials have been fully organized can have both `record_state=final` and `partial` source coverage.
-- Titles, summaries, tags, and visibility changes made by the user on the website are stored separately; reimports must not overwrite that layer.
-- Export bundles contain `activities[].record` and `activities[].annotation`. Explicitly extract record before reimporting; restoring annotations is a separate operation, so do not treat the export bundle directly as an import request.
+- `user_message_count` 仅统计可恢复且确实由用户发出的消息，包括执行过程中追加的用户消息；子代理、工具调用、自动续跑与上下文压缩均不计为用户发送。
+- 日期、源对话与时区一经确定，不得通过普通 upsert 修改。第一版服务端会自动拦截已确认计数下降或数据质量降级；确需更正时须走受控维护流程。
+- `first_activity_at` / `last_activity_at` 可能仅代表消息时间戳；仅有时间戳时使用 `quality.time=observed_timestamps` 与 `spans=[]`。不要用末次时间减去首次时间来估算投入时长。
+- 单日内的多段活动区间可写入 `spans`；跨天区间按时区拆分。未知时间填 `null`；未知计数填 `null` 并设置 `quality.count=unknown`。
+- `record_state` 表示该条日历记录的整理进度。`final` 表示所选材料的单日快照已整理完成，网页端显示为“已整理”；`partial` 表示本次任务中仍有待整理工作，网页端显示为“记录待补全”。`final` 仍允许后续通过带版本校验的 upsert 补充新材料，并不意味着已拿到全部平台历史。
+- `quality.count=observed` 仅表示在所选材料中可直接识别用户发送，不能保证平台保留了全部历史。来源与日期范围的完整性通过 `coverage[].status` 单独声明；不确定时保持 `partial` 或 `unknown`。完整对话快照的 `manifest.coverage` 同样独立于日历 `record_state`。对缺失源图片、缺失消息正文等缺口应保留具体说明；一条将当前可用材料整理完毕的记录可以同时具有 `record_state=final` 与 `partial` 的来源覆盖度。
+- 用户在网页端修改的标题、摘要、标签与可见性独立存储；重新导入不得覆盖该展示层。
+- 导出包包含 `activities[].record` 与 `activities[].annotation`。重新导入前须显式提取 `record`；恢复批注属于独立操作，不要直接把导出包当作导入请求提交。
 
-When the skill or scripts encounter an actual format change, resolve the current task first, then correct this skill through personal-skill-management; never interpret an old format as empty data and report success.
+若本技能或脚本遇到源格式的实际变化，请先解决当前任务，再通过 `personal-skill-management` 修正本技能；绝不要把旧格式当成空数据并报告成功。

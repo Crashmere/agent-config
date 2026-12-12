@@ -26,9 +26,8 @@ export async function uploadDrawing(options, client) {
   return { node, hint: 'Insert this block into a document/template with create/edit. Its immutable source and image dependencies are protected together; unreferenced uploads have a one-hour grace period.' };
 }
 
-// Source shapes and generated previews share the interactive browser adapter. A
-// temporary local instance receives uploads; the configured production server is
-// never contacted. The returned package is reviewed before a separate upload/edit.
+// 源图形与生成的预览共用交互式浏览器适配器。临时本地实例负责接收上传，
+// 绝不联系已配置的生产服务器。返回的绘图包经审阅后再单独执行 upload/edit。
 export async function generateCommand(options) {
   assert(options.input && options.out, 'drawing needs --input spec.json and --out NEW_DIRECTORY.');
   assert(!options['dry-run'], 'drawing already generates local files only; review them before a separate upload.');

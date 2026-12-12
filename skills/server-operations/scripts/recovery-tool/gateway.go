@@ -15,7 +15,7 @@ import (
 
 const backupStaging = "/var/lib/server-backups"
 
-// VPS sends an uncompressed transport stream; the only gzip package is built on NAS.
+// VPS 发送未压缩的传输流；唯一的 gzip 归档包在 NAS 上统一构建。
 func gatewayStream(ctx context.Context, paths []string) (err error) {
 	if os.Geteuid() != 0 || len(paths) == 0 {
 		return errors.New("gateway-stream requires administrator SSH and explicit source roots")
@@ -86,7 +86,7 @@ func gatewayStage(id string) (string, error) {
 }
 
 func receiveGateway(ctx context.Context, c Config) error {
-	// Missing external media stops the job before any internal recovery data is staged.
+	// 若缺少外接存储介质，在任何内部恢复数据暂存之前即中止任务。
 	_, closeVolume, e := OpenExports(c, true)
 	if e != nil {
 		return e
@@ -149,7 +149,7 @@ func loadGateway(stage string) (Manifest, map[string]string, error) {
 	return m, blobs, nil
 }
 
-// The maintenance script acknowledges only after both SSH transports exit successfully.
+// 运维脚本仅在两端 SSH 传输均成功退出后才执行确认。
 func acceptGateway(ctx context.Context, c Config, id string) error {
 	stage, e := gatewayStage(id)
 	if e != nil {

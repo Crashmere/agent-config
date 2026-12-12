@@ -8,45 +8,45 @@ import { pipeline } from 'node:stream/promises';
 import { connect, Failure, assert, input, jsonInput, outputFile, json, positiveID } from './runtime.mjs';
 import { formatTools, applyPatch, select, walk, hash, canonical } from './document.mjs';
 
-const help = `Yuyan personal document tool (Node >=22; no dependencies installed by this command).
+const help = `Yuyan 个人文档工具（需要 Node >=22；本命令不会自动安装依赖）。
 
 node <skill>/scripts/yuyan-doc.mjs <command> [options]
 
-doctor                              Check local schema and service connection
-schema [--node TYPE]                 Describe actual node/mark attributes
-api --path PATH [--method GET]       Existing JSON API; PATH is relative to api/
-    [--input body.json] [--confirm]  See references/api.md for allowed writes
+doctor                              检查本地 schema 与服务连通性
+schema [--node TYPE]                 查看实际节点/mark 属性定义
+api --path PATH [--method GET]       调用既有 JSON API；PATH 相对于 api/
+    [--input body.json] [--confirm]  允许的写入端点见 references/api.md
 read --doc ID_OR_URL [--out snapshot.json]
     [--scope full|outline|node|section|keyword] [--path 2/0] [--keyword TEXT]
-    [--format json|markdown]        Snapshot always contains complete original JSON
+    [--format json|markdown]        快照始终包含完整原始 JSON
 validate --input FILE [--format json|markdown] [--out content.json]
 calendar --input FILE --format string|json [--out FILE]
-                                   Convert one calendar node to a portable string or back; local only
+                                   在单个日历节点与便携字符串间互转；仅本地运行
 create --book ID [--title TITLE] [--parent ID] [--kind doc|group]
     [--input FILE --format json|markdown | --template ID [--work-month YYYY-MM]] [--out snapshot.json]
 edit --snapshot FILE --patch FILE [--out next-snapshot.json]
-drawing --input spec.json --out NEW_DIRECTORY  Generate with the local engine; no production write
+drawing --input spec.json --out NEW_DIRECTORY  用本地引擎生成绘图；不写入生产服务
 upload --input FILE [--kind image|attachment|drawing] [--name NAME]
 download --src /assets/...|/attachments/...|/drawings/ID/file|preview --out FILE
 export --doc ID_OR_URL --out NEW_DIRECTORY
-preview-setup                       Prepare a cached local build (no installs)
+preview-setup                       准备缓存的本地预览构建（不安装依赖）
 preview --snapshot FILE --out NEW_DIRECTORY
     [--scope section --path 3] [--viewport 1280x900,375x667] [--full-page]
     [--media-map FILE] [--media-dir DIRECTORY] [--offline]
     [--browser webkit|chromium] [--theme light|dark]
 
-Common: --repo PATH (default YUYAN_REPO, ~/src/Yuyan, or ~/ali/Yuyan)
-        --ssh ALIAS (default YUYAN_SSH or vps; uses an ephemeral SSH tunnel)
-        --server URL (YUYAN_SERVER; bypass SSH, useful for isolated instances)
-        --public-url URL (YUYAN_PUBLIC_URL; document links)
-        --cookie-file FILE (optional one-line Cookie header; never print it)
-        --timeout MS (default 120000; 0 removes the total deadline)
-                     Preview: 45000; setup: 180000; drawing: 60000; all require 1000–600000
-        --dry-run (validate and preview writes without sending them)
-        --confirm (only after the user's deletion/restore/dissolve/extract/conversion request is clear)
-FILE may be - for stdin except upload/snapshot. Output files must not exist.
-Patches use text, attrs, replace, splice; see references/editing.md.
-JSON success on stdout; JSON error on stderr with nonzero exit. Never retry writes blindly.
+通用选项：--repo PATH（默认 YUYAN_REPO、~/src/Yuyan 或 ~/ali/Yuyan）
+          --ssh ALIAS（默认 YUYAN_SSH 或 vps；建立临时 SSH 隧道）
+          --server URL（YUYAN_SERVER；绕过 SSH，适合隔离实例）
+          --public-url URL（YUYAN_PUBLIC_URL；用于生成文档链接）
+          --cookie-file FILE（可选单行 Cookie 请求头；切勿打印）
+          --timeout MS（默认 120000；0 表示不设总超时）
+                       预览默认 45000，构建准备 180000，绘图 60000；均须在 1000–600000 之间
+          --dry-run（本地校验并预览写入请求，不实际发送）
+          --confirm（仅在用户明确要求删除/恢复/解散/提取/转换后传入）
+除 upload/snapshot 外，FILE 可传 - 从标准输入读取。输出文件必须尚不存在。
+补丁支持 text、attrs、replace、splice；详见 references/editing.md。
+成功时在 stdout 输出 JSON；失败时在 stderr 输出 JSON 并以非零状态码退出。切勿盲目重试写操作。
 `;
 const strings = ['repo', 'ssh', 'server', 'public-url', 'cookie-file', 'timeout', 'node', 'path', 'method', 'input', 'doc', 'out', 'scope', 'keyword', 'format', 'book', 'title', 'parent', 'kind', 'template', 'work-month', 'snapshot', 'patch', 'name', 'src', 'viewport', 'media-map', 'media-dir', 'browser', 'theme'];
 let parsed;
@@ -97,7 +97,7 @@ async function exportMedia(content, publicBase) {
     const src = '/' + match[1];
     let resource = resources.get(src);
     if (!resource) {
-      // Keep even long Unicode attachment names within common filesystem component limits.
+      // 即使包含超长 Unicode 附件名，也将其限制在常见文件系统单段文件名长度上限内。
       let label = basename((name || url.searchParams.get('name') || 'attachment').replaceAll('\\', '/')).replace(/[^\p{L}\p{N}._-]/gu, '_');
       const extension = /\.[a-zA-Z0-9]{1,12}$/.exec(label)?.[0] ?? '';
       let stem = extension ? label.slice(0, -extension.length) : label;
@@ -109,7 +109,7 @@ async function exportMedia(content, publicBase) {
     links.set(href, resource.path + url.hash);
   }
   const entries = walk(content);
-  // Prefer card metadata when the same file also appears as a text link.
+  // 同一文件同时以卡片和文本链接出现时，优先采用卡片元数据。
   for (const { node } of entries) if (['image', 'attachment'].includes(node.type)) add(node.attrs.src, node.attrs.name);
   for (const { node } of entries) for (const mark of node.marks ?? []) if (mark.type === 'link') add(mark.attrs?.href);
   for (const { node } of entries) if (node.type === 'drawing') add(node.attrs.src);
@@ -130,7 +130,7 @@ async function api() {
   assert(o.path && !o.path.startsWith('/') && !o.path.split('?')[0].includes('..') && !o.path.split('?')[0].includes('%') && !o.path.includes('\\'), 'Use a relative API path, e.g. books/1/tree. Put query values in a URL-encoded query.');
   const method = (o.method || 'GET').toUpperCase();
   const route = o.path.split('?')[0];
-  // A bounded escape hatch for product operations; document content always uses validated commands.
+  // 面向产品级操作的受限白名单入口；文档正文始终走经校验的专用命令。
   const read = /^(meta|books(?:\/\d+(?:\/tree)?)?|book-groups|recent|stats|titles|link-targets|search|trash|templates(?:\/[a-f0-9]{32})?|docs\/\d+(?:\/view|\/preview|\/backlinks|\/versions|\/recent-changes)?|versions\/\d+(?:\/view)?|attachments\/[a-f0-9]{32}\/preview|drawings\/[a-f0-9]{32})$/;
   const writes = {
     POST: /^(books|templates|docs\/batch|docs\/\d+\/(move|dissolve|extract|restore|snapshot)|books\/\d+\/(restore|to-group)|versions\/\d+\/restore)$/,

@@ -1,33 +1,33 @@
-# Local TraeX History
+# 本地 TraeX 历史
 
-The current extractor targets the TraeX / traecli `~/.trae/cli/` layout verified in this environment; it does not promise compatibility with all Trae IDEs. Honor TRAECLI_HOME, or cli under TRAE_HOME.
+当前提取脚本面向本环境已验证的 TraeX / traecli `~/.trae/cli/` 目录结构，不保证兼容所有 Trae IDE。脚本会遵循 `TRAECLI_HOME` 环境变量，或 `TRAE_HOME` 下的 `cli` 子目录。
 
-## Verified sources
+## 已验证的数据来源
 
-- `state_5.sqlite`: thread IDs, sources, names/titles, and rollout paths.
-- `thread_history_1.sqlite`: the `thread_items.userMessage` projection, including message creation times in milliseconds and structured content.
-- `sessions/**/rollout-*.jsonl`: older `event_msg.user_message` and newer `history_mutation` entries, which can supplement materials lacking projections.
+- `state_5.sqlite`：线程 ID、来源、名称/标题与 rollout 路径。
+- `thread_history_1.sqlite`：`thread_items.userMessage` 投影，包含毫秒级消息创建时间与结构化内容。
+- `sessions/**/rollout-*.jsonl`：旧版 `event_msg.user_message` 与新版 `history_mutation` 条目，可用于补充缺少投影的材料。
 
-Open databases with mode=ro / query_only; do not modify source files or journal mode. When a consistent copy is needed, use the SQLite backup API instead of copying only the main file of a WAL database.
+请使用 `mode=ro` / `query_only` 打开数据库，切勿修改源文件或日志模式。需要制作一致性副本时，应使用 SQLite backup API，而非仅复制 WAL 数据库的主文件。
 
-## Counting rules and limitations
+## 计数规则与局限
 
-1. Process only the user's own interactive threads with source=cli. Skip exec and subagent threads by default; define a separate counting policy if automated tasks need to be included.
-2. Prefer structured user message projections when present, without also adding raw log counts. Raw user-role entries may be AGENTS instructions, environment information, skills, compaction summaries, or replays.
-3. Without a projection, accept only explicit `event_msg.user_message` entries or messages containing `user.text` and an original `create_time`. Use original timestamps and local content fingerprints to remove obvious replays; mark fallback counts estimated.
-4. Compaction regenerates item IDs, so IDs alone cannot deduplicate messages. In an observed long task, 81 user snippets and 27 distinct user.text item IDs corresponded to only 1 original creation time and 1 projected input.
-5. Mark projections containing rollback/revision controls estimated. A projection may retain only the currently visible path and cannot guarantee all inputs ever sent and later rolled back are included; keep import coverage partial.
-6. Format migrations, inherited branches, and older timestamp precision may create duplicates that cannot be judged automatically. Review specific conversations when clear anomalies appear; do not broaden fuzzy deduplication to hide differences.
-7. Group by user message time; do not filter out later-resumed old conversations by the rollout file's creation date. The script checks all available interactive threads before filtering by the requested dates.
-8. Do not estimate time spent. First/last fields store only recoverable message timestamps, with time=observed_timestamps and spans=[].
-9. Older projections with created_at_ms=0 have unknown timestamps; do not interpret them as 1970 and silently discard them through date filtering. If all timestamps in a user projection are zero and the raw log still exists, replace the entire projection with explicit user events from the log, keep estimated, and do not add the two together; old projections may contain only the latter part of a conversation. For other projected messages lacking send times, use thread_turns.started_at to establish the turn's date when possible, set time=date_only and first/last times to null, and do not treat turn start as the send timestamp. If even the date cannot be established, fail explicitly instead of guessing.
-10. When a rollout is missing, still inspect the message projection; preserve the projection and turn metadata in the archive and note that the original log is missing. Do not skip messages that remain recoverable. Do not infer send counts from titles or empty conversation metadata alone.
-11. Very old history_mutation.append entries may contain only turn_id, without content_item_kinds / create_time or a projection. The script places these candidates in unresolved_legacy_threads in the context and returns requires_manual_review; do not automatically count raw user roles or report completion as empty history. Review raw lines individually, distinguish real input from AGENTS instructions, skill reminders, and compaction summaries, recover only confirmed initial append entries, and record line numbers and item_id as private evidence. Do not count replace replays again; keep supplemental records estimated and also supplement the full archives.
+1. 仅处理用户自己的 `source=cli` 交互式线程。默认跳过 `exec` 与子代理线程；若需纳入自动化任务，请另行制定计数策略。
+2. 存在结构化用户消息投影时优先使用投影，不要再叠加原始日志计数。原始日志中的 `user` 角色条目可能是 AGENTS 指令、环境信息、技能内容、压缩摘要或重放。
+3. 无投影时，仅接受显式的 `event_msg.user_message` 条目，或同时包含 `user.text` 与原始 `create_time` 的消息。结合原始时间戳与本地内容指纹去除明显重放，并将回退计数标为 `estimated`。
+4. 上下文压缩会重新生成 item ID，因此不能单靠 ID 去重。在一次实测的长任务中，81 条用户片段和 27 个不同的 `user.text` item ID 实际仅对应 1 个原始创建时间和 1 次投影输入。
+5. 包含回退/修订控件的投影须标为 `estimated`。投影可能仅保留当前可见路径，无法保证包含所有曾发送但后来被回退的输入；导入的 `coverage` 保持 `partial`。
+6. 格式迁移、继承分支与早期时间戳精度差异可能产生无法自动判定的重复。遇到明显异常时请核查具体对话，不要放宽模糊去重来掩盖差异。
+7. 按用户消息时间分组，不要按 rollout 文件的创建日期过滤掉后续恢复的旧对话。脚本会先检查全部可用的交互式线程，再按请求日期过滤。
+8. 不要估算耗时。首末时间字段仅保存可恢复的消息时间戳，且 `time=observed_timestamps`、`spans=[]`。
+9. 早期投影中 `created_at_ms=0` 表示时间戳未知；不要把它当作 1970 年并通过日期过滤静默丢弃。如果某条对话的用户投影时间戳全为零且原始日志仍在，则用日志中的显式用户事件替换整份投影、保持 `estimated`，且不要把两者相加（旧投影可能只保留对话后半段）。对于其他缺少发送时间的投影消息，若可通过 `thread_turns.started_at` 确定轮次日期，则设为 `time=date_only` 并将首末时间置为 `null`，不要把轮次开始时间当作发送时间戳；若连日期都无法确定，则明确报错而不是猜测。
+10. rollout 缺失时仍须检查消息投影；在存档中保留投影与轮次元数据并注明原始日志缺失。不要跳过仍可恢复的消息，也不要仅凭标题或空的对话元数据推断发送次数。
+11. 非常早期的 `history_mutation.append` 条目可能仅含 `turn_id`，没有 `content_item_kinds` / `create_time` 也没有投影。脚本会将这类候选放入上下文的 `unresolved_legacy_threads` 并返回 `requires_manual_review`；不要自动统计原始 `user` 角色，也不要当成空历史报告完成。应逐行人工/代理复核原始日志，区分真实输入与 AGENTS 指令、技能提醒和压缩摘要，仅恢复已确认的初次 append 条目，并将行号与 `item_id` 记作私有证据。不要重复计算 `replace` 重放；补充记录保持 `estimated`，并同步补齐完整存档。
 
-Output includes candidate calendar JSON, review context with a few user snippets and legacy-format candidates requiring verification, and full per-conversation `.jsonl.gz` archives referenced by `archives/index.json`. Archives save normalized messages for all available user, AI, tool, and system events, and preserve available rollout snapshots, projections, and raw turn rows byte for byte; they do not save only user sends. Zero message timestamps become null in the normalized archive, while raw rows retain their zero values. Archive sampling is not limited by `max-snippets`; counting still follows the rules above.
+输出包括：候选日历 JSON、包含少量用户片段与待核查旧格式候选的审阅上下文，以及由 `archives/index.json` 引用的按对话分拆的完整 `.jsonl.gz` 存档。存档保存所有可用的用户、AI、工具与系统事件的规范化消息，并按字节原样保留可用的 rollout 快照、投影与原始轮次行，而不只是保存用户发送。零值消息时间戳在规范化存档中变为 `null`，原始行则保留其零值。存档采集不受 `max-snippets` 限制，计数仍遵守前述规则。
 
-Archive each selected conversation together with its context outside the date range. The default archive directory is archives beside the candidate file; override it with `--archive-out-dir`. Use `--summary-only` only when the user explicitly requests summaries alone. Prefer projections for reading; preserve revisions, replays, and unfinished final lines in raw rollouts for future parsing.
+归档所选对话时应包含日期范围之外的完整上下文。默认存档目录为候选文件同级的 `archives`，可通过 `--archive-out-dir` 覆盖。仅在用户明确要求只要摘要时才使用 `--summary-only`。阅读时优先看投影；原始 rollout 中保留修订、重放与未完成末行，便于未来重新解析。
 
-Context is for summarization and must not be uploaded to the calendar API. Defaults are at most 8 snippets per record and 800 characters per snippet; when necessary, use `--max-snippets` and `--snippet-chars` to expand the specified scope, or conduct additional read-only investigation of one conversation.
+审阅上下文仅用于总结主题，严禁上传到日历 API。默认每条记录最多 8 个片段、每个片段 800 字符；必要时可用 `--max-snippets` 和 `--snippet-chars` 扩大指定范围，或对单个对话执行额外的只读排查。
 
-Locally active threads continue to change, so the extractor marks candidates for the current calendar day partial. After reviewing the snapshot available at extraction time, still judge organization progress according to SKILL.md and set final when appropriate. Add later content using stable IDs; do not leave a record perpetually pending merely because its conversation remains active. A successful script run does not justify changing completeness declarations to complete. Obtaining truly complete history first requires complete source retention and export coverage.
+本地活跃线程仍在持续变化，因此提取脚本会将当天的候选记录标为 `partial`。审阅提取时刻的可用快照后，仍应按 `SKILL.md` 判断整理进度并在合适时设为 `final`。后续新增内容通过稳定 ID 追加，不要仅仅因为对话仍处于活跃状态就让记录长期停留在待整理。脚本运行成功本身并不构成将完整性声明改为 `complete` 的依据；要声明真正完整的历史，前提是源端留存与导出覆盖本身完整。

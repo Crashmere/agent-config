@@ -1,4 +1,4 @@
 interface:
-  display_name: "Yuyan"
-  short_description: "Edit Yuyan documents with rich formatting and local previews"
-  default_prompt: "Use $yuyan-doc to find the target document in my knowledge base and write or edit it as requested, preserving existing formatting and media. Use local preview only when layout needs checking."
+  display_name: "Yuyan 文档"
+  short_description: "以富文本格式与本地预览编辑 Yuyan 文档"
+  default_prompt: "使用 $yuyan-doc 在我的知识库中找到目标文档并按要求编写或编辑，保留原有格式与媒体。仅在需要核查排版时使用本地预览。"

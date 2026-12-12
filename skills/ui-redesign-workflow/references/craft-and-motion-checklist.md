@@ -1,36 +1,36 @@
-# Visual Craft and Smoothness Checklist
+# 视觉质感与流畅度检查清单
 
-Use this checklist during **Stage 1 (UX & Aesthetic Critique)**, **Stage 2 (Interactive Prototypes)**, and **Stage 5 (Screenshot Visual Review)**. Adapt to the target product's brand and Design Tokens rather than forcing a single hardcoded palette.
+在 **第 1 阶段（UX 与美学诊断）**、**第 2 阶段（可交互原型）** 和 **第 5 阶段（截图视觉复核）** 使用本清单。应贴合目标产品的品牌调性与 Design Tokens，而非强套单一写死色板。
 
-## 1. Visual hierarchy and surface craft
+## 1. 视觉层级与界面质感
 
-- **Token discipline**: Drive colors, typography, radii, elevation, and z-index layers from shared Design Tokens (`tokens.css` or project theme) rather than ad-hoc hex values or magic z-index numbers.
-- **Typography and numeric alignment**: Distinguish primary title, metadata, and secondary labels by weight, scale, and contrast; use `tabular-nums` for counters, timestamps, dimensions, and progress indicators so numbers never jitter when updating.
-- **Breathing room and low visual noise**: Remove redundant chrome, nested borders, and always-on heavy scrims/overlays over media. Keep default states quiet and highlight only active filters, primary CTAs, or meaningful differences.
-- **Cohesive micro-states**: Design intentional empty states (icon/illustration, concise explanation, primary next action), non-jarring loading states, and clear error/retry states.
+- **Token 纪律**：颜色、字阶、圆角、阴影层级与 z-index 全部由共享 Design Tokens（`tokens.css` 或项目主题）驱动，杜绝零散的硬编码色值或魔法 z-index 数字。
+- **排版与数字对齐**：通过字重、字号与对比度清晰拉开主标题、元数据与次级标签的层级；计数器、时间戳、尺寸和进度指示统一使用 `tabular-nums`，避免数字跳变抖动。
+- **呼吸感与低视觉噪音**：移除冗余装饰框、层层嵌套边框以及常驻在媒体之上的厚重蒙层。默认态保持克制安静，仅突出当前激活的筛选项、主 CTA 或有意义的差异。
+- **一致的微状态设计**：认真设计空状态（图标/插画、简明说明、首要下一步操作）、不突兀的加载状态，以及清晰的错误与重试状态。
 
-## 2. Interaction smoothness and continuity
+## 2. 交互流畅度与连续性
 
-- **Optimistic, non-blocking mutations**: Single-item actions (dismiss, toggle, tag, delete-to-trash) update locally without locking the entire grid or forcing serial full-page refetches; pair destructive/reversible actions with clear undo affordances.
-- **State and context preservation**:
-  - Never trigger full-page reloads or blank white flashes while refreshing data; keep previous valid content visible and guard stale requests (e.g. `AbortController`).
-  - Maintain modal/drawer stacks (returning from a child confirmation or detail view restores the parent layer and scroll offset rather than dropping the user back to the list).
-  - Sync meaningful navigation/filter/pagination state to the URL (`replaceState` for incremental filter/page changes) so refresh and back navigation preserve context.
-- **Spatial continuity and motion grammar**: Keep transitions fast (`140-260ms`, smooth deceleration easing) and continuous so the eye tracks where controls move. Prefer shared sliding indicators over abrupt active-color toggles; use smooth height transitions (`grid-template-rows` or FLIP) for expandable panels, inline errors, and list collapses; use brief blur-opacity micro-swaps (`140-180ms`) for small inline status/button state changes (`Saving -> Saved`, `Copy -> Copied`); pair high-visibility counters with `tabular-nums` (and optional vertical digit reels for prominent KPIs or selection totals); and prefer in-place collapsible undo affordances over jarring row jumps.
-- **Interruptibility, restraint, and runtime budget**: Transitions must be interruptible and never block rapid consecutive clicks. Animate GPU-composited properties (`transform`, `opacity`, and small-area short-lived `filter: blur()`); avoid continuous blur loops, heavy shadows, or theatrical choreography inside text editors, long-form reading surfaces, battery-sensitive playback views, or lightweight table/ops tools. Reserve bespoke multi-stage choreography (such as card-stack folder drops or custom diff morphs) for at most 1-2 signature interactions per product, tuned in an interactive prototype. Always respect `prefers-reduced-motion` and set `inert` on exiting or collapsed subtrees.
+- **乐观且非阻塞的变更操作**：单项操作（忽略、切换、打标、移入回收站）在本地即时更新，不锁死整片网格，也不强制串行整页重拉；破坏性/可逆操作配以清晰的撤销入口。
+- **状态与上下文保持**：
+  - 刷新数据时绝不触发整页重载或白屏闪烁；保留上一次有效内容可见，并对过期请求做好防竞态保护（如 `AbortController`）。
+  - 维护弹窗/抽屉层级栈（从子确认弹窗或详情视图返回时，恢复父层级及滚动位置，而非把用户直接丢回列表页）。
+  - 将有意义的导航/筛选/分页状态同步到 URL（增量筛选/翻页使用 `replaceState`），确保刷新与浏览器后退能保留上下文。
+- **空间连续性与动效语法**：过渡保持干脆迅捷（`140-260ms`、顺滑减速缓动）且连续，让视线自然跟随控件移动。优先用共享滑动指示条替代生硬的激活色切换；可展开面板、行内报错与列表折叠采用平滑高度过渡（`grid-template-rows` 或 FLIP）；小范围行内状态/按钮文案切换（如 `Saving -> Saved`、`Copy -> Copied`）使用短暂模糊-透明度微切换（`140-180ms`）；醒目计数器配合 `tabular-nums`（关键 KPI 或已选总数可选配竖向滚动数字轮）；用就地可折叠的撤销条替代突兀的行跳动。
+- **可中断性、克制原则与性能预算**：过渡必须可随时中断，绝不阻塞连续快速点击。优先对 GPU 合成属性做动画（`transform`、`opacity` 以及小面积短时的 `filter: blur()`）；避免在文本编辑器、长文阅读面、电量敏感的播放视图或轻量表格/运维工具中使用持续模糊循环、重阴影或戏剧化编排。定制多阶段编排（例如卡片堆落入文件夹或定制 diff 形变）每个产品最多保留 1–2 处标志性交互，并在可交互原型中精细调校。始终尊重 `prefers-reduced-motion`，并对退场中或折叠隐藏的子树设置 `inert`。
 
-## 3. Dual-platform native ergonomics
+## 3. 双端原生人体工学
 
-- **Desktop (`1440×900`, `1100×800`)**:
-  - Avoid multi-line header wrapping or orphaned single buttons at intermediate widths (`1024–1280px`).
-  - Support fast keyboard workflows (`Esc` layered dismissal, `/` or `⌘K` search, arrow navigation) while strictly respecting active text inputs, IME composition, modifier keys, and project keyboard/focus rules in `AGENTS.md`.
-- **Mobile (`390×844`)**:
-  - Design for mobile-native ergonomics instead of shrinking desktop tables/dialogs: use bottom sheets for secondary panels/pickers, single-row horizontally scrollable filter pills, and multi-column compact grids where appropriate.
-  - Enforce `>= 44×44px` touch targets on module controls without leaking oversized rules into unrelated compact badges, and use `>= 16px` input font sizes to prevent mobile browser auto-zoom.
+- **桌面端（`1440×900`、`1100×800`）**：
+  - 避免在中等宽度（`1024–1280px`）出现顶栏多行折行或孤零零落单的按钮。
+  - 支持高效键盘流（`Esc` 逐层关闭、`/` 或 `⌘K` 搜索、方向键导航），同时严格尊重当前文本输入态、IME 组合输入、修饰键以及 `AGENTS.md` 中的项目键盘与焦点规则。
+- **移动端（`390×844`）**：
+  - 按移动原生人体工学重新设计，而不是把桌面表格/弹窗硬缩小：次级面板与选择器采用底部抽屉（bottom sheet）、筛选胶囊用单行横向滚动、合适场景采用多列紧凑网格。
+  - 确保模块控件触摸热区 `>= 44×44px`（且不外泄影响到无关紧凑徽章），输入框字号 `>= 16px` 以防移动浏览器自动放大。
 
-## 4. Visual screenshot inspection gates (Stage 5)
+## 4. 视觉截图检查闸门（第 5 阶段）
 
-When inspecting desktop and mobile screenshots via `read_file`:
-1. Confirm zero text clipping, unintended wrapping, overlapping controls, or viewport overflow.
-2. Judge aesthetic balance: alignment, card/list rhythm, contrast on both light and dark surfaces, and icon/label spacing.
-3. Verify key interactive states (empty/loaded, active filter, modal/drawer open, mobile bottom sheet) look crafted rather than patched.
+通过 `read_file` 审查桌面与移动端截图时：
+1. 确认零文字截断、无意外折行、无控件重叠、无视口横向溢出。
+2. 评判美学平衡：对齐精度、卡片/列表节奏、亮暗表面对比度以及图标与标签间距。
+3. 确认关键交互态（空态/已加载、激活筛选、弹窗/抽屉展开、移动端底部抽屉）呈现精心打磨的质感，而非临时补丁拼凑感。

@@ -1,37 +1,37 @@
 ---
 name: windows-ssh
-description: "Operate authorized remote Windows PCs over OpenSSH: setup, CMD/PowerShell, file transfer, encoding, and logs."
+description: "通过 OpenSSH 安全操作经授权的远程 Windows 电脑，涵盖配置、CMD/PowerShell 执行、文件传输、编码与日志排查。"
 ---
 
-# Windows SSH
+# Windows SSH 远程操作
 
-Treat SSH as the transport layer for a user-authorized Windows computer. Keep host-specific addresses, usernames, keys, and secrets outside this skill.
+将 SSH 视为经用户授权的 Windows 电脑的传输层。不要将具体主机的地址、用户名、密钥或凭据写入本技能。
 
-## Workflow
+## 工作流
 
-1. Determine the target as an explicit `user@host`. If the host is known but the username is not, first try one non-interactive public-key connection as `administrator@host`; `Administrator` is the conventional built-in administrator account name on English Windows, and SSH username matching is normally case-insensitive. Treat it only as a candidate because the account may be disabled, renamed, or localized. If it fails, do not enumerate more usernames; inspect known configuration or ask the user. If the host is unknown, inspect the local route and neighbor table, then probe only the user's local network and only for the requested service. Account for VPN route changes; do not assume matching Wi-Fi names guarantee direct reachability.
-2. Check SSH non-interactively before changing either machine:
+1. 将目标明确为 `user@host`。如果已知主机但不知道用户名，先尝试一次以 `administrator@host` 进行的非交互式公钥连接；`Administrator` 是英文版 Windows 上常规的内置管理员账户名，且 SSH 用户名匹配通常不区分大小写。仅将其作为候选尝试，因为该账户可能被禁用、重命名或本地化。若尝试失败，不要枚举更多用户名；应检查已知配置或询问用户。如果主机也未知，检查本地路由表和邻居表，然后仅在用户的本地网络内、且仅针对所请求的服务进行探测。考虑 VPN 路由变化的影响；不要假设连接到同名 Wi-Fi 就一定能够直连。
+2. 在改动任何一台机器之前，先以非交互方式测试 SSH 连通性：
 
    ```bash
    ssh -o BatchMode=yes -o ConnectTimeout=5 user@host 'whoami'
    ```
 
-   Confirm the host key through a trusted channel on first contact. Never disable host-key checking merely to make a connection succeed.
-3. If Windows SSH is not ready, read [references/windows-openssh.md](references/windows-openssh.md) and give the user the preparation commands. Make firewall rules no broader than required by the user's network and access goal.
-4. Establish facts before mutation. Run `scripts/inspect-windows.ps1` through the uploaded-script pattern below and use its JSON output to identify Windows, PowerShell, SSH, encoding, architecture, network, and privilege state.
-5. Execute the requested work with the least privilege required. Keep application-specific decisions in the applicable skill; this skill governs connection, command transport, file transfer, quoting, and verification.
-6. Verify the actual remote state after each material change. Do not treat an SSH exit code alone as proof when a port, file, process, service, or scheduled task can be checked directly.
+   首次连接时通过可信渠道核对主机密钥指纹。绝不要仅仅为了让连接成功而禁用主机密钥校验。
+3. 如果 Windows SSH 尚未就绪，阅读 [references/windows-openssh.md](references/windows-openssh.md) 并向用户提供准备命令。防火墙规则的开放范围不得超出用户的网络与访问目标所需。
+4. 先查明事实再做变更。按后文的“上传脚本”模式运行 `scripts/inspect-windows.ps1`，利用其 JSON 输出识别 Windows、PowerShell、SSH、编码、架构、网络与权限状态。
+5. 以所需的最小权限执行请求的工作。应用层面的决策归属对应的专项技能；本技能负责连接、命令传输、文件传输、引号转义与状态验证。
+6. 每次实质性变更后验证远程真实状态。只要可以直接检查端口、文件、进程、服务或计划任务，就不要仅凭 SSH 退出码认定成功。
 
-## Choose the remote command path
+## 选择远程命令执行路径
 
-- Use a simple remote command for short commands without PowerShell pipelines, nested quoting, script blocks, redirection, or `$` variables.
-- Invoke Windows PowerShell explicitly when its semantics are required:
+- 对于不含 PowerShell 管道、嵌套引号、脚本块、重定向或 `$` 变量的简短命令，直接使用简单远程命令。
+- 需要 PowerShell 语义时，显式调用 Windows PowerShell：
 
   ```bash
   ssh user@host powershell.exe -NoProfile -NonInteractive -Command '<simple command>'
   ```
 
-- For complex PowerShell, write a local `.ps1`, copy it with `scp`, and invoke it with `-File`. Prefer this over adding more escaping:
+- 对于复杂的 PowerShell 逻辑，先在本地编写 `.ps1` 文件，通过 `scp` 上传后使用 `-File` 执行。优先采用该方式，而不是层层叠加转义：
 
   ```bash
   scp ./task.ps1 user@host:C:/Windows/Temp/task.ps1
@@ -39,20 +39,20 @@ Treat SSH as the transport layer for a user-authorized Windows computer. Keep ho
     -ExecutionPolicy Bypass -File C:/Windows/Temp/task.ps1
   ```
 
-- Put parameters in a separate JSON file when they contain arbitrary user text or many special characters. Parse the JSON inside the remote script rather than interpolating it into a command line.
-- Use Windows-compatible remote paths such as `C:/path/file`. Quote paths with spaces at the layer that consumes them.
+- 当参数包含任意用户文本或大量特殊字符时，将参数放入单独的 JSON 文件中，在远程脚本内解析 JSON，而不是把它们拼接进命令行。
+- 使用兼容 Windows 的远程路径格式（例如 `C:/path/file`）。包含空格的路径应在使用该路径的对应层级加引号。
 
-## Transfer files safely
+## 安全传输文件
 
-- Use `scp` or `sftp` for normal transfers. Resolve the exact source and destination first.
-- Compare byte length after transferring large files; use SHA-256 when integrity matters.
-- Upload a new file beside an existing destination, verify it, then replace the destination. Do not overwrite important configuration blindly.
-- Do not use hard links as a substitute for moving or copying user data unless the user explicitly requests shared storage semantics.
-- Remove temporary remote scripts after successful use when they contain task-specific data. Never upload private keys or credentials.
+- 常规传输使用 `scp` 或 `sftp`。传输前先明确确切的源路径和目标路径。
+- 传输大文件后核对字节长度；对完整性要求高时核对 SHA-256。
+- 向已有目标位置上传新文件时，先上传到目标旁边的临时文件，验证无误后再替换原目标。不要盲目覆盖重要配置。
+- 除非用户明确要求共享存储语义，否则不要用硬链接代替移动或复制用户数据。
+- 包含任务特定数据的临时远程脚本在使用成功后应及时删除。绝不要上传私钥或凭据。
 
-## Handle Windows output and encoding
+## 处理 Windows 输出与编码
 
-- Prefer structured JSON output from PowerShell:
+- 优先让 PowerShell 输出结构化 JSON：
 
   ```powershell
   [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -60,22 +60,22 @@ Treat SSH as the transport layer for a user-authorized Windows computer. Keep ho
   $result | ConvertTo-Json -Depth 5 -Compress
   ```
 
-- Set UTF-8 inside the remote PowerShell process instead of relying on `chcp` from a different shell process.
-- Save uploaded Windows PowerShell 5.1 scripts as UTF-8 with BOM when they contain non-ASCII text. Prefer ASCII-only operational scripts when practical.
-- Treat mojibake as a transport/display problem first. Confirm the underlying command result through exit status, JSON, or a second read before changing the remote system.
+- 在远程 PowerShell 进程内部设置 UTF-8，而不是依赖另一个 Shell 进程里的 `chcp`。
+- 如果要上传的 Windows PowerShell 5.1 脚本包含非 ASCII 字符，请保存为带 BOM 的 UTF-8（UTF-8 with BOM）。条件允许时优先编写纯 ASCII 的运维脚本。
+- 遇到乱码（mojibake）时，首先将其视为传输或显示编码问题。通过退出状态、JSON 或二次读取确认命令真实结果，再决定是否改动远程系统。
 
-## Persistence and access boundaries
+## 持久化与访问边界
 
-- Distinguish enabling OpenSSH, configuring key authentication, opening a firewall rule, creating a scheduled task, and exposing a machine beyond its LAN. They are separate changes with different risk.
-- Do not expose port 22 through a router, public IP, tunnel, or third-party network without explicit authorization.
-- Before changing `sshd_config`, back it up, validate the new configuration when supported, restart the service, and verify a second connection before closing the current session.
-- For administrator key authentication, account for Windows OpenSSH's `administrators_authorized_keys` behavior; follow [references/windows-openssh.md](references/windows-openssh.md).
-- Do not disable antivirus, firewall, Smart App Control, execution policy, or other security controls globally as a generic troubleshooting step.
+- 明确区分启用 OpenSSH、配置密钥认证、开放防火墙规则、创建计划任务以及将机器暴露到局域网之外。这些是风险各不相同的独立变更。
+- 未经明确授权，不要通过路由器端口映射、公网 IP、隧道或第三方网络暴露 22 端口。
+- 修改 `sshd_config` 前，先备份原文件，在支持的情况下校验新配置，重启服务，并在关闭当前会话前验证第二条独立连接能够登录。
+- 配置管理员公钥认证时，注意 Windows OpenSSH 的 `administrators_authorized_keys` 机制；遵循 [references/windows-openssh.md](references/windows-openssh.md)。
+- 不要把全局关闭杀毒软件、防火墙、Smart App Control、执行策略或其他安全防护当作常规排障手段。
 
-## Safety
+## 安全要求
 
-- Confirm exact targets before deleting, overwriting, stopping services, changing firewall rules, or altering authentication.
-- Preserve the user's unrelated files, processes, firewall rules, scheduled tasks, and local changes.
-- Do not print private keys, passwords, tokens, or complete sensitive configuration. Public keys may be printed when the user requests them.
-- Avoid embedding host-specific facts in repository files or reusable scripts.
-- Report the target, commands or scripts used, persistent changes, verification evidence, and any remaining user action.
+- 执行删除、覆盖、停止服务、修改防火墙规则或更改认证配置前，先确认确切目标。
+- 保留用户无关的文件、进程、防火墙规则、计划任务和本地更改。
+- 不要打印私钥、密码、令牌或完整的敏感配置。仅在用户要求时可以打印公钥。
+- 避免将具体主机的信息硬编码进仓库文件或可复用脚本中。
+- 汇报目标主机、使用的命令或脚本、产生的持久化变更、验证证据以及仍需用户完成的操作。

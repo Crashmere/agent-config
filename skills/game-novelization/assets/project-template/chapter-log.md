@@ -1,37 +1,37 @@
-# Chapter log
+# 章节记录
 
-Internal temporary working file. Do not deliver with the novel; clean up after this task according to the skill's rules.
+内部临时工作文件。不得随小说交付；任务完成后按技能规则清理。
 
-- Chapter number / prose path:
-- Status: draft / awaiting verification / reviewed (keep the actual status)
-- Explicit user confirmation: unconfirmed / confirmed (not a required prerequisite for ordinary continuation)
+- 章节号 / 正文路径：
+- 状态：草稿 / 待核实 / 已复核（保留实际状态）
+- 用户明确确认：未确认 / 已确认（非日常续写必需前提）
 
-## Actual chapter coverage
+## 本章实际覆盖
 
-| Event ID | Completed stages and results | Source and location | Full/partial coverage | Remaining content |
+| 事件 ID | 已完成阶段与结果 | 来源与位置 | 完全/部分覆盖 | 剩余内容 |
 |---|---|---|---|---|
 
-## Relationship to the original
+## 与原作的关系
 
-- Compression/summary and preserved causality:
-- Novelization additions with later effects (not original evidence):
-- Explicit user adaptation choices:
-- Unresolved facts or deliberate original ambiguity:
+- 压缩/概括及保留的因果：
+- 影响后续的小说化补充（非原作证据）：
+- 用户明确选定的改编：
+- 未解决事实或原作刻意留白：
 
-## Checks
+## 检查记录
 
-- Fidelity: evidence, events, and results checked / unverified scope
-- Continuity: characters, information, items, injuries, location, and time
-- Expression: specific narrative problems, completed local revisions, and preserved functional choices (no scoring or requirement to make changes)
-- Polishing recheck: whether negation/conditions/certainty, dialogue commitments, foreshadowing, character knowledge, and facts remain consistent
-- Original style and detail allocation: current scene's tone/rhythm, key details, and basis for compression
-- Video evidence (if any): actual time ranges viewed, observations used, and audio/subtitle limits
-- Character count and counting convention (record only when required):
+- 忠实度：已核查的证据、事件与结果 / 未核查范围
+- 连贯性：人物、信息、物品、伤势、地点与时间
+- 表达：具体叙事问题、已完成的局部修订及保留的功能性选择（不打分，也不强制修改）
+- 润色复查：否定/条件/确定度、对话承诺、伏笔、角色认知与事实是否保持一致
+- 原作风格与详略分配：当前场景基调/节奏、关键细节与压缩依据
+- 视频证据（如有）：实际查看的时间段、采用的观察以及音频/字幕限制
+- 字数与统计口径（仅在有要求时记录）：
 
-## State changes
+## 状态变化
 
-- Chapter start → ending:
-- Information learned / material that cannot yet be revealed:
-- Changes to characters, items, abilities, relationships, or promises:
-- Next event / stopping point:
-- Whether official continuation state may advance and why:
+- 本章起点 → 结尾：
+- 获知信息 / 尚不可揭示内容：
+- 人物、物品、能力、关系或承诺的变化：
+- 下一事件 / 落点：
+- 正式续写状态能否推进及原因：

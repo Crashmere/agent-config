@@ -1,9 +1,6 @@
-# Add Materials Without Redownloading Audio
+# 无需重下音频的素材补全
 
-Read actual local metadata before querying. Match its song/version to the chosen
-lyric and album cover; filenames and old manifests alone do not establish the
-current file. Acquire only missing/requested materials through [lyrics](lyrics.md)
-and [covers](covers.md). Do not record or redownload otherwise valid audio.
+发起查询前，先读取本地音频的实际元数据。依据实际曲目与版本去匹配目标歌词和专辑封面；仅凭文件名或历史清单无法确认当前文件内容。只通过 [歌词获取](lyrics.md) 与 [封面获取](covers.md) 补齐缺失或新请求的素材，不要重新录制或重新下载本身完好的音频。
 
 ## FLAC / MP3
 
@@ -12,17 +9,9 @@ node "$SKILL/scripts/retag.mjs" --source "$ORIGINAL_AUDIO" --out "$NEW_AUDIO" \
   --lyrics "$WORK/lyrics/lyrics.json" --cover "$WORK/cover/cover.jpg"
 ```
 
-Omit either material when not requested; an existing picture is retained when
-there is no new cover. A raw TXT/LRC is also accepted. Check the source identity
-and any `timingCheck` failures before using a result. The helper performs no
-network calls or automatic matching. It retains readable input metadata, writes
-FLAC `LYRICS` or MP3 `USLT`, and verifies full decoding, unchanged audio packets,
-audio properties, lyric readback and cover presence before publishing a new file.
-It never replaces the original or changes the native FLAC/MP3 codec. FFmpeg's
-metadata round trip is not a promise to preserve every nonstandard ID3 frame;
-keep the original for recovery. Use `--cover-size max` only when requested.
+仅请求其中一项素材时可省略另一项；未提供新封面时会保留原有内嵌图片。`--lyrics` 也接受原始 TXT/LRC 文件。使用结果前先核查来源身份与 `timingCheck` 中的任何异常。该脚本不发起网络请求，也不做自动匹配；它会保留可读的输入元数据，写入 FLAC `LYRICS` 或 MP3 `USLT`，并在发布新文件前依次验证完整解码、音频数据包未改动、音频属性一致、歌词回读匹配与封面存在。脚本绝不覆盖原文件，也不改变原生 FLAC/MP3 编码。FFmpeg 的元数据往返复制并不保证保留所有非标准 ID3 帧，因此务必保留原文件以便恢复。仅在用户明确要求时才传入 `--cover-size max`。
 
-For Apple FLACs with retained catalog/TTML bundles, prefer the native helper:
+对于保留了目录与 TTML 素材包的 Apple FLAC，优先使用原生 Python 辅助脚本：
 
 ```sh
 "$PACKAGING_PYTHON" "$SKILL/scripts/apple/enrich_flac.py" \
@@ -30,36 +19,14 @@ For Apple FLACs with retained catalog/TTML bundles, prefer the native helper:
   --lyrics-dir "$APPLE_MATERIALS" --lyrics-display bilingual --lyrics-language zh-Hans
 ```
 
-It validates the namespaced catalog identity, reuses that file's existing lyric
-alignment, preserves other metadata/artwork, and verifies both native audio frames
-and fully decoded PCM before publishing without overwrite. Default display is
-`original`; `bilingual` pairs complete official translations by TTML paragraph
-keys; `translation` is explicit translated-only display. Missing/incomplete
-requested translations stop publication. Original and translated text are retained
-in separate tags and source files. Never reuse another song's recording offset.
+该脚本会核验带命名空间的目录身份、复用原文件已有的歌词对齐信息、保留其余元数据与封面，并在无覆盖发布前同时核验原生音频帧哈希与完整解码 PCM 哈希。默认展示模式为 `original`；`bilingual` 会按 TTML 段落 key 配对完整官方译文；`translation` 为显式纯译文展示。若请求的译文缺失或不完整，则中止发布。原文与译文分别保存在独立标签和源文件中。切勿复用其他歌曲的录音对齐偏移量。
 
-Apple `lyrics.json` can also be used for its selected original-language variant.
-For raw TXT/LRC inputs, `retag.mjs` updates primary/synced/plain display fields
-together and clears stale enhanced display fields. Use the native Apple helper
-when provenance, language, enhanced timing and separate variants must be retained.
-Raw TTML/YRC remain separate because player support differs.
+Apple 生成的 `lyrics.json` 也可用于嵌入其选定的原文变体。处理原始 TXT/LRC 输入时，`retag.mjs` 会同步更新主展示/同步/纯文本展示字段，并清除过时的逐字展示字段。需要保留完整来源信息、语言标记、逐字时间轴与独立变体时，请使用上述原生 Apple 辅助脚本。由于各播放器支持情况不一，原始 TTML/YRC 保持独立存储。
 
-After confirmed replacement, retain the pre-edit original and update local task
-receipts to identify the new file. Existing Lilt songs must use a guarded lyric
-PATCH (expected audio/lyric versions) rather than duplicate upload recognition;
-verify both catalog text and audio tags, unchanged sound, and preserved track ID.
+确认替换完成后，仍应保留编辑前的原文件，并更新本地任务回执指向新文件。对于 Lilt 中已存在的曲目，必须使用带版本保护的歌词 PATCH 接口（校验预期音频/歌词版本），而不要依赖重复上传识别；完成后同时核验目录歌词文本、音频标签、未改动的声音内容以及保留不变的曲目 ID。
 
-## Existing NetEase journal
+## 存量网易云 `.mscd` 日志
 
-An ordinary resume verifies successful audio but does not refresh missing lyrics.
-For files managed by `.mscd`, acquire trustworthy companions, then stream-copy
-into a new temporary output using `scripts/netease/audio.mjs` `tagAudio` with
-the verified song and original playlist ID. After verification, update the
-corresponding record's lyric/source status, size, lyric hash and unchanged packet
-hash. Retain the original until any requested replacement completes, then audit
-and aggregate through the original plan. Do not merely edit reports to claim a
-new embedded lyric, or use the standalone retag output as if the old journal
-already pointed to it. Use one writer for the state directory.
+普通的断点续传会核验已成功音频，但不会重新补全缺失歌词。对于由 `.mscd` 管理的文件，先重新获取可靠配套素材，再使用 `scripts/netease/audio.mjs` 中的 `tagAudio`，配合经核验的歌曲对象与原歌单曲目 ID，将原音频无损流复制到新的临时输出文件中。校验通过后，更新对应记录的歌词/来源状态、文件大小、歌词哈希以及保持不变的数据包哈希。在任何请求的文件替换完成前保留原文件，最后按原计划重新执行审计与汇总。切勿只修改报告就宣称已内嵌新歌词，也不要把独立 `retag.mjs` 的输出文件当作旧日志已自动关联的结果。同一状态目录只能由单个写入方操作。
 
-For existing WAV/ALAC recordings use [packaging](packaging.md), which verifies
-decoded PCM equality and preserves Apple catalog metadata and source TTML.
+对于已有的 WAV/ALAC 录音文件，请改用 [元数据与 FLAC 封装](packaging.md)，该流程会校验解码 PCM 一致性，并保留 Apple 目录元数据与原始 TTML。

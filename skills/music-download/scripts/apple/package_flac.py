@@ -1,4 +1,4 @@
-"""Build a no-overwrite FLAC from integer recording audio and matching metadata."""
+"""基于整型录音音频与匹配元数据构建不覆盖已有文件的 FLAC。"""
 
 import argparse
 import base64
@@ -87,7 +87,7 @@ def tag_lyrics(audio, root, alignment, display="original", language="zh-Hans"):
     translation = select_bundle(root, language)
     if translation and translation["language"] != language:
         translation = None
-    # All player-facing fields must describe the selected display, never stale prior lyrics.
+    # 所有面向播放器的展示字段必须对应本次选定的展示模式，绝不残留旧歌词。
     for key in ("LYRICS", "LYRICS_LANGUAGE", "SYNCEDLYRICS", "UNSYNCEDLYRICS", "ENHANCED_LYRICS",
                 "ENHANCED_LYRICS_LANGUAGE", "LYRICS_ORIGINAL", "LYRICS_ORIGINAL_TEXT",
                 "LYRICS_TRANSLATION", "LYRICS_TRANSLATION_TEXT", "LYRICS_TRANSLATION_LANGUAGE"):
@@ -266,11 +266,11 @@ def main():
     parser.add_argument("--catalog", type=Path)
     parser.add_argument("--song-id", required=True)
     parser.add_argument("--lyrics-dir", type=Path)
-    parser.add_argument("--lyrics-language", help="Explicit translation language; default: original lyrics")
+    parser.add_argument("--lyrics-language", help="显式指定译文语言；默认使用原文歌词")
     parser.add_argument("--lyrics-display", choices=("original", "bilingual", "translation"),
-                        help="Default: original; --lyrics-language alone selects translation")
+                        help="默认：original；仅指定 --lyrics-language 时默认选用 translation")
     parser.add_argument("--cover", type=Path)
-    parser.add_argument("--cover-size", default="1600", help="Maximum artwork long edge in pixels, or max; never upscale")
+    parser.add_argument("--cover-size", default="1600", help="封面最大长边像素数或 max；绝不放大原图")
     parser.add_argument("--audio-source", default="User-supplied recording")
     parser.add_argument("--output", type=Path, required=True)
     offsets = parser.add_mutually_exclusive_group()
@@ -307,7 +307,7 @@ def main():
         before, after = pcm_hash(args.source), pcm_hash(candidate)
         if before != after:
             raise ValueError("Decoded PCM mismatch; final file was not published")
-        # A same-filesystem hard link publishes atomically without replacing any file.
+        # 同文件系统硬链接可实现原子发布，且绝不会覆盖已有文件。
         os.link(candidate, args.output)
     result.update({"output": str(args.output), "pcm_sha256": after.split("=", 1)[1],
                    "offset_seconds": alignment["offset_seconds"]})

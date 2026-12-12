@@ -75,7 +75,7 @@ export async function preparePreview(options, signal) {
     await mkdir(source); await mkdir(output);
     await run('git', ['-C', info.repo, 'archive', '--format=tar', '--output', join(work, 'source.tar'), info.sourceRevision], {}, signal);
     await run('tar', ['-xf', join(work, 'source.tar'), '-C', source], {}, signal);
-    // Reuse locked dependencies; all generated files stay in the build copy, never the project.
+    // 复用锁定的依赖；所有生成文件仅保留在构建副本中，绝不写入原项目目录。
     await symlink(join(info.repo, 'web/node_modules'), join(source, 'web/node_modules'), 'dir');
     await run('npm', ['--prefix', join(source, 'web'), 'run', 'build'], {}, signal);
     const env = { ...process.env, PATH: `${join(homedir(), '.goenv/shims')}:${process.env.PATH}`, GOPROXY: 'off', GOTOOLCHAIN: 'local', GOOS: process.platform, GOARCH: process.arch === 'x64' ? 'amd64' : process.arch };

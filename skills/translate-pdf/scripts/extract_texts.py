@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract PDF evidence with occurrence context; opt in to legacy unique strings."""
+"""提取保留出现语境的 PDF 证据；可选启用旧版去重字符串模式。"""
 
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ except ImportError:
 
 
 def extract_texts(input_path: str) -> list:
-    """Legacy API: unique trimmed spans, unsuitable as context for prose translation."""
+    """旧版接口：返回去重且去首尾空白的 span 文本，不适合作为正文翻译上下文。"""
     with pymupdf.open(input_path) as doc:
         texts = set()
         for page in doc:
@@ -28,7 +28,7 @@ def extract_texts(input_path: str) -> list:
 
 
 def json_geometry(value):
-    """Convert PyMuPDF link geometry without discarding destination fields."""
+    """转换 PyMuPDF 链接几何对象，同时保留全部目标字段。"""
     if isinstance(value, (pymupdf.Rect, pymupdf.Point, pymupdf.Matrix)):
         return list(value)
     if isinstance(value, dict):
@@ -39,7 +39,7 @@ def json_geometry(value):
 
 
 def extract_document(input_path: str) -> dict:
-    """Preserve raw page/block order and geometry; do not guess semantic structure."""
+    """保留原始页面/文本块顺序与几何信息，不臆测语义结构。"""
     source = Path(input_path)
     result = {
         "schema_version": 1,
@@ -101,8 +101,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input_pdf")
     parser.add_argument("--format", choices=("structured", "strings"), default="structured",
-                        help="Default: occurrence-preserving JSON; strings: legacy unique spans for labels only")
-    parser.add_argument("--output", "-o", help="Write JSON to a new file instead of stdout")
+                        help="默认：保留出现语境的结构化 JSON；strings：旧版去重 span，仅适用于短标签")
+    parser.add_argument("--output", "-o", help="将 JSON 写入新文件而非标准输出")
     args = parser.parse_args()
     if args.output and Path(args.input_pdf).resolve() == Path(args.output).resolve():
         parser.error("Save extraction to a new path; do not overwrite the source PDF.")

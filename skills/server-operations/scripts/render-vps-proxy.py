@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create private vps proxy credentials and import files using an official sing-box binary."""
+"""使用官方 sing-box 二进制生成私有 vps 代理凭据与导入文件。"""
 
 import argparse
 import json
@@ -15,12 +15,12 @@ import uuid
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sing-box", required=True, type=Path)
-    parser.add_argument("--server", required=True, help="Private public address from ssh -G vps")
+    parser.add_argument("--server", required=True, help="来自 ssh -G vps 的私有公网地址")
     parser.add_argument("--server-name", default="www.nvidia.com")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     os.umask(0o077)
-    # Refuse regeneration in place: rotating shared credentials affects every device.
+    # 拒绝原地重新生成：轮换共享凭据会影响所有终端设备。
     if args.output.exists():
         raise FileExistsError(f"Refusing to replace {args.output}")
     key_output = subprocess.check_output([str(args.sing_box), "generate", "reality-keypair"], text=True)

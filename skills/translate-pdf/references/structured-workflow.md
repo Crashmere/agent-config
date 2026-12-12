@@ -1,30 +1,30 @@
-# Structured extraction and layout
+# 结构化提取与版面处理
 
-Use this path for prose, tables, repeated words with different meanings, or cross-page sentences. Keep extraction evidence separate from reviewed translation units.
+对于包含正文、表格、一词多义重复词或跨页句的文档，应采用此路径。将提取证据与审校后的翻译单元分开保存。
 
-## What the extractor provides
+## 提取器提供的内容
 
-Run extract_texts.py input.pdf --output source.json with the selected Python environment. The default structured format contains:
+在选定的 Python 环境中运行 `extract_texts.py input.pdf --output source.json`。默认结构化格式包含：
 
-- schema_version, source filename and SHA-256, and page count.
-- Pages with 1-based numbers, dimensions, rotation, and stable page IDs.
-- Text blocks with original PDF order, stable block/line/span IDs, bounding boxes, raw line text, and font/style information. Repeated text remains present at every occurrence.
-- A per-page geometric_order_hint, sorted by top/left coordinates. This is **not** validated reading order, especially for columns and tables.
-- Image placements and content digests, original links, and warnings for pages without selectable text. No OCR or image descriptions are generated.
+- `schema_version`、源文件名与 SHA-256 校验值，以及总页数。
+- 按 1 起始编号的页面列表，含页面尺寸、旋转角度与稳定的页面 ID。
+- 保留原始 PDF 顺序的文本块，含稳定的 block/line/span ID、边界框、原始行文本及字体样式信息。重复出现的文本会在每个出现位置完整保留。
+- 按页面提供的 `geometric_order_hint`（按上/左坐标排序）。它**不是**经过验证的阅读顺序，在多栏和表格页面尤其不可轻信。
+- 图片位置与内容摘要、原始超链接，以及针对无可选中文本页面的告警。不会自动生成 OCR 或图片描述。
 
-Coordinates follow PyMuPDF conventions: extracted geometry is unrotated, while the displayed page rectangle reflects rotation. Normalize coordinates when adapting the renderer for rotated or cropped pages.
+坐标遵循 PyMuPDF 约定：提取出的几何坐标为未旋转坐标，而页面显示矩形反映旋转状态。在为旋转页或裁剪页适配渲染器时，须对坐标进行规范化处理。
 
-Do not translate a sorted list of unique spans as prose. --format strings exists only for the legacy simple-label mapping workflow; it intentionally discards position and occurrence context.
+切勿把去重排序后的 span 列表当正文来翻译。`--format strings` 仅用于旧版简单标签映射流程，它有意丢弃了位置和出现语境。
 
-## Build semantic units
+## 构建语义单元
 
-1. Inspect page images and raw text to establish column and paragraph order. Recognize recurring page furniture and separate it from sentence continuations.
-2. Join layout-wrapped lines within a paragraph, retaining meaningful hyphens and identifiers. Join cross-page continuations before translation. Never merge unrelated table columns, bullets, or captions.
-3. For tables, establish cells and include the relevant header, row label, and notes in translation context. Raw PDF blocks may contain several cells or only part of one.
-4. Assign task-local unit IDs and preserve the covered source span IDs. Use span IDs when one source block contains several semantic units. Record intentionally retained content explicitly.
-5. Translate and review these complete units, then map them back into reviewed layout regions. Do not force the target-language text to follow the source's line breaks.
+1. 结合页面图像与原始文本确定分栏与段落顺序，识别重复的页眉页脚等页面装饰并将其与跨页延续句分离。
+2. 合并段内纯版面折行，保留有意义的连字符与标识符；在翻译前合并跨页延续句。切勿将无关表格列、列表项或图注拼在一起。
+3. 对于表格，先确定单元格划分，并在翻译上下文中纳入对应表头、行标签和表注。原始 PDF 文本块可能包含多个单元格，也可能只包含一个单元格的一部分。
+4. 分配任务内的局部 `unit_id`，并保留所覆盖的源 span ID。当单个源文本块包含多个语义单元时，应以 span ID 粒度关联。对有意保留原文的内容显式建档记录。
+5. 对这些完整单元执行翻译与审校，再映射回经核实的排版区域。不要强迫目标语言译文沿用原文的折行位置。
 
-An illustrative task-local record (not a bundled renderer's API):
+以下为任务局部记录示例（并非随附渲染器的 API）：
 
     {
       "unit_id": "u0042",
@@ -38,18 +38,18 @@ An illustrative task-local record (not a bundled renderer's API):
       "readability_review": "pending"
     }
 
-Neither bundled script automatically constructs or reviews these units. Do not mark guessed joins or table structures as verified.
+两个随附脚本都不会自动构建或审校这些单元。不要将推测性的拼接或表格结构标为“已验证”。
 
-## Render and validate
+## 渲染与验证
 
-The bundled translate_pdf.py only accepts a flat string-to-string mapping. It cannot consume this manifest, join paragraphs, select context-specific translations, or reflow tables. Do not pass structured extraction to it or flatten paragraph translations into fragment keys. Build or adapt paragraph/table layout for long documents.
+随附的 `translate_pdf.py` 仅接受扁平的字符串到字符串映射，无法消费上述清单、合并段落、按上下文选择译法或重排表格。切勿把结构化提取结果直接传给它，也不要把段落译文拆成碎片键来硬塞。长文档应构建或适配专门的段落/表格渲染逻辑。
 
-Retain images, diagram paths, and table rules, use consistent font measurement and rendering, and wrap complete target paragraphs inside planned regions. Original link underlines and other text-bound marks can remain at stale coordinates when all vectors are preserved. Identify those marks using their relationship to source text or link regions, remove only confirmed obsolete marks, and redraw them with the translated text; do not delete arbitrary horizontal lines. Check that redacting one region does not remove neighboring text. Adjust line breaks, spacing, columns, and available regions before shrinking type. Respect user constraints on page count; expose an unresolved fit conflict instead of deleting content or producing unreadably small type.
+保留图片、图示矢量路径与表格线，使用一致的字体度量与渲染方式，并将完整目标段落自动换行排入规划区域。全量保留矢量图形时，原有的链接下划线等绑定于文字的装饰可能残留在旧坐标上。应根据其与原文文本或链接区域的关联识别这类标记，仅删除确认已失效的旧标记，并在译文位置重绘；不要随意删除任意水平线。检查某区域遮盖是否误伤邻近文本。优先通过调整断行、间距、分栏与可用区域来适配，再考虑缩小字号。尊重用户对页数的约束；若确实存在无法兼顾的版面冲突，应直接暴露问题，而不是删减内容或把字缩到无法阅读。
 
-Keep three distinct checks:
+坚持三项独立检查：
 
-1. Every requested source span is assigned to a translated unit or an explicit retained-content entry; unresolved spans remain visible in the manifest.
-2. The reviewed target text appears in the final PDF after appropriate Unicode/whitespace normalization; inspect differences such as bidirectional punctuation separately.
-3. Rendered pages remain readable with correct figure/caption and table relationships. Verify image digests and positions when preserving original layout. For links, preserve a source phrase → translated phrase → destination mapping and test the corresponding clickable regions; a nearby phrase with the same destination is not automatically an equivalent anchor. Inspect obsolete and rebuilt text decorations separately from retained diagrams.
+1. 每一个要求翻译的源 span 都已归入某个翻译单元或显式的保留内容条目；未解决的 span 在清单中保持可见。
+2. 经恰当的 Unicode/空白规范化后，审校后的目标译文完整出现在最终 PDF 中；对双向标点等差异单独核查。
+3. 渲染页面保持良好可读性，图注与插图、表格结构关系正确。保留原始版面时核对图片摘要与位置。对于超链接，维护“原文短语 → 译文短语 → 目标地址”映射并测试对应可点击区域；指向同一地址的邻近短语并不自动等同于正确锚点。将过时及重建的文字装饰与保留图示分开核查。
 
-A manifest with complete coverage can still contain mistranslations. Run the semantic and readability passes in SKILL.md independently.
+即便清单显示 100% 覆盖，译文仍可能存在误译。务必独立执行 `SKILL.md` 中的语义与可读性两轮审校。

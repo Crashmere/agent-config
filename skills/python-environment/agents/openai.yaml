@@ -1,4 +1,4 @@
 interface:
-  display_name: "Python Environment"
-  short_description: "Manage isolated Python environments and dependencies"
-  default_prompt: "Use $python-environment to prepare and verify a safe Python environment for this task."
+  display_name: "Python 环境管理"
+  short_description: "管理隔离的 Python 环境与依赖"
+  default_prompt: "使用 $python-environment 为当前任务准备并验证安全的 Python 环境。"

@@ -1,53 +1,53 @@
-# Continuation state
+# 续写状态
 
-Internal temporary working file. Do not deliver with the novel; clean up after this task according to the skill's rules.
+内部临时工作文件。不得随小说交付；任务完成后按技能规则清理。
 
-## Current project
+## 当前项目
 
-- Project identifier / edition / route:
-- Last valid chapter and actual file:
-- Review scope / corresponding chapter log:
-- Current main-story event and completed stages:
-- Scene location / time:
-- Next authorized task and stopping point:
+- 项目标识 / 版本 / 路线：
+- 最后有效章节与实际文件：
+- 复核范围 / 对应章节记录：
+- 当前主线事件与已完成阶段：
+- 场景地点 / 时间：
+- 下一授权任务与落点：
 
-## Delivery destination and revision baseline (for further revision or writing back to external documents)
+## 交付目标与修订基线（用于进一步修订或写回外部文档）
 
-- Delivery location / document IDs and chapter mapping:
-- Yuyan location verification time / home-page group / knowledge base / current parent directory (record none for root level; recheck each round):
-- Pre-revision snapshot path / baseline version for each chapter:
-- Online/local draft comparison / user edits to protect:
-- Revised chapters / chapters written and verified, with new versions:
-- Write anomalies and handling (conflict, unclear result):
+- 交付位置 / 文档 ID 与章节映射：
+- Yuyan 位置核查时间 / 首页分组 / 知识库 / 当前父目录（根目录记为无；每轮重新核查）：
+- 修订前快照路径 / 各章基线版本：
+- 线上/本地稿件比对 / 需保护的用户编辑：
+- 已修订章节 / 已写回并验证的章节及新版本：
+- 写入异常及处理（冲突、结果不明）：
 
-## Media review continuation (for video or image batches)
+## 媒体细看续接（用于视频或图片批次）
 
-- Actual paths for temporary workspace / coverage table / batch observation index:
-- Last observed and saved batch, video ID, timestamp / frame / contact-sheet page:
-- Returned images not yet organized or still in doubt (do not count as completed review):
-- Next-batch manifest and boundary overlap / details to revisit:
-- Audio-track range heard / subtitle verification / remaining blind spots:
-- Current context identifier / manifest of loaded or uncertain-status images (register every repeated load):
-- Latest budget result / cumulative payload estimate / token headroom and its basis (state if unknown):
-- Whether compaction or context switching succeeded / evidence of historical image removal / retained-image manifest:
-- Failed request type, size, and error / load-reduction measures for the next attempt:
+- 临时工作区 / 覆盖表 / 批次观察索引的实际路径：
+- 最后已完成观察并落盘的批次、视频 ID、时间戳 / 帧 / 缩略图页：
+- 已返回但尚未整理或状态存疑的图片（不计入已完成细看）：
+- 下一批次清单与边界重叠 / 需复看细节：
+- 已听音轨范围 / 字幕核实情况 / 剩余盲区：
+- 当前上下文标识 / 已加载或状态不确定的图片清单（每次重复加载均登记）：
+- 最新预算检查结果 / 累计载荷估算 / token 余量及其依据（未知则注明）：
+- 压缩或切换上下文是否成功 / 历史图片已移除的证据 / 留存图片清单：
+- 失败请求的类型、大小与报错 / 下一次尝试的减载措施：
 
-## Current character state
+## 当前人物状态
 
-| Character | Location/party | Life or death/injuries | Abilities and items | Relationships/promises | Known/misbelieved | Not yet known |
+| 人物 | 地点/队伍 | 生死/伤势 | 能力与物品 | 关系/承诺 | 已知/误信 | 尚不知晓 |
 |---|---|---|---|---|---|---|
 
-## Information and pending events
+## 信息与待发生事件
 
-| Item | Original fact/original claim/book addition | What the reader currently knows | Original revelation or fulfillment event | Related chapters |
+| 项目 | 原作事实/原作说法/本书补充 | 读者当前已知 | 原作揭示或兑现事件 | 相关章节 |
 |---|---|---|---|---|
 
-## Additions for this book
+## 本书补充
 
-Record only expressive additions affecting later consistency and their source chapters; do not promote additions into original facts.
+仅记录影响后续一致性的表达性补充及其来源章节；不得将补充内容提升为原作事实。
 
-## Paused or awaiting recheck
+## 暂停或待复查项
 
-- Critical research gaps and affected scope:
-- Drafts awaiting verification (do not advance official state):
-- Later chapters affected by revision:
+- 关键调研缺口与受影响范围：
+- 待核实草稿（不得推进正式状态）：
+- 受修订影响的后续章节：

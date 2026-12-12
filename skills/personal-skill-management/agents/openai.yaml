@@ -1,4 +1,4 @@
 interface:
-  display_name: "Personal Skill Management"
-  short_description: "Organize instructions and maintain personal skills"
-  default_prompt: "Use $personal-skill-management to organize my agent instructions or maintain a personal skill in agent-config."
+  display_name: "个人 Skill 管理"
+  short_description: "整理全局 Agent 指令并维护个人 Skill 与仓库同步"
+  default_prompt: "使用 $personal-skill-management 整理我的 Agent 指令或维护 agent-config 中的个人 Skill。"

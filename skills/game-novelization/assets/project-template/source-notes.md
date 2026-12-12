@@ -1,47 +1,47 @@
-# Original research
+# 原作调研
 
-Internal temporary working file. Do not deliver with the novel; clean up after this task according to the skill's rules.
+内部临时工作文件。不得随小说交付；任务完成后按技能规则清理。
 
-## Sources read
+## 已读资料
 
-| ID | Title | URL/local path | Applicable edition and route | Read scope/location | Access date |
+| 编号 | 标题 | URL/本地路径 | 适用版本与路线 | 已读范围/位置 | 访问日期 |
 |---|---|---|---|---|---|
 
-## Character and world facts
+## 人物与世界观事实
 
-| Fact ID | Content | Category | Scope/status | Source and location | Character learns it | Original reveals it |
+| 事实 ID | 内容 | 类别 | 适用范围/状态 | 来源与位置 | 角色得知时机 | 原作揭示时机 |
 |---|---|---|---|---|---|---|
 
-Categories: original fact, original claim/rumor, reasonable inference, novelization addition, user-selected adaptation, awaiting verification.
-For novelization additions, identify this book and the chapter of first appearance; do not turn them back into original evidence.
+类别：原作事实、原作内说法/传闻、合理推论、小说化补充、用户选定改编、待核实。
+属于小说化补充的，须标明本书及首次出现章节；不得将其反向当作原作证据。
 
-## Video scene evidence (when video is available)
+## 视频场景证据（有视频时）
 
-First maintain a coverage table for the entire agreed video scope. Navigation previews do not count as detailed viewing. Then fill in detail cards by scene.
+先针对整个约定视频范围维护一份覆盖表。导航预览不算细看。随后按场景填写细节卡。
 
-| Video ID | Start/end time | Pending/viewed in detail/revisit needed | Actual viewing method and density | Audio/subtitle access | Revisits, enlargements, and remaining blind spots |
+| 视频 ID | 起止时间 | 待看/已细看/需复看 | 实际查看方式与密度 | 音频/字幕获取情况 | 复看、放大结果与剩余盲区 |
 |---|---|---|---|---|---|
 
-- Video file ID / path / edition and route:
-- Start/end time / associated events:
-- Visual range actually viewed / audio and subtitle ranges read or heard:
-- Details repeatedly checked / enlargement or frame-by-frame results:
-- Characters and spatial positions / changes before and after actions:
-- Expressions, pauses, objects, light, and environmental changes:
-- Game dialogue / in-game sounds:
-- Atmosphere conveyed by score and presentation (distinguish sounds characters cannot perceive):
-- Commentary, scrolling viewer comments, UI, or edited content (not original facts):
-- Interpretation or inference (separate from observation):
-- Useful details intended for the prose and their narrative roles:
-- Observed details not currently included (available for choices in this writing task):
-- Unviewed portions, obstructions, edits, or audio gaps:
+- 视频文件 ID / 路径 / 版本与路线：
+- 起止时间 / 关联事件：
+- 实际查看的画面范围 / 读过或听过的音频与字幕范围：
+- 反复核查的细节 / 放大或逐帧检查结果：
+- 人物与空间位置 / 动作前后变化：
+- 神态、停顿、物件、光线与环境变化：
+- 游戏内对话 / 游戏内声音：
+- 配乐与镜头调度营造的氛围（区分角色无法感知的声音）：
+- 解说、弹幕、UI 或剪辑内容（非原作事实）：
+- 理解或推论（与客观观察分开记录）：
+- 拟用于正文的有用细节及其叙事作用：
+- 已观察但暂未写入的细节（供本次写作取舍）：
+- 未看部分、遮挡、剪辑或音频缺口：
 
-## Terminology
+## 术语表
 
-| Simplified Chinese name | Original | Other translations | Official/common/provisional | Source | First appearance and explanation ceiling in this book |
+| 简体中文译名 | 原文 | 其他译名 | 官方/常用/暂定 | 来源 | 本书首次出现与解释上限 |
 |---|---|---|---|---|---|
 
-## Conflicts, research gaps, and deliberate original ambiguity
+## 矛盾、调研缺口与原作刻意留白
 
-| Item | Existing evidence/conflict | Affected events or chapters | Awaiting verification/deliberate ambiguity | Resolution |
+| 项目 | 现有证据/矛盾 | 受影响的事件或章节 | 待核实/刻意留白 | 处理方式 |
 |---|---|---|---|---|

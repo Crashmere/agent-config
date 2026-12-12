@@ -1,54 +1,54 @@
-# Quality checks and delivery
+# 质量核验与交付
 
-## Check different problems independently
+## 分开核查不同类型的问题
 
-| Check | Can detect | Cannot establish |
+| 检查项 | 能发现什么 | 不能证明什么 |
 | --- | --- | --- |
-| OOXML/XSD | Invalid structure, child-element order, and similar issues | Correct layout and content |
-| Actual rendering and page count | Files that cannot open, overflow, extra page breaks | No missing characters and correct order |
-| Per-page text from Word to preview | Characters lost during serialization, text not rendered | Correct source extraction or OCR |
-| Source glyph coverage | Native text omitted outside images or tables | Correct reading order from matching character counts |
-| Cell-character and numeric serialization | Incorrect cells, some misplaced or missing values | Completely correct font mapping or semantics for every symbol |
-| Comparison between two OCR engines | Recognition disagreements, regions missed by one engine | Omissions shared by both engines or zero errors throughout the text |
-| Thumbnails of every page and enlarged inspection | Missing images, crop errors, font-size issues, misalignment, table anomalies | Exact text without character-by-character proofreading |
+| OOXML / XSD | 结构非法、子元素顺序错误等问题 | 版面与内容正确 |
+| 真实渲染与页数 | 文件打不开、内容溢出、多余分页 | 无缺字且阅读顺序正确 |
+| Word 到预览的逐页文本传递 | 序列化丢字、文本未被渲染 | 源提取或 OCR 本身准确 |
+| 源字形覆盖率 | 图像与表格之外遗漏的原生文字 | 仅凭字符数一致无法证明阅读顺序正确 |
+| 单元格字符与数字序列化 | 错误单元格、部分错位或漏值 | 所有符号的字体映射或语义完全无误 |
+| 双 OCR 引擎交叉比对 | 识别分歧、单引擎漏检区域 | 两套引擎共同遗漏或全文零误差 |
+| 全页缩略图与放大细查 | 丢图、裁切错位、字号异常、错行、表格畸形 | 未逐字校对时的精确文本正确性 |
 
-Comparing expected text and output text generated through the same path is not independent source verification. Return to the source PDF or image for evidence in high-risk areas containing numbers and specialized symbols.
+将同一路径生成的预期文本与输出文本互相比对，并不构成独立的源内容验证。对于包含数字与专业符号的高风险区域，务必回到源 PDF 或原图取证。
 
-## Visual and content review
+## 视觉与内容复核
 
-1. Inspect thumbnails of every page for blank areas, page order, figures and tables, content density, margins, and pagination.
-2. Enlarge the densest tables, formulas, retained source-image regions, low-confidence text, and all anomalies flagged by automated checks. Check full crop boundaries, legends, units, subscripts, and superscripts.
-3. Compare specialized symbols, variable case, names, standard identifiers, numeric ranges, and decimal points against the source images; do not guess based on plausibility.
-4. Change the extraction route when the text layer disagrees with visible content. Vector figures may not appear in the image list and must be manually added to retained regions.
-5. Check reading order, relationships between table columns, cross-page sentences, and edge markers. Recheck after normalizing fonts or dimensions.
-6. After fixing content, coordinates, formulas, or layout, regenerate the affected Word files, render them, and check again; do not reuse invalidated manual-review records.
+1. 浏览每一页的缩略图，核查空白区域、页码顺序、图表完整性、内容疏密、页边距与分页情况。
+2. 放大查看最密集的表格、公式、保留的原图区域、低置信度文本以及自动化检查标出的所有异常，重点检查裁切边界完整性、图例、单位与上下标。
+3. 对照原图核对专业符号、变量大小写、人名、标准编号、数值范围与小数点，切勿凭“看起来合理”猜测。
+4. 当文字层与可见内容不一致时立即切换提取路线。矢量图示可能不会出现在图片列表中，必须人工加入保留区域。
+5. 检查阅读顺序、表格列对应关系、跨页长句与页边标记；归一化字体或页面尺寸后须重新复查。
+6. 修改内容、坐标、公式或版式后，必须重新生成受影响的 Word 文件、重新渲染并重新检查；切勿复用已失效的人工复核记录。
 
-For unfamiliar layouts, expand the representative-page trial. Record limitations for unverified capabilities; turning the entire file into images does not fulfill an editable-document requirement.
+遇到不熟悉的版式，应扩大代表页试转范围。如实记录未验证能力的局限；把整份文件变成图片不能满足可编辑文档的要求。
 
-## Record the actual review scope
+## 记录真实复核范围
 
-Store audit.json, checks.json, coverage.json, and optional scan-review.json in `work/batch/<filename>/` under the task directory. Audits and checks still contain source content and are task data; keep them out of the skill repository.
+将 `audit.json`、`checks.json`、`coverage.json` 以及可选的 `scan-review.json` 存放在任务目录的 `work/batch/<filename>/` 中。审计与检查文件仍包含源文档内容，属于任务数据，不得进入 skill 仓库。
 
-After actually performing visual or content review, optionally write manual-review.json:
+实际完成视觉或内容复核后，可选写入 `manual-review.json`：
 
 ~~~json
 {
-  "source_sha256": "current source file hash",
-  "word_sha256": "current Word file hash",
-  "preview_sha256": "current preview hash",
+  "source_sha256": "当前源文件哈希",
+  "word_sha256": "当前 Word 文件哈希",
+  "preview_sha256": "当前预览文件哈希",
   "status": "reviewed",
-  "scope": "scope actually inspected and checked",
-  "notes": ["remaining limitations or reasons for retaining images"]
+  "scope": "实际目视检查与核对的范围",
+  "notes": ["尚存局限或保留原图的原因"]
 }
 ~~~
 
-Record only checks that were performed. Without a record, the packaging tool marks manual review as not_recorded; it does not claim review automatically. If current file hashes do not match, correct the workflow and review again rather than changing hashes to pretend an earlier review is still valid.
+只记录实际执行过的核查。若无该记录，打包工具会将人工复核标记为 `not_recorded`，绝不自动宣称已复核。如果当前文件哈希不匹配，应修正流程并重新复核，切勿篡改哈希假装旧复核仍然有效。
 
-## Delivery
+## 交付
 
-- Deliver the editable Word file, a PDF preview exported from the final Word file, and a per-file explanation of editable content and retained images.
-- Report the checks performed and their actual results, including remaining OCR, reading-order, font-substitution, or editing limitations. State unresolved significant errors explicitly; do not summarize failed areas as having passed checks.
-- Explain that image text cannot be edited directly, that organizing batch body text by physical lines affects extensive reflow, and that other office applications may paginate differently.
-- If an archive is needed, run package_results.py after review. It verifies current hashes and generates output/quality-report.json and delivery.zip; it does not replace manual inspection.
-- This skill preserves source files by default. When the user requests cleanup, precisely identify and delete the documents and content caches while retaining reusable tools and sanitized lessons. Do not leave broken sample-reuse code or hard-coded document settings after deletion.
-- After completing the current task, review reusable new findings and write them back to the repository under the continuous-improvement requirements in SKILL.md.
+- 交付可编辑 Word 文件、由最终 Word 文件实际导出的 PDF 预览，以及逐文件的可编辑内容与保留原图说明。
+- 如实汇报执行过的检查及实际结果，包括残余的 OCR、阅读顺序、字体替换或编辑限制。对尚未解决的重要错误须明确指出，切勿把未通过的区域概括成“已通过检查”。
+- 说明图片中的文字无法直接编辑、批处理按物理行组织正文会影响大幅重排，以及不同办公软件的分页结果可能存在差异。
+- 若需打包归档，在复核完成后运行 `package_results.py`。该脚本会校验当前文件哈希并生成 `output/quality-report.json` 与 `delivery.zip`，但不能替代人工检查。
+- 本 skill 默认保留源文件。用户要求清理时，精准定位并删除对应文档与内容缓存，保留可复用工具与脱敏经验；清理后不得遗留失效的样例复用代码或硬编码文档配置。
+- 完成当前任务后，按照 `SKILL.md` 中的持续改进要求，复盘可复用新发现并写回仓库。

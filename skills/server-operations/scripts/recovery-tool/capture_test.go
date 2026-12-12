@@ -71,7 +71,7 @@ func TestDataCaptureExcludesRuntime(t *testing.T) {
 			t.Fatalf("capture %s: got %v want %v", path, seen[path], want)
 		}
 	}
-	// Exercise package verification and materialization as well as scan selection.
+	// 在测试扫描筛选的同时，验证归档包校验与物化恢复流程。
 	archive := filepath.Join(root, "package.tar.gz")
 	if err = Write(archive, manifest, blobs, nil); err != nil {
 		t.Fatal(err)

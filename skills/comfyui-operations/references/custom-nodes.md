@@ -1,12 +1,12 @@
-# Custom node development
+# 自定义节点开发
 
-For new packs, inspect the installed ComfyUI API and the official [V3 migration guide](https://docs.comfy.org/custom-nodes/v3_migration). Use V3 where supported; preserve compatibility when maintaining a V1 pack rather than migrating it as an unrelated change.
+开发新节点包时，先检查已安装 ComfyUI 的 API 以及官方 [V3 迁移指南](https://docs.comfy.org/custom-nodes/v3_migration)。支持 V3 时优先采用 V3；维护既有 V1 节点包时则保持兼容性，不要把它当作无关改动顺手迁移。
 
-## Pack and node contracts
+## 节点包与节点契约
 
-A pack is one directory under `custom_nodes/`. Its `__init__.py` exposes registration, node classes can live in `nodes.py`, and an optional `web/` directory contains frontend extensions. Registry packaging uses `pyproject.toml`; dependency declarations belong in the pack's supported requirements workflow. Use `$python-environment` for interpreter selection, imports, or dependency changes, and avoid duplicating the host's accelerator stack.
+每个节点包是 `custom_nodes/` 下的一个目录。`__init__.py` 暴露注册入口，节点类通常位于 `nodes.py`，可选的 `web/` 目录放置前端扩展。注册表打包使用 `pyproject.toml`；依赖声明遵循节点包受支持的 requirements 工作流。解释器选择、导入检查或依赖改动委派给 `$python-environment`，避免重复安装宿主已有的加速器栈。
 
-A minimal V3 contract is:
+最小 V3 契约示例如下：
 
 ```python
 from comfy_api.latest import ComfyExtension, io
@@ -37,24 +37,24 @@ async def comfy_entrypoint() -> ExampleExtension:
     return ExampleExtension()
 ```
 
-Place or re-export `comfy_entrypoint` at the pack root. Input ids match `execute` argument names; return values follow output-schema order. Saved workflows identify nodes by `node_id`, so keep that id stable and change `display_name` for a cosmetic rename.
+在节点包根目录定义或重新导出 `comfy_entrypoint`。输入 ID 须与 `execute` 参数名一致；返回值顺序须与输出 schema 顺序一致。已保存工作流通过 `node_id` 识别节点，因此保持 `node_id` 稳定，纯显示改名只改 `display_name`。
 
-IMAGE tensors conventionally use `[batch, height, width, channels]` floating values in 0..1; MASK uses `[batch, height, width]`. LATENT is a mapping containing `samples`, but spatial scaling and channel count depend on the model family. Preserve batch and device semantics rather than assuming every latent is an image-family H/8 tensor.
+IMAGE 张量惯例为 `[batch, height, width, channels]` 且浮点值范围为 0..1；MASK 为 `[batch, height, width]`。LATENT 是包含 `samples` 的映射，但其空间缩放比例与通道数取决于模型家族。保留 batch 与 device 语义，不要假设所有 latent 都是图像类 H/8 张量。
 
-Useful V3 schema features include lazy inputs, `validate_inputs`, `fingerprint_inputs`, `check_lazy_status`, dynamic combos, autogrow inputs, and output-node flags. Choose cache behavior for the actual operation; do not mark deterministic work non-idempotent merely to bypass a stale-output problem. Use the installed `ui.PreviewImage` or save helpers when a preview/output is required; their `cls` context preserves workflow metadata.
+常用的 V3 schema 特性包括惰性输入（lazy inputs）、`validate_inputs`、`fingerprint_inputs`、`check_lazy_status`、动态下拉（dynamic combos）、自动扩展输入（autogrow inputs）与输出节点标记。按实际操作语义选择缓存行为，不要为了绕过旧输出缓存问题而把确定性计算标记为非幂等。需要预览或保存输出时，使用已安装的 `ui.PreviewImage` 或保存辅助函数，其 `cls` 上下文会保留工作流元数据。
 
-With frontend extensions, expose `WEB_DIRECTORY` and register a uniquely named extension. Keep serialized widget values ordinary JSON scalars so workflows remain portable.
+带有前端扩展时，暴露 `WEB_DIRECTORY` 并注册唯一命名的扩展。保持序列化后的控件值为普通 JSON 标量，确保工作流可移植。
 
-## Verify registration and behavior
+## 验证注册与行为
 
-Syntax compilation catches syntax only. Import the pack using the selected ComfyUI environment from its installation root; an import failure in an unrelated Python environment is not evidence that the pack is broken.
+语法编译只检查语法。必须在 ComfyUI 安装根目录下，使用选定的 ComfyUI 环境导入该节点包；在无关 Python 环境中导入失败不能说明节点包有缺陷。
 
-Restart when needed to load a new pack, inspect its startup result, and confirm the exact node id in `/object_info` or `nodes show`. Run the smallest graph that exercises the changed behavior, including a terminal output when necessary. Import success alone does not establish registration or execution.
+需要时重启以加载新节点包，检查启动加载结果，并在 `/object_info` 或 `nodes show` 中确认精确的 `node_id`。构造覆盖改动行为的最小工作流并运行，必要时包含终端输出节点。仅导入成功既不能证明已注册，也不能证明能正常执行。
 
-A repository cloned under `custom_nodes/` is not automatically a node pack. Verify its V1 `NODE_CLASS_MAPPINGS` or V3 entrypoint/node list before packaging it as one; some source setups place research libraries there only for editable installation.
+克隆在 `custom_nodes/` 下的仓库不一定都是节点包。将其作为节点包打包前，先核实其 V1 `NODE_CLASS_MAPPINGS` 或 V3 入口/节点列表；有些源码环境只是把研究库放在此处作可编辑安装。
 
-## Compatibility and publishing
+## 兼容性与发布
 
-V1 schemas use `INPUT_TYPES`, `RETURN_TYPES`, `FUNCTION`, and `NODE_CLASS_MAPPINGS`; V3 uses `define_schema`, typed outputs, `execute`, and `ComfyExtension.get_node_list`. Keep old workflow identities during an intentional migration, or register an explicit node replacement through the extension lifecycle. Constructing a replacement object without registering it does nothing.
+V1 schema 使用 `INPUT_TYPES`、`RETURN_TYPES`、`FUNCTION` 与 `NODE_CLASS_MAPPINGS`；V3 使用 `define_schema`、强类型输出、`execute` 与 `ComfyExtension.get_node_list`。有意迁移时须保留旧工作流标识，或通过扩展生命周期显式注册节点替换规则。只构造替换对象而不注册不会生效。
 
-The official [registry publishing guide](https://docs.comfy.org/registry/publishing) defines the current metadata and upload procedure. `comfy node init` initializes metadata, not the implementation. Before an authorized publish, review what will be included, confirm the publisher/version, and keep tokens out of Git and command logs. Do not assume the host's Python packages or untracked files will travel with the pack.
+当前元数据规范与上传步骤以官方 [注册表发布指南](https://docs.comfy.org/registry/publishing) 为准。`comfy node init` 只初始化元数据，不生成实现代码。执行经授权的发布前，审查将打包的文件、确认发布者与版本号，并确保 token 不进入 Git 与命令日志。不要假设宿主的 Python 包或未跟踪文件会随节点包一同打包。

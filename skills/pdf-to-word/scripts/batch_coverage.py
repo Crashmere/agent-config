@@ -1,4 +1,4 @@
-"""Independent native-glyph and table-cell accounting against original PDFs."""
+"""对照原始 PDF 独立核算原生字形与表格单元格覆盖率。"""
 from pathlib import Path
 from collections import Counter
 import json,re,argparse
@@ -38,7 +38,7 @@ def check_coverage(stem):
             actual_table=doc.tables[table_idx];table_idx+=1
             for cell in tab['cells']:
                 result['table_cells_checked']+=1
-                # Native character positions independently establish cell membership.
+                # 通过原生字符坐标独立判定单元格归属。
                 cc=[(x,y,t) for x,y,t in chars if inrect(x,y,cell['bbox'])]
                 expected=Counter(norm(''.join(t for x,y,t in cc)))
                 got=Counter(norm(actual_table.cell(cell['row'],cell['col']).text))
@@ -46,8 +46,8 @@ def check_coverage(stem):
                     result['table_text_errors'].append({'page':idx+1,'row':cell['row'],'col':cell['col'],
                         'missing':dict(expected-got),'extra':dict(got-expected)})
                 nums=lambda t:Counter(re.findall(r'\d+(?:\.\d+)?',norm(t)))
-                # Compare audit tokens, whose source baselines were reconstructed;
-                # this checks table serialization including merged cell positions.
+                # 比对审计词元（其源基线已重建），
+                # 用于核查包含合并单元格位置在内的表格序列化结果。
                 if nums(cell['text'])!=nums(actual_table.cell(cell['row'],cell['col']).text):
                     result['table_numeric_errors'].append({'page':idx+1,'row':cell['row'],'col':cell['col']})
     result['passed']=not any(p['missing'] for p in result['native_pages']) and not result['table_text_errors'] and not result['table_numeric_errors']
@@ -60,7 +60,7 @@ def check_coverage(stem):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('files',nargs='*',help='PDF basenames; omit for all generated audits')
+    parser.add_argument('files',nargs='*',help='PDF 文件名（不含扩展名）；省略则检查全部已生成的审计记录')
     args=parser.parse_args()
     stems=[Path(s).stem for s in args.files] or [p.parent.name for p in WORK.glob('*/audit.json')]
     if not stems:parser.error('No generated document audits found')

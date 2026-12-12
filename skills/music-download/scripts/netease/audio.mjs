@@ -58,7 +58,7 @@ export async function tagAudio(source,target,song,{cover,lyrics='',translation='
   await run('ffmpeg',args);if(before.codec==='mp3')await embedUSLT(target,lyrics);
   const after=await verify(target,song,{lyricHash:digest(lyrics),requireCover:Boolean(cover)});
   for(const k of ['codec','sampleRate','bits','channels'])if(after.audio[k]!==before[k])throw new Error('Audio properties changed during tagging');
-  // Packet hashing also detects changes when a FLAC STREAMINFO MD5 is all zeros.
+  // 即使 FLAC STREAMINFO MD5 为全零，数据包哈希也能检测出改动。
   const hash=await packetsHash(source);if(hash!==await packetsHash(target))throw new Error('Audio packets changed during tagging');
   if(before.codec==='flac'&&await streamInfoMD5(source)!==await streamInfoMD5(target))throw new Error('FLAC STREAMINFO MD5 changed');
   return {...after,packetHash:hash,integrity:'full_decode_passed'};

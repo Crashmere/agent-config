@@ -2,7 +2,7 @@ import Foundation
 import Vision
 import AppKit
 
-// Local OCR only. Output boxes use top-left image-relative coordinates.
+// 仅本地 OCR。输出边界框采用左上角原点的图像归一化相对坐标。
 struct Line: Codable {
     var text: String
     var confidence: Float

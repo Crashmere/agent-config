@@ -4,14 +4,13 @@ set -eu
 
 usage() {
   cat <<'EOF'
-Usage: sync-skill-links.sh [--apply] [--prune-stale] [--instructions-only]
+用法: sync-skill-links.sh [--apply] [--prune-stale] [--instructions-only]
 
-Check links from supported agent clients to skills and global instructions.
-The default mode only reports changes. --apply creates missing links and
-client directories, but never overwrites an existing path.
---prune-stale removes stale symlinks pointing into this repository's skills
-directory whose SKILL.md no longer exists.
---instructions-only checks global instruction links without touching skills.
+检查受支持的 Agent 客户端指向本仓库 Skill 与全局指令的符号链接。
+默认只读模式仅报告差异。--apply 会创建缺失链接和客户端目录，
+但绝不覆盖已有路径。
+--prune-stale 会清理指向本仓库 skills 目录且对应 SKILL.md 已不存在的过期符号链接。
+--instructions-only 仅检查全局指令链接，不处理 Skill 链接。
 EOF
 }
 

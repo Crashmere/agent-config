@@ -1,4 +1,4 @@
-"""Split oversized conversations into ordered messages and exact source volumes."""
+"""将超大对话拆分为有序消息分卷与精确的源文件分卷。"""
 from pathlib import Path
 import tempfile
 from archive_conversations import pack, file_hash, json_bytes
@@ -9,11 +9,11 @@ SINGLE_ARCHIVE_BYTES = 96 * 1024 * 1024
 
 
 def pack_conversation(header, messages, sources, out, source_names=None):
-    """Return every archive; callers must include all volumes in their upload index."""
+    """返回全部分卷存档；调用方必须将所有分卷写入上传索引。"""
     messages = list(messages)
     sources = [Path(p) for p in sources]
     names = source_names or [p.name for p in sources]
-    # Allow for JSON escaping and base64 expansion before choosing the normal path.
+    # 在决定是否走单卷常规路径前，先计入 JSON 转义与 base64 膨胀体积。
     estimate = sum(p.stat().st_size * 4 // 3 for p in sources)
     estimate += sum(len(json_bytes(m)) * 2 for m in messages)
     if estimate <= SINGLE_ARCHIVE_BYTES:

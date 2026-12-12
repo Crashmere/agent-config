@@ -12,9 +12,9 @@ async function main() {
     url: {type: 'string'}, file: {type: 'string'}, out: {type: 'string'}, size: {type: 'string', default: '1600'},
     'netease-base': {type: 'string'}, help: {type: 'boolean'}}});
   if (v.help) {console.log(`Usage: node covers.mjs (--netease-album-id ID | --netease-song-id ID | --apple-id ALBUM_OR_SONG_ID | --catalog CATALOG_JSON | --url HTTPS_URL | --file IMAGE) --out NEW_DIR [--size 1600|max] [--storefront us]
-Use a verified release ID, not the first album with a matching title.
-Default: longest edge at most 1600 px, preserve aspect ratio, never upscale.
-Apple public iTunes lookup requires no cookies. No audio or lyrics are fetched.`); return;}
+请传入经核验的发行版本 ID，不要盲选同名专辑的首条结果。
+默认：长边不超过 1600 像素，保持宽高比，绝不放大原图。
+Apple 公开 iTunes lookup 无需 Cookie；不会请求音频或歌词。`); return;}
   const sources = ['netease-song-id', 'netease-album-id', 'apple-id', 'catalog', 'url', 'file'].filter(k => v[k]);
   if (!v.out || sources.length !== 1) throw new Error('Specify one cover source and --out');
   const size = coverSize(v.size), source = sources[0];

@@ -103,8 +103,8 @@ async function processItem(item,context){
     const relative=p?path.join(p.directory,filename):filename,destination=inside(out,relative);await fs.mkdir(path.dirname(destination),{recursive:true});
     const result={id:original.id,originalSong:original,song:s,replacementNote:replacement.note,sourceKey,status:'ok',path:relative,bytes:(await fs.stat(target)).size,...checked,lyrics:lyric.status,lyricSource:lyric.source,
       coverSize:{width:coverDetails.width,height:coverDetails.height,targetLongEdge:coverDetails.targetLongEdge,belowTarget:coverDetails.belowTarget},translatedLyrics:Boolean(lyric.translation),memberships:item.memberships,source:source.source,checkedAt:new Date().toISOString()};
-    // Commit the journal first: a crash before linking is safely redownloadable.
-    // link() fails atomically if an unrelated file already has this destination.
+    // 先提交日志记录：在建立硬链接前若发生崩溃，仍可安全重新下载。
+    // 若目标路径已存在无关文件，link() 会原子失败以避免覆盖。
     if(await exists(destination))throw new Error('Untracked destination exists; preserve it and inspect before retrying');
     await writeJSON(recordFile,result);await fs.link(target,destination);return result;
   }finally{await fs.rm(work,{recursive:true,force:true});}
@@ -121,7 +121,7 @@ async function reports(plan,out,state){
 }
 async function main(){
   const {values:v}=parseArgs({options:{plan:{type:'string'},out:{type:'string'},replacements:{type:'string'},'allow-mp3':{type:'boolean'},jobs:{type:'string',default:'3'},audit:{type:'boolean'},'netease-base':{type:'string'},'meting-base':{type:'string'},'lrclib-base':{type:'string'},'no-lrclib':{type:'boolean'},'cover-size':{type:'string',default:'1600'},help:{type:'boolean'}}});
-  if(v.help||!v.plan||!v.out){console.log('Usage: node download.mjs --plan plan.json --out /absolute/library [--allow-mp3] [--jobs 3] [--replacements replacements.json] [--audit]\nOptional: --cover-size 1600|max --no-lrclib --netease-base URL --meting-base URL --lrclib-base URL. Resume by rerunning the same command.');if(!v.help)process.exitCode=1;return;}
+  if(v.help||!v.plan||!v.out){console.log('Usage: node download.mjs --plan plan.json --out /absolute/library [--allow-mp3] [--jobs 3] [--replacements replacements.json] [--audit]\n可选参数：--cover-size 1600|max --no-lrclib --netease-base URL --meting-base URL --lrclib-base URL。重复运行同一命令即可断点续传。');if(!v.help)process.exitCode=1;return;}
   coverSize(v['cover-size']);
   const jobs=Number(v.jobs);if(!Number.isInteger(jobs)||jobs<1||jobs>4)throw new Error('--jobs must be 1..4');
   const plan=await readJSON(v.plan);validatePlan(plan);

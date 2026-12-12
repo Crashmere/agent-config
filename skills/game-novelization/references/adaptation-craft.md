@@ -1,102 +1,102 @@
-# Faithful adaptation and narrative craft
+# 忠实改编与叙事技法
 
-## What to preserve and what may change
+## 保留什么、可调整什么
 
-| Layer | Handling rule |
+| 层面 | 处理原则 |
 |---|---|
-| World and characters | Preserve identities, values, existing relationships, ability limits, and changes established by the original |
-| Main-story causality | Preserve triggers, key decisions, actors, targets, outcomes, costs, and subsequent effects |
-| Information structure | Preserve the timing of misunderstandings, concealment, discoveries, and revelations; do not explain the mystery early through omniscient narration |
-| Medium-specific expression | Turn gameplay operations and visuals into scenes, narration, dialogue, and necessary psychological responses; wording may be rewritten |
-| Repetitive gameplay | Summarize or omit grinding, backtracking, and collecting that do not change facts; account for necessary time, items, resources, and travel |
-| Decisive rewrites | Change relationships, motives, abilities, major characters' life or death, truths, or endings only at the user's explicit request, and record the deviation |
+| 世界观与人物 | 保留原作确立的身份、价值观、既有关系、能力上限与成长变化 |
+| 主线因果 | 保留触发条件、关键抉择、行动者、作用对象、结果、代价与后续影响 |
+| 信息结构 | 保留误解、隐瞒、发现与揭示的时机；不借全知旁白提前点破谜底 |
+| 媒介转化表达 | 将玩法操作与画面呈现转化为场景、叙述、对话与必要心理反应；措辞可重写 |
+| 重复性玩法 | 概括或略去不改变事实的刷级、跑图与收集；交代必要的时间、物品、资源与行程 |
+| 决定性改写 | 仅在用户明确要求时改动人物关系、动机、能力、主要角色生死、真相或结局，并记录偏离 |
 
-Prioritize recreating the original emotional experience and character circumstances, but in faithful mode, emotional effect cannot justify changing facts. Do not add a tragic backstory to deepen a villain, manufacture a flaw for protagonist growth, or remove a supporting character's main-story role because it does not serve the protagonist.
+优先还原原作的情绪体验与人物处境，但在忠实模式下，情绪效果不能成为篡改事实的理由。不要为了加深反派层次而强加悲惨过往，不要为了主角成长而硬造缺陷，也不要因配角不服务于主角而删去其主线戏份。
 
-## Branches, endings, and different playthroughs
+## 分支、结局与不同周目
 
-First determine which category applies:
+先判断所属类型：
 
-- **One verifiable main story**: organize directly along that story without asking the user to choose again.
-- **An officially confirmed continuation route**: state the evidence and applicable work. A sequel continuing from one ending does not mean other works have only that ending. Prioritize the route the user has already chosen.
-- **Mutually exclusive routes with no authoritative default**: list the differences that affect this book and ask which route to use. Do not call the good ending, most popular ending, or guide recommendation canon. Work on the shared opening may begin first.
-- **The user requests every route**: use separate volumes/branch versions or a framework explicitly accepted by the user; do not simply join them into one journey. Explain the choice first when the framework changes how the work is read.
-- **Multiple playthroughs or metanarrative**: write playthroughs, memories, or resets into a continuous timeline only when in-game evidence establishes them as part of the story. Ordinary failed attempts followed by loading a save must not become the protagonist's actual deaths.
+- **单一可核实主线**：直接沿该主线组织，无需再次让用户选择。
+- **官方确认的续作承接路线**：说明证据与适用作品。续作承接某一结局不代表其他作品只有该结局。优先遵循用户已选定的路线。
+- **无权威默认值的互斥路线**：列出影响本书的差异并询问采用哪条路线。不要把好结局、最热门结局或攻略推荐称为唯一正史。共通开篇可先行推进。
+- **用户要求涵盖全部路线**：采用分卷/分支版本或用户明确接受的框架；不要简单拼成同一段旅程。当框架会改变阅读方式时先作说明。
+- **多周目或元叙事**：仅当游戏内证据确立多周目、记忆残留或时间重置属于剧情本身时，才写入连续时间线。普通失败读档不得写成主角真的死过一次。
 
-When the protagonist is customizable, preserve the parts established by the original. Handle undecided details through neutral names, behavior, and limited narration that do not change events. Ask about name, gender, class, faction, or romance route only when they change dialogue or events. A silent protagonist does not grant freedom to add forceful value statements, past-life experiences, or entire original speeches.
+主角可自定义时，保留原作既定部分；未决定细节通过不影响事件的中性称呼、行为与限知叙述处理。仅当姓名、性别、职业、阵营或恋爱路线会改变对话或事件时再询问。沉默主角并不意味着可以随意添加铿锵价值宣言、前世经历或整段原创演说。
 
-## From events to chapters
+## 从事件到章节
 
-Give main-story events stable IDs such as `E001`, and classify them as mandatory main story / conditional main story / necessary side story / omissible loop. For each, retain at least prerequisites, what happens, actors, outcomes, state changes, information revealed, sources, and route conditions.
+为每个主线事件分配稳定 ID（如 `E001`），归类为必经主线 / 条件主线 / 必要支线 / 可省略循环。每条至少保留：前置条件、发生了什么、行动者、结果、状态变化、揭示信息、来源与路线条件。
 
-In chapter planning, classify events as full scenes, compressed summaries, deferred until their original revelation time, or excluded because the route does not apply. State the condition for exclusions; do not remove mandatory events for pacing. Combining two events into one chapter does not permit changing who did what.
+章节规划时，将事件标记为完整场景、压缩概括、延后至原作揭示时机，或因路线不适用而排除。排除须写明条件；不得为了节奏删去必经事件。把两条事件并入同一章，也不允许改换“谁做了什么”。
 
-Split chapters by conflict phase, location change, major decision, or emotional resting point, rather than one quest per chapter or breaking a complete causal chain to meet a target length. A large event may span chapters; separately record completed stages and remaining content, and do not mark the entire event covered before completion.
+按冲突阶段、地点转换、重大抉择或情绪落点分章，而不是一任务一章，更不要为了凑字数把完整因果链硬生生截断。大型事件可以跨章；分别记录已完成阶段与剩余内容，完成前不得把整条事件标为已覆盖。
 
-Record in each chapter card: covered events, viewpoint, scene start, current goal, existing resistance, original choices and consequences, character knowledge and unknowns, revelation ceiling, ending state, and stopping point. Preserving order requires maintaining causality and revelation, not reproducing unrelated exploration order as if it were a mandatory playthrough recording.
+每张章节卡记录：覆盖事件、视角、场景起点、当前目标、既有阻力、原作抉择与后果、角色已知与未知、揭示上限、结尾状态与落点。忠于顺序重在维护因果与揭示次序，而非把毫无因果关联的探索顺序照录成通关实况。
 
-## Scene development and location transitions
+## 场景展开与地点过渡
 
-When a scene feels thin, first determine whether it lacks spatial grounding, the course of events, emotional continuity, or expressive depth in existing material; then choose where to expand. Use these dimensions according to the scene rather than filling paragraphs in a fixed sequence:
+场景显得单薄时，先判断缺的是空间落位、事件经过、情绪衔接，还是现有素材的表达深度，再决定在哪里展开。按场景需要选用以下维度，不要按固定顺序机械填空：
 
-- **Make the space imaginable.** Choose character positions, recognizable landmarks, and distance or scale relationships, revealing them gradually through approach, obstruction, and changes in light. An inventory of objects cannot replace their relationship to the characters; the relative positions of doors, obstacles, and exits must support the ensuing action.
-- **Let the environment participate in the experience.** Select original details that affect attention, action, or feeling: light that briefly obscures vision, a narrow passage that changes how someone moves, or a familiar sound that helps identify the way back. Keep sensory description within what the current body, equipment, and position can perceive. Do not force all five senses or invent danger or failure to add detail.
-- **Explain necessary transitions.** Let readers know why characters leave, how they arrive, and their state on arrival. Omit motives already clear from earlier text and summarize ordinary backtracking, but do not create teleportation by skipping entry into or exit from vehicles, crossing obstacles, or changes in time or state. Deliberate jump cuts may remain if the spatial and temporal relationships are clear.
-- **Leave time to respond to important discoveries.** After arrival, discovery, loss, or a decision, use a pause, direct thought, dialogue, or existing action to carry the response. When a response is needed, do not bury it under the next quest; in urgent scenes, it may accompany subsequent action. The same emotion need not be explained three times through action, a label, and a thematic summary. Quiet observation can sustain a scene without added conflict.
-- **Distinguish first visits from returns.** Establish a place's identity on first arrival; on return, show the known route, environmental changes, or changes in character understanding instead of reintroducing everything. An existing object, view, or sound may gain new meaning later, but do not retroactively give a character knowledge they had not acquired merely to pay off foreshadowing.
+- **让空间可想象。** 选取人物站位、可辨识地标与距离尺度关系，借靠近、遮挡与光线变化逐步显现。罗列物件清单无法替代物件与人物的关系；门、障碍物与出口的相对位置必须支撑后续动作。
+- **让环境参与体验。** 挑选会影响注意力、行动或感受的原作细节：短暂晃眼的光线、迫使身形改变的窄道，或帮助辨认归途的熟悉声响。感官描写限定在当前身体、装备与站位能感知的范围内。不要硬凑五感，也不要凭空编造危险或失误来添细节。
+- **交代必要过渡。** 让读者知道角色为何离开、如何抵达以及抵达时的状态。前文已明确的动机不必重复，普通折返可简要概括，但不要跳过登乘载具、跨越障碍或时间/状态变化而造成“瞬移”。时空关系清晰时，刻意跳切可以保留。
+- **为重要发现留出反应时间。** 抵达、发现、失去或做出决定之后，用停顿、直白思绪、对话或既有动作承接反应。需要反应时不要直接被下一个任务淹没；紧迫场景中则可伴随后续行动带出。同一种情绪不必借动作、情绪标签、主题总结解释三遍。静默观察本身就能撑起场景，不必硬加冲突。
+- **区分初访与重访。** 初次抵达时建立地点的辨识度；重访时呈现熟悉的路线、环境变化或人物认知变化，而不是重新介绍一遍。既有的物件、景象或声音可以在后续获得新意味，但不得为了呼应伏笔而追授角色当时并未获得的认知。
 
-## Help readers who have never played the game follow the story
+## 帮没玩过游戏的读者看懂故事
 
-After reading walkthroughs and watching videos, writers can mistake player knowledge for reader knowledge. Reread as someone who knows only the preceding prose, noticing where they would ask what something is, why a character goes somewhere, or how this relates to the previous event. Common gaps include:
+看过攻略和视频后，作者容易把玩家认知错当成读者认知。以“只看过前文正文”的读者身份重读，留意他们会在哪里发问：这是什么？角色为什么要去那里？这和前一件事有什么关系？常见缺口包括：
 
-- **Names arrive after the things they name.** On a place's, object's, or people's first appearance, tell readers its name and roughly what it is. Do not spend pages referring to an unnamed thing and suddenly use its proper name later, or introduce a string of unexplained proper names at once.
-- **Motivation exists only in the player's mind.** Players often go somewhere because of a quest list or walkthrough order. The novel needs a character's own reason: a clue, an unfinished record, an untested hypothesis, or simple curiosity. Do not repeat a reason already clear from the preceding text.
-- **Callbacks lack setup.** When later prose recalls “那封没寄出的信” or “上次听见的钟声”, check that the earlier text actually included it and made it memorable enough. If not, add the necessary touch at the original point of occurrence rather than explaining it as new information during the recollection.
-- **Retrospective narration leaks later knowledge.** Past-tense narration, especially first-person retrospection, can introduce names, destinations, uses, or answers the character learned only later. Describe what was seen using what the character knew then; present inferences as inferences and explain their basis.
-- **Names drift across chapters.** Renaming the same object, equipment, or place between chapters can make readers think there are two. Similar objects intentionally distinguished must remain distinguishable. After changing a name, search the whole book and make usage consistent, also checking classifiers and references.
-- **Vocabulary from outside the game world enters narration.** Work titles, achievement names, inventory terminology, walkthrough chapter titles, and UI prompts must not become in-world names used by characters unless the original actually uses them that way.
-- **Speakers are unclear in unconventional communication.** With writing, gestures, symbols, translation devices, or visions, make clear each turn who expressed what and how the protagonist understood it.
+- **先见其物，后出其名。** 地点、物件或人物首次出现时，交代其名称与大致性质。不要连写数页无名之物后突然改用专名，也不要一口气抛出一串未经解释的专有名词。
+- **动机只存在于玩家脑海。** 玩家去某处往往因为任务列表或攻略顺序。小说需要角色自身的理由：一条线索、未完的记录、待验证的假设，或单纯的好奇。前文已交代清楚的理由不必重复。
+- **回忆呼应缺乏铺垫。** 后文回忆“那封没寄出的信”或“上次听见的钟声”时，核对前文是否真的写到过并足以留下印象。若没有，在原本发生的位置补上必要一笔，而不是在回忆时当作新信息临时解释。
+- **回顾视角泄露后知。** 过去时叙述（尤其是第一人称追述）容易带入角色后来才得知的名称、目的地、用途或答案。按角色当时的认知描写所见；推论要写成推论并给出依据。
+- **名称跨章漂移。** 同一物件、装备或地点在不同章节换了叫法，会让读者误以为是两样东西。有意区分的同类物件则须保持区分。改名后全书检索并统一用法，一并检查量词与指代。
+- **游戏外词汇混入正文。** 作品名、成就名、背包术语、攻略章节标题与 UI 提示词不得成为角色口中的世界内名称，除非原作本身如此使用。
+- **非常规交流中说话者不明。** 涉及书信、手势、符号、翻译装置或幻象时，每一轮都交代清楚谁表达了什么，以及主角如何理解。
 
-Repair with the minimum necessary information: category, currently visible use, and the character's current assessment. Do not explain truths the original has not yet revealed or eliminate all ambiguity for the reader's convenience.
+用最少必要信息修补：类别、当前可见用途以及角色当下的判断。不要提前解释原作尚未揭示的真相，也不要为了读者省心抹去所有留白。
 
-## Why narration feels like a walkthrough
+## 为什么叙述会像攻略
 
-A walkthrough-like effect rarely comes from a single word; it usually emerges from several habits together:
+攻略腔很少源自某一个词，往往由几种习惯叠加而成：
 
-- Scenes become a loop of goal → operation → result → next goal. Arrival brings no observation, response, or change in understanding, and discovery immediately leads to the next location.
-- Mechanisms, passwords, and routes are described precisely enough to reproduce, when readers need to understand how the character thought, experimented, and realized something.
-- Chains of “先……再……”, “等……才……”, and “直到……才……” break every action into steps and waits. Each sentence may be valid, but their accumulation across a book reads like operating instructions.
-- First visits and returns receive equal detail, and learned actions are demonstrated again every time; or, conversely, a key rule encountered for the first time receives only a passing sentence.
-- Every chapter ends with the next destination instead of the character's circumstances, emotion, or an unresolved question.
+- 场景沦为“目标 → 操作 → 结果 → 下一个目标”的循环。抵达后没有观察、反应或认知变化，刚有发现便立刻奔赴下一处。
+- 机关、密码与路线写得精细到可供照抄复现，而读者真正需要的是理解角色如何思考、试探与恍然大悟。
+- 一连串“先……再……”、“等……才……”、“直到……才……”把每个动作拆成步骤与等待。单句看都成立，堆满全书却像操作手册。
+- 初访与重访详略一致，学过的操作每次都重新演示；或者相反，首次遭遇的关键规则只用一句带过。
+- 每章结尾都落在下一个目的地，而不是人物处境、情绪或悬而未决的问题。
 
-Preserve real experimentation, waiting, and tension. Merge only steps that do not change attention, judgment, or emotion. When puzzle solving itself is central to the original narrative, retain the key reasoning and verification stages; compress the executable instructions rather than the thinking.
+保留真实的试探、等待与紧张感。只合并不会改变注意力、判断或情绪的琐碎步骤。当解谜本身就是原作叙事核心时，保留关键的推理与验证阶段；压缩可执行的操作步骤，而不是压缩思考过程。
 
-## Turn game mechanics into literary expression
+## 将游戏机制转化为文学表达
 
-| Original content | Adaptation approach | Boundary to preserve |
+| 原作内容 | 改编手法 | 须守住的边界 |
 |---|---|---|
-| Menus and quest markers | Express the current goal through existing requests, observations, maps, and clues | Do not invent a mysterious voice assigning quests to the protagonist |
-| Repetitive travel and similar minor battles | Briefly retain distance, fatigue, resource use, and necessary encounters; develop first arrivals or journeys that change circumstances according to their scene role | Do not casually introduce lasting injuries, key loot, or new enemies |
-| Boss battles | Make goals, space, threats, responses, turns, decisive actions, and aftermath clear | Preserve participants, victory/defeat, rescues, and cutscene outcomes; do not turn a scripted defeat into a win |
-| Stats, cooldowns, and health bars | Express bodily state, tactical windows, and limits established by the game | Retain levels/systems that genuinely exist in the original; do not treat UI values as physical laws of the world |
-| Skill/equipment acquisition | Show the original training, granting, discovery, or story awakening | Do not use abilities, weapons, or knowledge before acquisition |
-| Puzzles and investigations | Show observation, existing clues, experimentation, reasoning, and verification | Do not have characters recite walkthrough answers or invent key clues to plug gaps |
-| Item descriptions and encyclopedias | Integrate selected information when contact or recognition occurs | Do not assume the protagonist has read every description in player menus |
-| Environmental storytelling | Describe observable traces and let characters infer within the evidence | Do not turn object placement directly into undisputed historical truth |
-| Multiplayer/party | Stage scenes according to story identities and the selected party | The number of controlled characters, available characters, and people present in cutscenes are not always the same |
+| 菜单与任务标记 | 通过既有委托、观察、地图与线索表达当前目标 | 不凭空编造神秘声音给主角派发任务 |
+| 重复赶路与同类小战 | 简要保留路程、疲惫、补给消耗与必要遭遇；初抵或改变处境的旅途按场景作用展开 | 不随意引入永久伤势、关键战利品或新敌人 |
+| Boss 战 | 写清目标、空间、威胁、应对、转折、关键行动与余波 | 保留参与者、胜负、救援与过场结果；不把剧情必败改写为胜利 |
+| 数值、冷却与血条 | 表现为身体状态、战术空档与游戏确立的能力限制 | 原作世界观中真实存在的等级/系统予以保留；不把 UI 数值当成世界物理法则 |
+| 技能/装备获取 | 写出原作中的训练、赐予、发现或剧情觉醒过程 | 获得前不得提前使用能力、武器或知识 |
+| 解谜与调查 | 呈现观察、既有线索、试探、推理与验证 | 不让角色背诵攻略答案，也不凭空编造关键线索填坑 |
+| 物品描述与图鉴 | 在接触或辨认时自然融入精选信息 | 不默认主角读遍了玩家菜单里的全部说明 |
+| 环境叙事 | 描写可观察到的痕迹，让角色在证据范围内推断 | 不把物件摆放直接写成无可争议的历史真相 |
+| 多人/队伍 | 按剧情身份与所选队伍调度场景 | 玩家操控人数、可用角色与过场在场人数并不总是相同 |
 
-If the original fixes only victory or defeat without one canonical tactic, local combinations of moves may fit existing abilities and the environment. Treat them as novelization choreography rather than the only original sequence. Tactics affecting injuries, key items, another character's credit, or next-chapter abilities are facts requiring additional verification.
+若原作只固定胜负而无唯一正史打法，局部招式组合可贴合既有能力与环境自由编排，但将其视为小说化动作编排，而非唯一原作流程。涉及伤势、关键道具、他人功劳或下一章能力的战术细节属于事实，需额外核实。
 
-## Characters, dialogue, and style
+## 人物、对话与风格
 
-Differentiate characters through the original forms of address, syntax, tone, evasions, and decisions under pressure. Rewritten dialogue may remove repetitive game prompts but must preserve meaning, commitments, attitude, information, and relationship changes. Keep only genuinely necessary short original lines; a long cutscene transcript is not a finished novel, and invented dialogue must not be labeled verbatim.
+通过原作的称呼、句式、语气、回避方式与高压下的抉择区分人物。改写对话可以去掉重复的游戏提示，但必须保留语义、承诺、态度、信息与关系变化。仅保留确有必要且简短的原句；长段过场逐字稿不是成品小说，自编对话也不得标作原话。
 
-For stories advanced through documents, ruins, or puzzles, attend to the lives behind the information. Choose details from original records that show the writer's purposes and relationships at the time, such as disputes, teasing, concerns, and thoughts of others, so readers gradually come to know the people who left clues. Preserve their own circumstances rather than reducing everyone's words to hints for the protagonist. Do not invent past experiences or responses to create human warmth.
+对于靠文献、遗迹或谜题推进的故事，关注信息背后活生生的人。从原作记录中挑选能显出书写者当时意图与关系的细节——例如争执、打趣、忧虑与对旁人的惦念——让读者逐渐认识留下线索的人。保留他们各自的处境，不要把所有人的话都削减成给主角的提示。同时不得为制造人情味而编造过往经历或反应。
 
-When an important discovery changes a character's understanding of the world or others, carry that change into later attention, choices, conversation, or action. Existing objects, records, and revisited scenes can connect these moments without another paragraph explaining the theme. Not every clue requires an emotional turn, and paying off imagery does not justify a decisive motive or realization unsupported by the original.
+当重大发现改变角色对世界或他人的认知时，让这种变化延续到后续的注意力、选择、对话或行动中。既有物件、记录与重访场景可以自然串起这些时刻，不必另写一段点题。不是每条线索都需要情绪转折，呼应意象也不能成为编造原作无依据的决定性动机或顿悟的理由。
 
-Base interior narration on what the character could know then and their established personality. Express current hesitation, pain, or attention without inventing childhood memories, secret plans, foreknowledge of the ending, or previously unresolved romantic intentions. Where the original is ambiguous, write compatibly with multiple interpretations.
+心理描写须立足角色当时能知道的内容及其既定性格。写出当下的犹豫、痛楚或专注，不编造童年回忆、秘密计划、结局预知或原作未明说的感情线。原作留白处，写法应兼容多种解读。
 
-Environmental description should provide the space, sensations, and atmosphere needed to understand the scene while preserving meaningful silence and environmental imagery. Do not invent dates, amounts, distances, or world rules merely to be more specific. Explain unfamiliar terminology's category and currently visible use while withholding truths the original has not yet revealed.
+环境描写应提供理解场景所需的空间、感官与氛围，同时保留有意义的沉默与环境意象。不要仅仅为了显得具体而编造日期、数量、距离或世界规则。解释生僻术语的类别与当前可见用途，但保留原作尚未揭示的真相。
 
-For new writing, expansion, and expression revision, use [Natural narration and revision of formulaic prose](prose-revision.md). New writing or explicitly requested expansion completes the novel's expression within established facts; expression-only revision does not automatically authorize new actions or events. Handle emotion, dialogue, rhetoric, and rhythm in this book's voice. Chapter endings may rest on an existing original question, the consequences of action, or quiet emotional aftermath; do not add a false crisis to attract continued reading.
+新写、扩写与表达修订请配合使用[自然叙述与套话修订](prose-revision.md)。新写或明确要求的扩写是在既定事实内补足小说表达；纯表达润色不会自动授权新增动作或事件。用本书的叙述声音处理情绪、对话、修辞与节奏。章末可以停在原作既有的悬念、行动后果或静默的情绪余韵上，不要为吸引追读硬造虚假危机。

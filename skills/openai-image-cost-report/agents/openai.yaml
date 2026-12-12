@@ -1,4 +1,4 @@
 interface:
-  display_name: "OpenAI Image Cost Report"
-  short_description: "Generate images and report API cost"
-  default_prompt: "Use $openai-image-cost-report to generate or edit an image with my local OPENAI_API_KEY and include the cost in your reply."
+  display_name: "OpenAI 图片生成与费用报告"
+  short_description: "生成图片并报告 API 费用"
+  default_prompt: "使用 $openai-image-cost-report 通过本地 OPENAI_API_KEY 生成或编辑图片，并在回复中报告费用。"

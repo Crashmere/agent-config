@@ -1,4 +1,4 @@
-"""Small local media fixtures; no network, third-party Python packages or user files."""
+"""小型本地媒体测试夹具；不依赖网络、第三方 Python 包或用户文件。"""
 
 import json
 import os

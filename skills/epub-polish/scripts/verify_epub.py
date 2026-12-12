@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Deterministic EPUB 3 validator for epub-polish deliverables.
+面向 epub-polish 成品的确定性 EPUB 3 校验器。
 
-Checks:
-  1. ZIP container compliance (`mimetype` first & stored uncompressed, container.xml -> OPF)
-  2. Strict XML well-formedness across OPF, NAV, NCX, and all XHTML/HTML spine documents
-  3. Zero broken internal hyperlinks, fragment IDs, stylesheets, images, or font references
-  4. Metadata completeness report (title, creator, language, publisher, date, description,
-     subjects, cover-image, and optional series fields)
-  5. Optional pure-text character fidelity comparison against a source EPUB
+检查项目：
+  1. ZIP 容器合规性（`mimetype` 位于首位且无压缩存储，container.xml -> OPF）
+  2. OPF、NAV、NCX 及所有 XHTML/HTML spine 文档的严格 XML 良构性
+  3. 零失效内部超链接、片段 ID、样式表、图片或字体引用
+  4. 元数据完整性报告（书名、作者、语种、出版社、日期、简介、主题标签、
+     cover-image 以及可选系列字段）
+  5. 可选的与源 EPUB 纯文本字符忠实度对比
 
-Uses Python's standard library only.
+仅使用 Python 标准库。
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ NS_OPF = {"opf": "http://www.idpf.org/2007/opf", "dc": "http://purl.org/dc/eleme
 
 
 def normalize_text(raw: str) -> str:
-    """Normalize text for character-fidelity comparison (strip whitespace and decorative punctuation)."""
+    """归一化文本以用于字符忠实度对比（去除空白字符）。"""
     txt = html.unescape(raw)
     txt = re.sub(r"\s+", "", txt)
     return txt
@@ -78,7 +78,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
         infos = zf.infolist()
         names = set(zf.namelist())
 
-        # 1. mimetype check
+        # 1. mimetype 检查
         if not infos or infos[0].filename != "mimetype":
             errors.append("First ZIP entry is not 'mimetype'")
         else:
@@ -115,7 +115,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
         if opf.attrib.get("version", "").split(".")[0] != "3":
             warnings.append(f"OPF version is '{opf.attrib.get('version')}', expected 3.0")
 
-        # 3. Metadata completeness audit
+        # 3. 元数据完整性审计
         meta_el = opf.find("opf:metadata", NS_OPF)
         def dc_values(tag: str) -> list[str]:
             if meta_el is None:
@@ -192,7 +192,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
             if not (cal_series and cal_idx):
                 warnings.append("Missing calibre:series / calibre:series_index")
 
-        # 4. Manifest & Spine audit
+        # 4. Manifest 与 Spine 审计
         manifest: dict[str, tuple[str, str, set[str]]] = {}
         nav_zip_path = None
         ncx_zip_path = None
@@ -232,7 +232,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                 spine_paths.append(manifest[idref][0])
         stats["spine_docs"] = len(spine_paths)
 
-        # 5. Parse all XHTML/HTML documents, collect IDs, validate XML & check titles
+        # 5. 解析所有 XHTML/HTML 文档，收集 ID，校验 XML 并检查标题
         manifest_props_by_path = {full: props for full, _, props in manifest.values()}
         doc_ids: dict[str, set[str]] = {}
         doc_links: list[tuple[str, str]] = []
@@ -263,12 +263,12 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                     stats["footnotes"] += 1
             doc_ids[zpath] = ids
 
-            # Verify EPUB 3 OPF properties="svg" when inline <svg> is present
+            # 存在内联 <svg> 时验证 OPF manifest 声明了 properties="svg"
             has_svg = any(el.tag.endswith("}svg") or el.tag == "svg" for el in root.iter())
             if has_svg and "svg" not in manifest_props_by_path.get(zpath, set()):
                 errors.append(f"Inline <svg> in {zpath} missing OPF manifest properties='svg'")
 
-            # Warn on self-closing non-void XHTML elements that break HTML5 parsers / WebViews
+            # 警告使用会破坏 HTML5 解析器 / WebView 的非空自闭合 XHTML 标签
             if re.search(r"<(span|div|p|a|em|strong|section|aside|header|footer|h[1-6])\b[^>]*/>", raw, re.I):
                 self_closing_docs += 1
 
@@ -282,7 +282,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                 elif tval in ("未知", "Unknown", "Untitled"):
                     placeholder_titles += 1
 
-            # Collect relative href/src references
+            # 收集相对 href/src 引用
             base_dir = posixpath.dirname(zpath)
             for m in re.finditer(r'\b(?:href|src|xlink:href)\s*=\s*"([^"]+)"', raw, re.I):
                 val = m.group(1).strip()
@@ -307,7 +307,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                 f"{self_closing_docs} document(s) use self-closing non-void tags (e.g. <span/>); prefer explicit closing tags for HTML5 reader safety"
             )
 
-        # Parse NCX if present
+        # 若存在 NCX 则解析
         if ncx_zip_path and ncx_zip_path in names:
             try:
                 ncx = ET.fromstring(zf.read(ncx_zip_path))
@@ -322,7 +322,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
             except Exception as exc:
                 errors.append(f"NCX XML parse error: {exc}")
 
-        # 6. Validate internal links, fragments, and assets
+        # 6. 校验内部链接、片段锚点与资源引用
         for src_doc, target in doc_links:
             tfile, _, frag = target.partition("#")
             if tfile not in names:
@@ -334,7 +334,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
             if asset not in names:
                 errors.append(f"Missing asset referenced by {src_doc} -> {asset}")
 
-        # Check CSS url(...) references
+        # 检查 CSS url(...) 引用
         for _, (full, mt, _) in manifest.items():
             if (mt == "text/css" or full.lower().endswith(".css")) and full in names:
                 css_txt = zf.read(full).decode("utf-8", "ignore")
@@ -361,11 +361,11 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate polished EPUB 3 files.")
-    parser.add_argument("epubs", nargs="+", help="One or more output EPUB files to validate")
-    parser.add_argument("--source", help="Optional original source EPUB to compute aggregate text fidelity")
-    parser.add_argument("--expect-series", action="store_true", help="Warn if EPUB 3 or Calibre series metadata is missing")
-    parser.add_argument("--json", action="store_true", help="Print machine-readable JSON output")
+    parser = argparse.ArgumentParser(description="校验精修后的 EPUB 3 文件。")
+    parser.add_argument("epubs", nargs="+", help="一个或多个待校验的输出 EPUB 文件")
+    parser.add_argument("--source", help="可选的原始源 EPUB，用于计算汇总纯文本忠实度")
+    parser.add_argument("--expect-series", action="store_true", help="缺失 EPUB 3 或 Calibre 系列元数据时发出警告")
+    parser.add_argument("--json", action="store_true", help="输出机器可读的 JSON 结果")
     args = parser.parse_args()
 
     results = []

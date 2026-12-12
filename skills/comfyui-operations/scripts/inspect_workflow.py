@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect ComfyUI workflow JSON or metadata embedded in a PNG."""
+"""检查 ComfyUI 工作流 JSON 或 PNG 中内嵌的元数据。"""
 
 from __future__ import annotations
 

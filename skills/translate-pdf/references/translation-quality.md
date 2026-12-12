@@ -1,65 +1,65 @@
-# Translation and review guide
+# 翻译与审校指南
 
-Read before translating technical or long documents. Apply the translation contract in SKILL.md; use the checks below to make review concrete.
+翻译技术文档或长文档前请先阅读本文。落实 `SKILL.md` 中的翻译契约，并借助下列检查项让审校落到实处。
 
-## Context and terminology
+## 上下文与术语
 
-Maintain a small, task-local glossary rather than a universal substitution dictionary:
+维护一份小而精的任务局部术语表，而不是通用全局替换词典：
 
-| Field | Purpose |
+| 字段 | 用途 |
 |---|---|
-| Source term | Identify the expression, including a multiword term where needed. |
-| Context | Distinguish the field, sense, or document-specific definition. |
-| Target wording | Keep this concept consistent across batches. |
-| Retained form | Record the original-language term or abbreviation needed for a figure or technical reference. |
+| 源术语 | 标明原文表达，必要时包含多词短语。 |
+| 语境 | 区分所属领域、词义或文档专属定义。 |
+| 目标译法 | 保持同一概念在跨批次翻译中的一致性。 |
+| 保留形式 | 记录插图对照或技术引用所需的原文术语或缩写。 |
 
-Resolve a repeated word anew when its context changes. For example, agent can refer to software, a person, or a biological agent; worker can mean a person or a compute process; report can mean a document or a platform complaint; views can mean opinions or page views. Enforcement in a platform-policy passage need not mean law enforcement.
+同一词在语境变化时必须重新定译。例如，`agent` 可能指代软件智能体、人员或生物制剂；`worker` 可能是员工，也可能是计算工作节点；`report` 可能是报告文档，也可能是平台举报；`views` 可能是观点，也可能是浏览量。平台政策语境下的 `Enforcement` 也未必指“执法机关执法”。
 
-Use source definitions over habitual translations. If a document defines dual use as beneficial versus harmful use, do not narrow it to military versus civilian use. Preserve proper names and technical identifiers. Do not translate product names using their everyday dictionary meaning.
+优先采用文档自身定义，而非习惯性译法。如果文档将 `dual use` 定义为“有益用途与有害用途”，不要将其擅自收窄为“军民两用”。保留专有名词与技术标识符，不要按日常词典释义直译产品名。
 
-For each figure discussed in the prose, record the relevant visible label, the corresponding source phrase, and the translated occurrence retaining that label. Similar meanings may use different words in the caption and image. Inspect the actual image rather than assuming an English parenthesis in its title covers the figure's terminology. Keep this check task-local and omit labels that the prose does not discuss.
+对于正文讨论到的每一张插图，记录相关的可见图内标签、对应的正文原文短语，以及保留该标签的译文出现位置。图注与图片内部表达同一含义时可能使用不同措辞，应直接查看实际图片，不要想当然地认为图题里的英文括号已经涵盖图内术语。此核对仅限于当前任务范围，无需收录正文未提及的标签。
 
-## Pass 1: compare with the source
+## 第一轮：对照原文审校
 
-For every unit, inspect the source, translation, and necessary context together:
+对每个翻译单元，将原文、译文与必要上下文一并对照检查：
 
-- **Coverage:** does each claim, qualification, list item, example, note, and exception survive? Was anything inferred or added?
-- **Roles and actions:** who performs the action, what is affected, and in which direction? Distinguish entering a system from exporting data, granting access from using access, and collecting records from deleting them.
-- **Relations:** verify pronouns, parallel lists, modifier attachment, conditions, time, cause, and comparisons. Read across page and batch boundaries.
-- **Evidence:** preserve possibility, suspicion, estimates, observations, attribution, and explicit uncertainty. Distinguish an author's assessment from a verified fact.
-- **Numbers:** check value, range, unit, denominator, date, currency, and what is being counted. Localize numeric notation only when its value and meaning remain exact.
-- **Terms:** check domain meaning, consistent concepts, abbreviations, and figure labels; never accept a fluent sentence that changes the underlying mechanism.
+- **覆盖度：** 每一条论断、限定条件、列表项、例子、注释与例外情况是否都得以保留？是否存在臆测或凭空增补？
+- **角色与动作：** 谁执行动作、作用对象是谁、动作方向如何？区分“进入系统”与“导出数据”、“授予权限”与“使用权限”、“采集记录”与“删除记录”。
+- **逻辑关系：** 核对代词指代、并列项归属、修饰语挂载、条件、时间、因果与比较关系，必要时跨页、跨批次通读确认。
+- **证据强度：** 保留可能性、怀疑、估算、观察结果、信息来源归属与显式不确定性；区分作者判断与已证实事实。
+- **数字信息：** 核对数值、区间、单位、分母、日期、币种及计数对象。仅在数值和含义完全不变时才对数字格式做本地化处理。
+- **专业术语：** 检查领域含义、概念一致性、缩写与图内标签；绝不为了句子流畅而接受歪曲底层机制的译法。
 
-Examples illustrate error classes, not mandatory wording:
+下表仅用于演示常见错误类型，而非强制固定译法：
 
-| Source | Wrong interpretation | Meaning to preserve |
+| 原文 | 错误理解 | 需保留的含义 |
 |---|---|---|
-| a fleet of EC2 workers | A team of employees | Compute workers or nodes |
-| one million artificial views | A million opinions | Artificially generated viewing activity |
-| scraped an existing list | Deleted a list | Collected data from the list |
-| could support the activity | Supported it as an established fact | A possible supporting use |
-| written in the register of a government report | Written in a registry | Government-report language or style |
+| a fleet of EC2 workers | 一支员工团队 | 一批计算工作节点 / 进程 |
+| one million artificial views | 一百万条观点 | 人工伪造的浏览量 / 观看活动 |
+| scraped an existing list | 删除了一份列表 | 从已有列表中抓取采集数据 |
+| could support the activity | 作为既定事实支持了该活动 | 可能对该活动起到支持作用 |
+| written in the register of a government report | 写在某登记簿中 | 采用政府报告的语体/行文风格 |
 
-If an error recurs, search for the source term and inspect each occurrence with context. Do not replace all matching target words blindly.
+若某类错误反复出现，应检索原文术语并结合上下文逐处核查，不要对所有匹配译词做盲目全局替换。
 
-## Pass 2: read only the target prose
+## 第二轮：脱离原文顺读译文
 
-Read each batch continuously before looking back at the source. Check whether a reader can identify the participants, action, condition, and result without guessing the original wording. Repair literal idioms, missing objects, unclear antecedents, unnatural collocations, excessive passive constructions, and stacks of abstract nouns.
+先不看原文，连贯通读每个批次的译文。检查读者是否无需猜测原文就能清楚识别参与方、动作、条件与结果。修复字面硬译习语、缺失宾语、指代不明、不自然搭配、过多被动语态以及抽象名词堆砌。
 
-For Chinese, prefer explicit actions and familiar domain wording. For example, human in the loop normally describes continued human participation, not a person physically located inside a loop. Keep the author's register: do not convert a cautious report into promotional copy or a neutral description into an accusation.
+中文译文应偏好明确动词和熟悉的领域表达。例如，`human in the loop` 通常描述“人在回路中持续参与/人工介入”，而非字面上某人待在圆环里。保持原作者语域：不要把措辞审慎的报告改写成宣传软文，也不要把中性描述改写成指控。
 
-Recheck every readability edit against the source. Natural wording may reorganize a sentence but must not invent explanatory facts. Retain unresolved source ambiguity and place necessary translator notes outside the body.
+每一处可读性改写后都必须回查原文。为求自然可以重组句式，但绝不能凭空补出解释性事实。保留原文未消除的歧义，必要的译者注放在正文之外。
 
-Pay special attention when clarifying compressed noun phrases or participles: do not turn commissioned work into a claim about the commissioned party, or add an intermediary organization or causal mechanism that the source does not establish. Preserve inferential wording such as suggests instead of silently making it categorical. A smoother revision can still introduce a semantic error.
+在疏通高度压缩的名词短语或分词结构时尤须谨慎：不要把“受托开展的工作”改成针对受托方的断言，也不要凭空添出原文并未确立的中间机构或因果机制。保留 `suggests` 这类推断性措辞，不要悄悄改成斩钉截铁的定论。改得更顺口，依然可能引入语义错误。
 
-## Batch and document completion
+## 批次与全文完成管理
 
-Track stable unit IDs and actual progress in a task-local manifest, for example:
+在任务局部清单中跟踪稳定的单元 ID 与真实进度，例如：
 
     {"unit_id": "u0042", "semantic_review": "complete", "readability_review": "complete", "issues": []}
 
-Use pending states until each pass is performed. The manifest is bookkeeping, not proof that a judgment is correct. Before delivery, check neighboring batches, repeated concepts, definitions, captions, and table references together; return any affected units to review when corrections change them.
+在对应轮次真正完成前，保持 `pending` 状态。清单只是台账，本身不能证明判断正确。交付前将相邻批次、重复概念、定义、图注与表格引用放在一起复核；一旦修改波及其他单元，将受影响单元退回审校。
 
-Record batch scope and substantive findings as review proceeds. A generic review-method string or an unconditional completion flag is not evidence of a performed review. Unchanged draft text still needs source comparison. When comparing translation workflows, distinguish inherited correct text from new corrections and newly introduced problems; reuse percentages describe provenance, not quality or review effort.
+随着审校推进，实时记录批次范围与实质性发现。笼统的审校方式说明或无条件的完成标记都不能证明审校确实执行过。未改动的初稿文本同样必须对照原文核查。比较不同翻译流程时，应区分“沿用的正确译文”“新增修正”与“新引入问题”；复用比例只反映来源，不代表质量或审校投入。
 
-For each unresolved issue, retain a source location, the problematic wording, and its consequence. Distinguish a clear meaning error from a defensible wording preference. Do not produce numerical quality scores or error rates without a defined sample and rubric.
+对每个未决问题，保留原文位置、问题措辞及其后果。区分明确的语义错误与可辩护的措辞偏好。在没有明确抽样方案与评分标准时，不要凭空给出数字化质量打分或错误率。

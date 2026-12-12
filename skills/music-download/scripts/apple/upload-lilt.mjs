@@ -89,7 +89,7 @@ export async function uploadFlac({file, verification, base, origin, target, rece
         } catch (error) {
           if (++failures > 3 || (error.status && error.status < 500 && error.status !== 409)) throw error;
           await sleepImpl(1000 * 2 ** failures);
-          // A lost response may follow a durable write; always recover the server's offset.
+          // 服务端持久化写入后响应可能丢失；务必重新向服务端查询权威偏移量。
           upload = await open();
         }
       }
@@ -153,9 +153,9 @@ async function main() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('Upload one verified FLAC to Lilt; resume by rerunning the same command.\n' +
-      'Required: --file PATH --verification JSON --base API_URL --origin ORIGIN --target HOST --receipt PRIVATE_JSON\n' +
-      'Use an already authorized HTTPS entrance or loopback SSH tunnel. No deletion or replacement is performed.');
+    console.log('将单个经核验的 FLAC 上传至 Lilt；重复运行同一命令即可断点续传。\n' +
+      '必填参数：--file PATH --verification JSON --base API_URL --origin ORIGIN --target HOST --receipt PRIVATE_JSON\n' +
+      '请使用已授权的 HTTPS 入口或回环 SSH 隧道；脚本不会执行任何删除或替换操作。');
   } else {
     main().catch(error => {console.error(error.message); process.exitCode = 1;});
   }

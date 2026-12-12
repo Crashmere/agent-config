@@ -1,69 +1,69 @@
-# Large Files, Parallel Downloads, and Recovery
+# 大文件、并行下载与恢复
 
-## Contents
+## 目录
 
-- [Diagnose the problem](#diagnose-the-problem)
-- [Choose a downloader and preserve progress](#choose-a-downloader-and-preserve-progress)
-- [Parallel video/audio and final merging](#parallel-videoaudio-and-final-merging)
-- [Verification boundaries](#verification-boundaries)
+- [诊断问题](#诊断问题)
+- [选择下载器并保留进度](#选择下载器并保留进度)
+- [音视频并行下载与最终合并](#音视频并行下载与最终合并)
+- [校验边界](#校验边界)
 
-## Diagnose the problem
+## 诊断问题
 
-First identify the failing stage: search/page retrieval, player metadata, media transfer, subtitle/thumbnail downloads, merging, or verification. Preserve the specific error and completed progress, and redact before displaying them; access to the player page does not mean every media CDN is healthy.
+先定位失败发生在哪一阶段：搜索/网页抓取、播放器元数据、媒体传输、字幕/封面下载、合并还是校验。保留具体报错与已完成进度，并在展示前脱敏；能访问播放器页面并不代表每个媒体 CDN 都正常。
 
-| Symptom | Next step | Do not infer |
+| 现象 | 下一步操作 | 不要擅自推断 |
 |---|---|---|
-| Search with `--print` produces no output for a long time | Remove quiet output to observe the current stage; set request timeouts; test the existing configuration, `--ignore-config`, and `--force-ipv4` separately | No output does not mean the process never started; success with combined options does not identify one root cause |
-| curl can read the page while yt-dlp stalls | Compare the same URL, network configuration, and IP family; check versions and existing proxy settings | Do not independently change system proxies or permanently disable IPv6 |
-| `bytes read, ... more expected` | The data connection ended early; observe whether retries recover, retain format and filename, and test HTTP chunk sizes on a small scale if needed | Do not immediately conclude disk corruption, file completeness, or a DNS-only problem |
-| Media requests return 403 | Extract links again from the stable video URL; check link validity, client support, and content accessibility; confirm the applicable identity method when an account is required | A 403 is not always expiration; identity or site-client changes may be involved. Do not substitute repeated signature-parameter changes for diagnosis |
-| One aria2 connection returns 500 | Check whether overall progress continues and other connections remain alive; preserve control files and retry within limits after the whole item fails | A single-connection error does not mean all data failed or require immediately restarting healthy connections |
-| Byte count changes after `FixupM4a` | Verify the remuxed file using tracks, duration, and decoding | Do not mistake normal container repair for missing audio |
-| A final file exists while temporary files for the task remain | Inspect tool exit status, control files, and final media; confirm no active writer remains | Do not skip verification based only on `ls` size or an already-exists message |
+| 带 `--print` 的搜索长时间无输出 | 去掉静默选项观察当前阶段；设置请求超时；分别测试现有配置、`--ignore-config` 与 `--force-ipv4` | 无输出不等于进程未启动；组合多个选项后成功也不能归因于单一根因 |
+| `curl` 可读取页面但 `yt-dlp` 卡住 | 对比相同 URL、网络配置与 IP 协议族；检查版本和现有代理设置 | 不要擅自修改系统代理或永久禁用 IPv6 |
+| `bytes read, ... more expected` | 数据连接提前中断；观察重试能否恢复，保持格式与文件名不变，必要时小规模测试 HTTP 分块大小 | 不要立刻断定磁盘损坏、文件已完整或纯粹是 DNS 问题 |
+| 媒体请求返回 403 | 从稳定视频链接重新提取地址；检查链接时效、客户端支持与内容访问权限；需要账号时确认适用的身份验证方式 | 403 不一定是链接过期，也可能涉及身份认证或站点客户端变化；不要用反复修改签名参数替代诊断 |
+| 某条 aria2 连接返回 500 | 检查总体进度是否仍在推进以及其他连接是否存活；保留控制文件，仅在整项任务失败后在限额内重试 | 单条连接报错不代表全部数据失败，也不需要立刻重启正常连接 |
+| `FixupM4a` 后字节数变化 | 通过音视频轨、时长与解码来校验重封装后的文件 | 不要把正常的容器修复误判为音频缺失 |
+| 成品文件已存在但任务临时文件仍在 | 检查工具退出状态、控制文件与成品媒体，确认没有残留写入进程 | 不要仅凭 `ls` 文件大小或“已存在”提示就跳过校验 |
 
-Keep causal claims bounded: a successful recovery method can be recorded as a method; report a root cause only when supported by a controlled comparison or error evidence. Public pages do not require reading browser Cookies by default. When login is actually needed, follow current authorization and avoid exporting Cookies into the repository, reports, or shared directories.
+严格限定因果表述：行之有效的恢复手段可以作为方法记录；只有在对照实验或报错证据支持时才报告根因。公开页面默认无需读取浏览器 Cookies。确需登录时，遵循当前授权，避免将 Cookies 导出到仓库、报告或共享目录。
 
-## Choose a downloader and preserve progress
+## 选择下载器并保留进度
 
-### Decide whether switching is worthwhile
+### 判断是否值得切换
 
-Continue using the native downloader while it keeps progressing; for segmented protocols, consider its native concurrency. `--concurrent-fragments` does not add connections to an ordinary single-file HTTPS download. Do not treat aria2 as mandatory or change runtimes or dependencies solely to test acceleration.
+只要原生下载器仍在稳定推进，就继续使用；对于分片协议，可考虑其原生并发能力。`--concurrent-fragments` 不会为普通单文件 HTTPS 下载增加连接数。不要把 aria2 当作必选项，也不要仅为了尝试提速而改动运行时或依赖。
 
-Before choosing aria2, inspect local capabilities with `aria2c --version` and the relevant `--help`. Use `software-installation` for missing tools; package managers may install or upgrade dependencies, so report actual changes afterward instead of promising to change only one binary.
+选择 aria2 前，先用 `aria2c --version` 和对应 `--help` 检查本地能力。缺少工具时通过 `software-installation` 安装；包管理器可能会一并安装或升级依赖，事后应如实报告实际变更，不要承诺只改动单个二进制文件。
 
-For selected HTTP(S) single-file formats, add the following to the main workflow command:
+对于选定的 HTTP(S) 单文件格式，可在主流程命令中加入以下参数：
 
 ```bash
 --downloader aria2c \
 --downloader-args 'aria2c:-x16 -s16 -k1M --continue=true --file-allocation=none --summary-interval=30 --show-console-readout=false --console-log-level=warn --retry-wait=3 --max-tries=20'
 ```
 
-Choose 8–16 connections according to network conditions, reducing concurrency if sustained speed falls or request errors increase. These are aria2 arguments; add `--force-ipv4` to yt-dlp and `--disable-ipv6=true` to aria2 together only when evidence supports the IPv4 path. Do not apply these tunings to every site or protocol by default.
+根据网络状况选择 8–16 条连接；若持续吞吐下降或请求报错增多，应降低并发数。以上为 aria2 参数；仅在证据支持 IPv4 链路更稳定时，才同时为 yt-dlp 添加 `--force-ipv4`、为 aria2 添加 `--disable-ipv6=true`。不要默认将这些调优套用于所有站点或协议。
 
-aria2's `--max-tries` / `--retry-wait` do not mean every HTTP error will be retried. The aria2 1.37.0 version verified here has no `--retry-on-http-error`; check version-specific help in future instead of copying another downloader's options.
+aria2 的 `--max-tries` / `--retry-wait` 并不意味着所有 HTTP 错误都会自动重试。此前验证过的 aria2 1.37.0 并不支持 `--retry-on-http-error`；后续应查阅当前版本的帮助文档，不要直接照抄其他下载器的参数。
 
-### Preserve state before switching
+### 切换前保留状态
 
-1. Identify the current task's PID, parent/child processes, formats, destination paths, and downloader. Stop only this task; do not affect other downloads with broad `pkill` commands.
-2. Prefer a normal interruption so the tool can save state; wait for the original writer to exit before handing over. If needed, preserve a separate copy of this task's temporary data or use a new output path; do not overwrite unknown files.
-3. Native yt-dlp's contiguous `.part` is not aria2's chunk control state. `yt-dlp --continue` alone does not guarantee aria2 can resume; some versions' external download commands allow overwriting an old file without a control file. Explicitly pass `--continue=true`, but still verify that progress was actually inherited.
-4. An aria2 `.part` may have a logical length close to the final size from the start; completed ranges are tracked in the matching `.aria2` control file. Preserve both together with identical paths and formats. Diagnose a missing control file before proceeding; do not hand that file to the native downloader to resume from EOF.
-5. Compare completed bytes/chunks before and after handover; do not hide a fresh download behind a recalculated percentage. If safe resuming cannot be established, continue with the old downloader or use an independent new output, retaining the original data until recovery is confirmed.
+1. 先查明当前任务的 PID、父子进程、格式、目标路径和下载器。只停止当前任务，不要用宽泛的 `pkill` 误伤其他下载。
+2. 优先使用正常中断让工具保存状态，待原写入进程完全退出后再接管。必要时为当前任务的临时数据保留独立副本或启用新输出路径，不要覆盖不明文件。
+3. 原生 yt-dlp 的连续 `.part` 文件与 aria2 的分块控制状态并不互通。仅靠 `yt-dlp --continue` 不能保证 aria2 续传成功；部分版本的外部下载命令会在缺少控制文件时直接覆盖旧文件。应显式传入 `--continue=true`，并实际核实进度确实被继承。
+4. aria2 的 `.part` 文件从一开始就可能具有接近最终体积的逻辑长度，实际已完成区间记录在同名 `.aria2` 控制文件中。必须将两者按完全一致的路径和格式一同保留。若控制文件缺失，应先排查原因，不要把该文件交给原生下载器从 EOF 续传。
+5. 交接前后对比已完成字节数或分块数，不要用重新计算的百分比掩盖从零重下。如果无法确认安全续传，应继续使用原下载器或另起独立输出路径，并在确认恢复前保留原始数据。
 
-### Bounded refresh retries
+### 有界刷新重试
 
-Keep the output template, format IDs, and downloader unchanged. After each whole-item failure, extract fresh media URLs through the stable video URL, then let the downloader read the original control file. Bound outer attempts reasonably, for example to 3–5 with increasing backoff; repeated failures for the same reason require evidence-based parameter changes or a report of the missing conditions.
+保持输出模板、格式 ID 与下载器不变。每次整项任务失败后，通过稳定视频链接重新提取新的媒体地址，再让下载器读取原有控制文件。对外层重试设定合理上限（例如 3–5 次并逐步退避）；若因同一原因反复失败，必须基于证据调整参数或报告缺失条件。
 
-Keep observing when one connection errors but the task continues progressing. Do not blindly start a second writer whenever stderr contains `ERROR`. Do not put temporary signed URLs into the skill, persistent task configuration, or public logs.
+当单条连接报错但任务整体仍在推进时，继续观察即可。不要一看到 stderr 出现 `ERROR` 就盲目启动第二个写入进程。切勿将临时签名直链写入技能文档、持久化任务配置或公开日志。
 
-## Parallel video/audio and final merging
+## 音视频并行下载与最终合并
 
-### Give each track a single writer
+### 为每条轨道指定单一写入者
 
-Determine video and audio IDs from the format list first; do not hard-code a previously successful `299+140`. Use the same stable template and start two separate single-format tasks from the outset:
+先从格式列表确定视频与音频格式 ID，不要硬编码过去成功的 `299+140`。使用相同且稳定的模板，从一开始就分别启动两个单格式任务：
 
 ```bash
-# Set YT_VIDEO_ID and YT_AUDIO_ID from the current -F results; monitor each command separately.
+# 根据当前 -F 结果设置 YT_VIDEO_ID 和 YT_AUDIO_ID；分别监控两条命令。
 yt-dlp --no-playlist --abort-on-error --continue --no-overwrites \
   --format "$YT_VIDEO_ID" --paths "$YT_OUT" \
   --output '%(id)s.f%(format_id)s.%(ext)s' "$YT_URL"
@@ -73,17 +73,17 @@ yt-dlp --no-playlist --abort-on-error --continue --no-overwrites \
   --output '%(id)s.f%(format_id)s.%(ext)s' "$YT_URL"
 ```
 
-Add timeouts, retries, and the selected downloader arguments from the main workflow. Keep the same output template during final merging: the basename is the video ID, and intermediate tracks add `.f<format-id>`.
+按主流程补充超时、重试及所选下载器参数。最终合并时保持相同输出模板：主文件名为视频 ID，中间轨道附加 `.f<format-id>`。
 
-**Do not** run a `video+audio` task alongside another task writing the same audio track. The former may begin writing audio after video finishes or fails, creating a race. If already started this way, stop overlapping writers, confirm they have exited, then switch to non-overlapping single-format tasks.
+**切勿**在运行 `video+audio` 任务的同时，再起另一个任务写入同一条音频轨。前者可能在视频完成或失败后开始写入音频，从而引发竞争冲突。若已出现此类重叠，先停止重叠写入进程并确认全部退出，再改用互不重叠的单格式任务。
 
-Do not add orchestration for a very small audio track by default; use independent parallel tasks only when they materially help during a large-file wait. Do not merge or report overall success before all tasks complete.
+对于体积极小的音频轨，默认无需额外编排并行；仅在大文件等待期间确实能带来显著收益时，才拆分为独立并行任务。在所有任务完成前，不要合并，也不要报告整体成功。
 
-### Merge downloaded tracks
+### 合并已下载轨道
 
-First verify both tracks' formats and durations. For unprocessed original tracks, compare against the `filesize` extracted in this task; if the tool performed `FixupM4a`, use media verification instead of the original byte count.
+先校验两条轨道的格式与时长。对于未经处理的原始轨道，可与本次任务提取到的 `filesize` 对比；若工具执行过 `FixupM4a`，则以媒体校验结果为准，而非原始字节数。
 
-Save local `.info.json` obtained for the same video and format selection. It may contain temporary signed links; keep it in the task directory and out of the repository. Once both tracks pass verification and output naming matches exactly, merge and embed chapters using the existing metadata:
+将同一视频、同一格式选择对应的本地 `.info.json` 保存在任务目录中（其中可能包含临时签名链接，切勿提交到仓库）。待两条轨道均通过校验且输出命名完全匹配后，使用已有元数据完成合并与章节嵌入：
 
 ```bash
 yt-dlp --ignore-config --continue --no-overwrites \
@@ -93,33 +93,33 @@ yt-dlp --ignore-config --continue --no-overwrites \
   --load-info-json "$INFO_FILE"
 ```
 
-This skeleton handles video, audio, and chapters; for subtitles, thumbnails, and descriptions, prepare sidecar files with the same basename and add the corresponding arguments from the main workflow. If intermediate files used a different template, first make the final template match existing tracks; do not silently rename unknown files.
+该命令骨架处理视频、音频与章节；如需字幕、封面与简介，准备好同主文件名的附属文件，并按主流程补充相应参数。若中间文件使用了不同模板，应先调整最终模板以匹配已有轨道，不要静默重命名不明文件。
 
-`--load-info-json` alone does not guarantee offline operation: missing tracks or mismatched naming may still trigger downloads from its old links. Confirm that logs show reuse of verified existing files; if additional downloads are needed, obtain fresh metadata from the stable video URL. `--skip-download` cannot replace the merge command.
+仅传 `--load-info-json` 并不能保证离线执行：缺少轨道或命名不匹配时，仍可能按其中的旧链接发起下载。请确认日志显示复用了已校验的本地文件；若确实需要补充下载，应从稳定视频链接重新获取最新元数据。`--skip-download` 不能替代合并命令。
 
-## Verification boundaries
+## 校验边界
 
-- Use `ffprobe` to confirm duration, codecs, dimensions, frame rate, tracks, and chapters. Audio/video durations may differ slightly due to encoded frame boundaries; investigate meaningful differences instead of automatically relaxing tolerances.
-- Verify final media with `scripts/verify_media.py`. `--info-json` supplies the expected duration and, in full video/audio mode, compares source chapter counts, titles, and start/end times; `--expect-chapters` alone checks only counts. Explicitly select required streams for silent source videos or separate audio tracks.
-- Add `-progress pipe:1` to tail decoding and inspect actual output duration and video frame count. Exit code 0 alone may still represent an empty decode that produced no frames.
-- Tail verification does not prove every frame throughout the video is intact. When there is evidence of missing segments, decoding errors, truncation, or source-duration mismatch, investigate the affected area or perform a full decode; do not fully decode every otherwise normal video lasting more than ten hours by default.
-- Merging, container repair, and metadata embedding change byte counts without necessarily re-encoding. Preserving original codecs also does not justify claims that game footage has undergone content review or contains the entire original story.
+- 使用 `ffprobe` 确认时长、编码、分辨率、帧率、音视频轨与章节。由于编码帧边界，音视频时长可能略有差异；遇到明显偏差应排查原因，不要自动放宽容差。
+- 使用 `scripts/verify_media.py` 校验最终媒体。`--info-json` 提供预期时长，并在完整音视频模式下逐项对比源章节数量、标题与起止时间；仅使用 `--expect-chapters` 只会校验章节数量。对于无声源视频或独立音频轨，显式指定所需流类型。
+- 为尾部解码加上 `-progress pipe:1`，并检查实际输出时长与视频帧数。仅退出码为 0 仍可能对应未产出任何帧的空解码。
+- 尾部校验不能证明全片每一帧都完好无损。一旦发现缺段、解码报错、截断或与源时长不符的迹象，应排查受影响区间或执行全片解码；但不要默认对每部正常的十小时以上视频都做全片解码。
+- 合并、容器修复和元数据嵌入会改变文件字节数，但未必涉及重编码。保留原始编码也不代表已经审看过游戏画面内容或确认其包含全部原版剧情。
 
-### MP4 chapter count is correct but navigation is wrong
+### MP4 章节数量正确但跳转异常
 
-MP4 can store both a Nero `chpl` list and a QuickTime `text` chapter track. A complete former does not guarantee a correct latter; `ffprobe` may still show the correct total when reading them together, while durations are zero, titles are misaligned, or entries are duplicated.
+MP4 可能同时包含 Nero `chpl` 列表与 QuickTime `text` 章节轨。前者完整并不保证后者正确；`ffprobe` 一并读取时可能仍显示正确的章节总数，但实际出现时长为零、标题错位或条目重复。
 
-First compare source chapter titles and times, then inspect the data track's `time_base`, sample count, and remuxing warnings. For `Application provided duration ... is invalid` or `Packet duration ... is out of range`, check whether the automatically selected movie timescale makes long chapters exceed the sample-duration limit. Do not vaguely attribute this to cumulative overflow merely because a value exceeds 32 bits; use actual values or small experiments to distinguish causes.
+先对比源章节标题与时间，再检查数据轨的 `time_base`、采样数以及重封装告警。若出现 `Application provided duration ... is invalid` 或 `Packet duration ... is out of range`，需检查自动选定的 movie timescale 是否让长章节超出了单采样时长上限。不要仅因为某数值超过 32 位就笼统归结为累计溢出，应结合具体数值或小实验区分原因。
 
-Reproduced in FFmpeg 9.0.2: with video timescale 15360 and audio timescale 44100, the default automatic movie timescale is 11289600; a 200-second chapter becomes 2257920000 ticks, exceeding the signed 32-bit limit, producing warnings and losing text samples while the program still exits 0. Explicit output `-movie_timescale 1000` restores samples, titles, and times. Do not generalize this result to every FFmpeg version; inspect current behavior.
+在 FFmpeg 9.0.2 中的复现案例：当视频 timescale 为 15360、音频 timescale 为 44100 时，默认自动计算的 movie timescale 为 11289600；一段 200 秒的章节换算为 2257920000 ticks，超出有符号 32 位上限，引发告警并丢失文本采样，但程序退出码仍为 0。显式指定输出参数 `-movie_timescale 1000` 后，采样、标题和时间均恢复正常。不要将该结果直接外推至所有 FFmpeg 版本，应检查当前环境行为。
 
-For yt-dlp tasks producing final MP4 output in that environment, add the following argument to the Metadata step before downloading to prevent incorrect writes. This argument scope was verified in yt-dlp 2026.08.19; check help after version changes. Do not pass this MP4-specific option to other containers such as MKV.
+在该环境下执行最终产出 MP4 的 yt-dlp 任务时，下载前先为 Metadata 阶段加上以下参数以防止写入异常。该参数作用域已在 yt-dlp 2026.08.19 中验证，版本变更后请先查帮助文档。不要把此 MP4 专属参数传给 MKV 等其他容器：
 
 ```bash
 --postprocessor-args 'Metadata+ffmpeg_o:-movie_timescale 1000'
 ```
 
-Generate UTF-8 FFmetadata from source chapters, convert to milliseconds, and correctly escape backslashes, equals signs, semicolons, hash signs, and newlines in titles. Write a separate new file first and retain the original. For files confirmed to require only one video stream and the main audio track, explicitly rebuild chapters:
+由源章节生成 UTF-8 编码的 FFmetadata，将时间换算为毫秒，并正确转义标题中的反斜杠、等号、分号、井号和换行符。先输出到独立的新文件并保留原文件。对于确认仅需一条视频流和主音频轨的文件，可显式重建章节：
 
 ```bash
 ffmpeg -n -nostdin -i "$ORIGINAL_FILE" -f ffmetadata -i "$CHAPTERS_FILE" \
@@ -127,8 +127,8 @@ ffmpeg -n -nostdin -i "$ORIGINAL_FILE" -f ffmetadata -i "$CHAPTERS_FILE" \
   -c copy -movie_timescale 1000 -movflags +faststart "$REPAIRED_FILE"
 ```
 
-Confirm that the current FFmpeg supports `-movie_timescale` before using this repair option. If other audio tracks, subtitles, or cover art must be retained, map them explicitly; do not discard content by blindly copying the two-stream mapping or copy old chapter data tracks known to be corrupt. FFmetadata's `TIMEBASE=1/1000` alone does not guarantee a low timescale in MP4 output tracks.
+使用该修复参数前，确认当前 FFmpeg 支持 `-movie_timescale`。若还需保留其他音轨、字幕或封面图，必须显式映射；切勿盲目套用双流映射而丢弃内容，也不要复制已知损坏的旧章节数据轨。仅在 FFmetadata 中写 `TIMEBASE=1/1000` 并不能保证 MP4 输出轨采用低 timescale。
 
-After repair, compare every chapter's title, start/end times, video/audio durations, and tail output again. If needed, run `ffmpeg -i ... -map 0:v:0 -map 0:a:0 -c copy -f streamhash -hash sha256 -` on both original and repaired files and compare compressed audio/video packet digests to confirm only the container changed. Replace only after all checks pass and the original has not been modified by another task; do not use exit code 0 to conceal the timestamp warnings above.
+修复后再次核对每一章节的标题、起止时间、音视频时长与尾部解码输出。必要时对原文件与修复文件分别执行 `ffmpeg -i ... -map 0:v:0 -map 0:a:0 -c copy -f streamhash -hash sha256 -`，比对压缩音视频包摘要以确认仅容器层发生变化。待全部校验通过且确认原文件未被其他任务修改后再替换；不要用退出码 0 掩盖上述时间戳告警。
 
-When option semantics change, first check current `yt-dlp --help`, `aria2c --help`, the [official yt-dlp documentation](https://github.com/yt-dlp/yt-dlp#readme), and the [official aria2 manual](https://aria2.github.io/manual/en/html/aria2c.html).
+当选项语义发生变化时，优先查阅当前版本的 `yt-dlp --help`、`aria2c --help`、[yt-dlp 官方文档](https://github.com/yt-dlp/yt-dlp#readme)与[aria2 官方手册](https://aria2.github.io/manual/en/html/aria2c.html)。

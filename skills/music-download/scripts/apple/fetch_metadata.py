@@ -1,4 +1,4 @@
-"""Fetch public catalog metadata and TTML through an existing Gamdl environment."""
+"""通过已有 Gamdl 环境拉取公开目录元数据与 TTML 歌词。"""
 
 import argparse
 import asyncio
@@ -106,10 +106,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     identity = parser.add_mutually_exclusive_group(required=True)
     identity.add_argument("--song-id")
-    identity.add_argument("--song-ids", nargs="+", help="Fetch songs in one API session; output contains one directory per ID")
+    identity.add_argument("--song-ids", nargs="+", help="在单个 API 会话中批量拉取多首歌曲，输出目录下按歌曲 ID 分别建子目录")
     identity.add_argument("--album-id")
     parser.add_argument("--cookies", type=Path)
-    parser.add_argument("--metadata-only", action="store_true", help="Fetch catalog without lyric or audio requests; cookies are optional")
+    parser.add_argument("--metadata-only", action="store_true", help="仅拉取目录元数据，不请求歌词或音频；此时 Cookie 可选")
     parser.add_argument("--storefront", required=True)
     parser.add_argument("--language", default="zh-CN")
     parser.add_argument("--output-dir", required=True, type=Path)
@@ -122,7 +122,7 @@ def main():
     try:
         asyncio.run(asyncio.wait_for(fetch(args), timeout=120 * len(ids) + 30))
     except Exception as exc:
-        # API exceptions can contain credential-bearing URLs; do not print them.
+        # API 异常对象可能包含带凭据的 URL，切勿直接打印异常详情。
         print(json.dumps({"error_type": type(exc).__name__,
                           "status": getattr(exc, "status_code", None)}), file=sys.stderr)
         return 1
