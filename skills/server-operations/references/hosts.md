@@ -14,7 +14,7 @@
 
 - **原生开发工具链**：Go 1.26（`golang-go`）、Node.js v26.10.0 / npm（`/usr/local/node`）、`make`、`gh`（已登录为 `Crashmere`）、`git`、`sqlite3`、`python3`、`libvips`、`ffmpeg`、`exiftool`、`poppler-utils`/`poppler-data`、`smartmontools`、`nvme-cli`。
 - **出站代理（`nas-proxy.service`）**：`/usr/local/bin/sing-box`（v1.14.4）读取 `/etc/nas-proxy/config.json`（权限 `0600`），在 `127.0.0.1:7890` 监听混合 HTTP+SOCKS5 代理，私网/局域网 CIDR 直连，外网流量经 `vps` 的 VLESS+REALITY 转发。`/root/.bashrc` 导出 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` 并为回环及 RFC1918 地址设置 `NO_PROXY`；`/root/.gitconfig` 与 `/root/.ssh/config` 将 `github.com` 路由经由 `127.0.0.1:7890`。
-- **网络**：Wi-Fi `wlp3s0`（DHCP，凭据位于 `/etc/netplan/00-installer-config.yaml`）和可选有线网卡 `enp2s0`（`/etc/netplan/80-nas-ethernet.yaml`）。若局域网 DHCP IPv4 发生变化，需同步更新 SSH 配置、`/etc/nas-ca` 叶子证书 SAN、ServerPortal 的 `origins`/`onboarding.lanOrigin` 以及局域网快捷方式。
+- **网络**：Wi-Fi `wlp3s0`（DHCP，凭据位于 `/etc/netplan/00-installer-config.yaml`）和可选有线网卡 `enp2s0`（`/etc/netplan/80-nas-ethernet.yaml`）。若局域网 DHCP IPv4 发生变化，需同步更新 SSH 配置与 `known_hosts_nas`、`/etc/nas-ca/lan-ip` 并触发 `nas-lan-tls.service` 重签叶子证书、`/etc/nginx/sites-available/apps` 的 `server_name`、ServerPortal `/opt/serverportal/config/portal.json` 的 `origins`/`onboarding.lanOrigin`/`entrances[].origin`、`/opt/{aicalendar,folio,lilt}/config/*.env` 中的允许 Origin 以及局域网快捷方式。
 - **电源与死机缓解措施**：
   - `assets/nas/logind.conf` → `/etc/systemd/logind.conf.d/80-nas-server.conf`（合盖保持唤醒）。
   - `assets/nas/apply-power.sh` + `nas-power.service`（80% 充电上限、固件 `balanced` 模式、关闭睿频 boost、禁用 C2/C3 休眠态、关闭键盘背光）。

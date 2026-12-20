@@ -8,7 +8,7 @@ Type=oneshot
 ExecStart=/bin/sh /root/agent-config/skills/server-operations/assets/nas/apply-power.sh
 RemainAfterExit=yes
 NoNewPrivileges=yes
-ProtectHome=yes
+ProtectHome=read-only
 ProtectSystem=strict
 
 [Install]
