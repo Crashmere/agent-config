@@ -1,6 +1,6 @@
 ---
 name: the-pirate-bay
-description: "Search The Pirate Bay via apibay.org JSON API for movie/TV torrents, quality filtering, file lists, and magnet links."
+description: "Search The Pirate Bay via apibay.org JSON API for torrents/magnets, and find matching subtitles on SubHD."
 metadata:
   authoring-language: en
   upstream: "https://github.com/glittercowboy/taches-cc-resources/tree/main/skills/the-pirate-bay"
@@ -39,6 +39,7 @@ Based on user intent, route directly:
 | Search with specific criteria | `workflows/search.md` |
 | Get magnet link / download | `workflows/get-magnet.md` |
 | Browse top/recent | `workflows/browse.md` |
+| Find & select subtitles (SubHD) | `workflows/subtitles.md` |
 | Use API directly (programmatic) | Read `references/api-reference.md` |
 | Understand quality/categories | Read `references/search-intelligence.md` |
 
@@ -96,6 +97,7 @@ All domain knowledge in `references/`:
 | search.md | Search with category/quality/limit filters |
 | get-magnet.md | Get magnet link for a specific torrent ID |
 | browse.md | Browse top 100 or recent uploads |
+| subtitles.md | Search SubHD, select matching subtitle versions, hand off CAPTCHA-gated downloads, and optionally remux into MKV |
 </workflows_index>
 
 <success_criteria>
