@@ -1,0 +1,4 @@
+interface:
+  display_name: "The Pirate Bay 种子搜索"
+  short_description: "通过 apibay.org 搜索影视种子并获取磁力链接"
+  default_prompt: "使用 $the-pirate-bay 搜索电影或剧集种子，按画质、做种数和上传者状态筛选，并提供文件列表与磁力链接。"

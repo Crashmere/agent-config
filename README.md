@@ -29,6 +29,7 @@ Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求�
 - [ai-calendar-import](./skills/ai-calendar-import/SKILL.md)：按需整理 AI 使用历史，提取日期与交流次数、归纳主题，保留指定来源标签，并将完整聊天与原始资料存入个人活动日历。
 - [yt-dlp-download](./skills/yt-dlp-download/SKILL.md)：使用 yt-dlp 搜索和完整下载 YouTube 视频，保存音轨、章节和字幕，处理大文件并行下载与安全续传，并核验最终媒体。
 - [music-download](./skills/music-download/SKILL.md)：下载网易云单曲与歌单、录制或封装 Apple Music 音频，独立获取多来源歌词和专辑封面（默认约 1600 像素），并为本地音乐补全资料与核验文件。
+- [the-pirate-bay](./skills/the-pirate-bay/SKILL.md)：通过 apibay.org 搜索种子，按画质、做种数和上传者状态筛选电影及剧集，查看文件列表并获取磁力链接（fork 自 `glittercowboy/taches-cc-resources`，保留英文原文）。
 - [yuyan-doc](./skills/yuyan-doc/SKILL.md)：查找、创建和局部修改个人 Yuyan 文档，保留丰富格式与素材，支持文档内独立日历组件及全局状态日历；支持可编辑画板、模板、目录、历史、单篇导出和按需本地排版预览。
 - [game-guide](./skills/game-guide/SKILL.md)：从多语言网络资料全面收集游戏攻略，统一为简体中文版术语，按主题整理并通过 yuyan-doc 存入首页“游戏攻略”分组下该游戏的独立知识库。
 - [game-novelization](./skills/game-novelization/SKILL.md)：贴合原作风格，以容量受控的批次完整细看视频并保存续接点，忠实改编游戏主线、安排详略，写作、续写与续修已有稿件，让没玩过游戏的读者看懂并减轻攻略感与模板腔，最终只交付小说正文；指定 Yuyan 时定位首页“游戏小说”分组下的独立作品知识库。
@@ -42,7 +43,3 @@ Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求�
 
 - [server-operations](./skills/server-operations/SKILL.md)：维护个人 Linux 服务器的共享部署约定、当前主机与应用清单、跨项目架构变更、服务器重建及文档同步；项目细节留在各自 docs。
 - [windows-ssh](./skills/windows-ssh/SKILL.md)：通过 SSH 安全连接、检查和操作远程 Windows 电脑，并处理 OpenSSH、文件传输、编码和命令转义问题。
-
-## 外部 Skill 记录
-
-- [the-pirate-bay](https://github.com/glittercowboy/taches-cc-resources/tree/main/skills/the-pirate-bay)：通过 apibay.org 搜索种子，按画质、做种数和上传者状态筛选电影及剧集，查看文件列表并获取磁力链接。
