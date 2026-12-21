@@ -17,7 +17,7 @@ python3 scripts/archive_conversations.py prepare --archive /private/task/archive
 python3 scripts/archive_conversations.py submit --plan /private/task/archive-plan.json
 ```
 
-上述命令默认走直连 `nas` 局域网 HTTPS。开始前先用 `import_records.py status` 检查连通性，连接失败则停止。仅当用户明确要求经由 `vps` 上传时，在存档的准备、提交、下载以及摘要命令的子命令前都加上 `--via-vps`。每份固定计划都必须绑定其原本的已授权入口，详见 [API 与客户端](api.md)。
+上述命令默认通过 `ssh nas` stdio 桥接直连 `nas` 回环端口，无需配置文件或令牌。开始前先用 `import_records.py status` 检查连通性，连接失败则停止。外出不在局域网时，可在存档和摘要命令的子命令前都加上 `--ssh vps`。每份固定计划都必须与准备时使用的目标一致，详见 [API 与客户端](api.md)。
 
 超大的 Trae 对话会自动拆分为有序分卷，`archives/index.json` 会包含全部分卷。第一卷沿用原对话 ID，后续分卷追加 `-volume-NNN`。每一卷都会附带一个 `reassembly.json` 源文件，记录有序消息分卷、原始源文件名、字节长度、SHA-256 哈希以及精确的源文件分片顺序。按顺序读取消息分卷，并按序拼接每个原始文件的分片以校验原始 SHA-256。在导入日历摘要前，必须先上传并校验索引中的每一个分卷。上传中断后不要重新执行提取，应复用已有存档与固定上传计划。
 
@@ -41,7 +41,7 @@ python3 scripts/archive_conversations.py pack --file /private/task/conversation.
 
 `prepare` 会锁定目标地址、文件路径、整体 SHA-256 与分片列表；`submit` 仅上传缺失的 384 KiB 分片，随后请求服务端校验 gzip、规范化消息顺序、原始材料分片以及每个源文件的 SHA-256。只有完整校验通过后才允许浏览。最后下载服务端实际存储的字节流并比对整体哈希与长度。对已完成存档重试原计划会返回 `replay`，不会产生副本。
 
-发生网络故障时保留文件与计划并停止导入，不要改选公网路由。待同一已授权入口恢复可达后，执行相同的 `submit` 即可续传。遇到 400/409 响应时检查具体报错，切勿通过篡改哈希、丢弃分片或减少计数来绕过校验。返回 503 表示服务端尚未启用存档扩展，须先完成维护再重试。
+发生网络故障时保留文件与计划并停止导入，不要自动切换主机。待同一目标恢复可达后，执行相同的 `submit` 即可续传。遇到 400/409 响应时检查具体报错，切勿通过篡改哈希、丢弃分片或减少计数来绕过校验。返回 503 表示服务端尚未启用存档扩展，须先完成维护再重试。
 
 使用 `GET /ingest/v1/archives?source=...&offset=0&limit=100` 分批回读清单，每页最多 100 条。当前 API 始终返回等于 `offset` 加上当前页条数的 `next_offset`，不会用 `null` 标记尾页。当当前页为空或条数少于请求的 `limit` 时停止翻页；否则继续使用返回的 `next_offset`。核对所有快照 ID、提交状态、清单哈希与对话关联；不要把修订后的快照重复计为新对话。
 

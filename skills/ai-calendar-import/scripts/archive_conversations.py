@@ -12,7 +12,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
-from import_records import Client, digest, load, private_write
+from import_records import add_connection_args, digest, load, make_client, private_write
 
 PART = 384 * 1024
 FORMAT = 'aicalendar.conversation.v1'
@@ -144,7 +144,7 @@ def unpack(path, out):
     out.mkdir(parents=True, exist_ok=False, mode=0o700)
     files = {}; progress = {}; hashes = {}; counts = {}; message = None
     try:
-        with gzip.open(path, 'rt', encoding='utf-8') as src, (out/'messages.jsonl').open('x') as messages:
+        with gzip.open(path, 'rt', encoding='utf-8') as src, (out/'messages.jsonl').open('x', encoding='utf-8') as messages:
             os.chmod(out/'messages.jsonl', 0o600)
             header = json.loads(next(src))
             if header['type'] != 'header' or header['format'] != FORMAT:
@@ -183,8 +183,7 @@ def unpack(path, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', help='私有局域网配置；配合 --via-vps 使用时，base_url 必须与主 client-vps.json 一致')
-    parser.add_argument('--via-vps', action='store_true', help='改用 client-vps.json 而非直连 NAS 局域网，仅在用户明确要求经由 VPS 上传时使用')
+    add_connection_args(parser)
     commands = parser.add_subparsers(dest='command', required=True)
     p = commands.add_parser('pack'); p.add_argument('--file', required=True); p.add_argument('--source-file', action='append', default=[]); p.add_argument('--out', required=True);p.add_argument('--source-label')
     p = commands.add_parser('prepare');p.add_argument('--archive', required=True);p.add_argument('--manifest');p.add_argument('--out', required=True)
@@ -203,12 +202,15 @@ def main():
                 result = pack(value, value['messages'], sources, args.out, source_names=[Path(p).name for p in [args.file]+args.source_file])
         elif args.command == 'unpack': result = unpack(args.archive, args.out)
         else:
-            client = Client(args.config, via_vps=args.via_vps)
-            if args.command == 'prepare': result = prepare(args.archive,args.manifest,client,args.out)
-            elif args.command == 'submit': result = submit(args.plan,client)
-            else:
-                from urllib.parse import urlencode
-                result = client.request('archives?'+urlencode({'source': args.source, 'conversation_id':args.conversation_id,'limit':100}),retry=True)
+            client = make_client(args)
+            try:
+                if args.command == 'prepare': result = prepare(args.archive,args.manifest,client,args.out)
+                elif args.command == 'submit': result = submit(args.plan,client)
+                else:
+                    from urllib.parse import urlencode
+                    result = client.request('archives?'+urlencode({'source': args.source, 'conversation_id':args.conversation_id,'limit':100}),retry=True)
+            finally:
+                client.close()
         print(json.dumps(result,ensure_ascii=False,indent=2))
     except (ValueError, OSError, KeyError, TypeError, EOFError) as error:
         print(str(error),file=sys.stderr);raise SystemExit(1)

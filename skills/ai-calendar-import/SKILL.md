@@ -17,9 +17,9 @@ description: "将 AI 使用历史导入或补录至 AICalendar，涵盖 TraeX �
 
 ## 连接策略
 
-默认对所有服务请求使用直连 `nas` 局域网 HTTPS，包括覆盖范围查询、完整存档、摘要预览/提交以及回读校验下载。开始导入前，使用与上传相同的配置和路由先执行 `status`。若局域网连接、TLS 校验或鉴权失败，则报告失败并立即停止，保留已有本地材料与固定计划。不要自动重试网络故障、自行选用公网配置、使用 SSH 隧道或环境变量代理，也不要切换到 `vps` 或 `ali`。
+默认通过 `ssh nas` stdio 桥接直连 `nas` 回环地址 `127.0.0.1:18086`（`/aicalendar/api/v1/`），复用本机已有 SSH 密钥鉴权，**无需**配置本地 `client.json`、明文导入令牌文件或私有 CA 证书，且在 SSH 密钥带 `no-port-forwarding` 的 Windows/macOS 主机上均可直接运行。
 
-仅当用户明确要求通过 `vps` 上传时，在两个上传脚本的子命令前都加上 `--via-vps`。该参数会选用独立的私有配置文件 `client-vps.json`；若同时提供可选的 `--config`，其目标必须指向同一个主 VPS 入口。自定义配置或旧的绑定公网的计划不构成使用公网路由的授权。VPS 失败时同样停止导入，而不是回退到其他入口。配置、本地 CA 信任与固定计划的目标地址规则见 [API 与客户端](references/api.md)。
+开始导入前先执行 `status` 检查连通性。若连接失败则报告错误并停止，保留已有本地材料与固定计划，不要自动切换目标主机。外出不在局域网时，可在子命令前传入 `--ssh vps`（经 `vps` 上的反向隧道访问 `127.0.0.1:18086`）；直接在 `nas` 本机运行时可传 `--direct-url http://127.0.0.1:18086/aicalendar`。存档计划、摘要计划与回读校验必须使用同一目标。详情见 [API 与客户端](references/api.md)。
 
 ## 完整工作流
 
@@ -51,7 +51,7 @@ python3 scripts/import_records.py preview --plan /private/task/plan.json
 python3 scripts/import_records.py submit --plan /private/task/plan.json
 ```
 
-`--config /private/client.json` 必须放在子命令之前；默认配置文件为 `~/.config/aicalendar/client.json`，指向直连 NAS 局域网 HTTPS 及对应的公开本地 CA。仅靠 `--config` 不能启用公网访问。若用户明确授权经由 VPS 上传，请在每个联网子命令前加上 `--via-vps`，从 `python3 scripts/import_records.py --via-vps status` 开始。存档计划、摘要计划与回读校验必须走同一路由。`status` 用于查询导入覆盖范围，`lookup --source trae-personal` 用于查询已有记录（包括已隐藏条目和版本号）。
+`--ssh <host>`、`--direct-url <url>` 等连接参数必须放在子命令之前；默认走 `--ssh nas`（无需配置文件、令牌或 CA 证书）。外出不在局域网时可显式加 `--ssh vps`；直接在 `nas` 本机运行时可用 `--direct-url http://127.0.0.1:18086/aicalendar`。存档计划、摘要计划与回读校验必须走同一目标。`status` 用于查询导入覆盖范围，`lookup --source trae-personal` 用于查询已有记录（包括已隐藏条目和版本号）。
 
 ## 记录语义
 
