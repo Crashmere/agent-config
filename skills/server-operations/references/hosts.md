@@ -17,7 +17,7 @@
 - **网络**：Wi-Fi `wlp3s0`（DHCP，凭据位于 `/etc/netplan/00-installer-config.yaml`）和可选有线网卡 `enp2s0`（`/etc/netplan/80-nas-ethernet.yaml`）。若局域网 DHCP IPv4 发生变化，需同步更新 SSH 配置与 `known_hosts_nas`、`/etc/nas-ca/lan-ip` 并触发 `nas-lan-tls.service` 重签叶子证书、`/etc/nginx/sites-available/apps` 的 `server_name`、ServerPortal `/opt/serverportal/config/portal.json` 的 `origins`/`onboarding.lanOrigin`/`entrances[].origin`、`/opt/{aicalendar,folio,lilt}/config/*.env` 中的允许 Origin 以及局域网快捷方式。
 - **电源与死机缓解措施**：
   - `assets/nas/logind.conf` → `/etc/systemd/logind.conf.d/80-nas-server.conf`（合盖保持唤醒）。
-  - `assets/nas/apply-power.sh` + `nas-power.service`（80% 充电上限、固件 `balanced` 模式、关闭睿频 boost、禁用 C2/C3 休眠态、关闭键盘背光）。
+  - `assets/nas/apply-power.sh` + `nas-power.service`（80% 充电上限、固件 `balanced` 模式、关闭睿频 boost、禁用 C2/C3 休眠态、关闭键盘背光、关闭 `wlp3s0` Wi-Fi 省电）。
   - `assets/nas/grub-stability.cfg` → `/etc/default/grub.d/95-nas-stability.cfg`（`processor.max_cstate=1`）。
   - 持久化 journal 日志 + 每分钟 `sysstat` 采集 + `assets/nas/record-health.sh`（在 journal 中记录 `nas-health` 行）。
 - **NVIDIA GPU**：Ubuntu 官方签名的 `linux-modules-nvidia-595-server-open-<kernel>` + 595 无头用户态组件（启用 Secure Boot；内置屏幕维持由 `amdgpu` 驱动）。升级内核时，重启前必须先安装对应版本的已签名 NVIDIA 模块包。
