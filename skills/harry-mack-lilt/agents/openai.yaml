@@ -1,0 +1,4 @@
+interface:
+  display_name: "Harry Mack 即兴单曲集与 Lilt 入库"
+  short_description: "将 Harry Mack 即兴说唱视频精剪为优化 FLAC、4K MV 与双语逐字歌词并入库 Lilt"
+  default_prompt: "使用 $harry-mack-lilt 处理这期 Harry Mack 视频：按完整互动版精剪为响度优化的 FLAC 单曲与 4K MV，生成中英双语逐字同步歌词并入库 nas 上的 Lilt 单曲集。"
