@@ -127,7 +127,7 @@ try:
         for app, (_, assets) in cases.items():
             for asset in assets:
                 path = '/' + app + '/' + asset
-                upstream_path = path if app in ('lilt', 'folio') else '/' + asset
+                upstream_path = path if app in ('lilt', 'folio', 'kino') else '/' + asset
                 assert fetch(path + '?v=test') == (200, upstream_path + '?v=test', []), path
                 assert fetch(path, 'HEAD')[0] == 200, path
                 assert fetch(path, 'POST')[0] == 403, path
