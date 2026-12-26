@@ -24,16 +24,17 @@ type App struct {
 	Units []string `json:"units"`
 }
 type Config struct {
-	Host         string   `json:"host"`
-	Mount        string   `json:"mount"`
-	UUID         string   `json:"uuid"`
-	Exports      string   `json:"exports"`
-	RegistryDir  string   `json:"registryDir"`
-	ExpectedApps []string `json:"expectedApps"`
-	Shared       []string `json:"shared"`
-	HostUnits    []string `json:"hostUnits"`
-	Apps         []App    `json:"-"`
-	Path         string   `json:"-"`
+	Host          string              `json:"host"`
+	Mount         string              `json:"mount"`
+	UUID          string              `json:"uuid"`
+	Exports       string              `json:"exports"`
+	RegistryDir   string              `json:"registryDir"`
+	ExpectedApps  []string            `json:"expectedApps"`
+	AppExclusions map[string][]string `json:"appExclusions,omitempty"`
+	Shared        []string            `json:"shared"`
+	HostUnits     []string            `json:"hostUnits"`
+	Apps          []App               `json:"-"`
+	Path          string              `json:"-"`
 }
 
 func LoadConfig(path string) (Config, error) {
@@ -108,6 +109,20 @@ func LoadConfig(path string) (Config, error) {
 		if !seen[expected] {
 			return c, errors.New("missing expected application: " + expected)
 		}
+	}
+	for appID, rels := range c.AppExclusions {
+		if !id.MatchString(appID) {
+			return c, errors.New("invalid appExclusions application: " + appID)
+		}
+		cleanList := make([]string, 0, len(rels))
+		for _, raw := range rels {
+			clean := filepath.ToSlash(filepath.Clean(raw))
+			if clean == "" || clean == "." || strings.HasPrefix(clean, "/") || !filepath.IsLocal(filepath.FromSlash(clean)) {
+				return c, errors.New("invalid appExclusions relative path: " + raw)
+			}
+			cleanList = append(cleanList, clean)
+		}
+		c.AppExclusions[appID] = cleanList
 	}
 	c.Apps = append(c.Apps, App{ID: "serverportal", Root: "/opt/serverportal", Repo: "https://github.com/Crashmere/ServerPortal", Units: []string{"serverportal.service"}})
 	for _, a := range c.Apps {

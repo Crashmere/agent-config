@@ -1,6 +1,6 @@
 # 应用清单与共享规范
 
-全部 11 个服务均在 `nas` 上以 `root` 身份运行，监听回环地址 `127.0.0.1:<port>`，并通过 `nas` 局域网 HTTPS 443、`vps` HTTPS 8443（主公网入口）和 `ali` HTTPS 443（兼容公网入口）暴露在 `/<app>/` 路径下。
+全部 12 个服务均在 `nas` 上以 `root` 身份运行，监听回环地址 `127.0.0.1:<port>`，并通过 `nas` 局域网 HTTPS 443、`vps` HTTPS 8443（主公网入口）和 `ali` HTTPS 443（兼容公网入口）暴露在 `/<app>/` 路径下。
 
 ## `nas` 上运行中的应用
 
@@ -17,6 +17,7 @@
 | Curio | `Crashmere/Curio` | `/curio/` · `18088` | `/opt/curio` · `curio.service` | SQLite、`libvips`、`exiftool`、`ffmpeg`，共用 `/opt/aura/bin/image-gpu/bin/python`；129 MiB 分片 |
 | Lilt | `Crashmere/Lilt` | `/lilt/` · `18089` | `/opt/lilt` · `lilt.service`、`lilt-lyrics.service` | SQLite、`libvips`、`ffmpeg`（CUDA/NVENC MV）、离线 SOFA/CUDA 工作进程位于 `/opt/lilt/bin/lyrics-model`；33 MiB 分片，封面大小不限 |
 | Folio | `Crashmere/Folio` | `/folio/` · `18090` | `/opt/folio` · `folio.service` | SQLite WAL + FTS5 trigram、`poppler-utils`/`poppler-data`（`pdftoppm`、`pdftotext`、`pdfinfo`）；33 MiB 分片，20 MiB 封面 |
+| Kino | `Crashmere/Kino` | `/kino/` · `18091` | `/opt/kino` · `kino.service` | SQLite WAL + FTS5 trigram、`ffmpeg`（NVDEC/NVENC + libass + libplacebo）；独立 Bearer `/ingest/v1/` 与 12h 签名直链 `/ext/v1/`；129 MiB 分片（禁用请求缓冲），100 MiB 字体/字幕/海报 |
 
 在品牌标识、页面标题、元数据、声明文件与文档中统一使用英文服务名；中文界面文案和用户内容保持中文。
 
@@ -55,6 +56,7 @@ sqlite3 /opt/<app>/data/<db>.sqlite ".backup '/opt/<app>/data/<db>.sqlite.bak'"
 在 `nas` 上处理受支持的图像与视频解码、编码、缩放、旋转、滤镜及预览生成时，优先使用 RTX 3070 Laptop GPU，同时为不受支持的格式/编码及色彩敏感环节保留 CPU 回退路径。
 - `Aura` 与 `Curio` 共用 `/opt/aura/bin/image-gpu/bin/python`（由 `uv` 管理的固定版本 CPython 3.14 + nvImageCodec/nvJPEG/CV-CUDA）。
 - `Lilt` 使用 FFmpeg CUDA/NVENC 生成 MV 衍生文件，并使用位于 `/opt/lilt/bin/lyrics-model` 的离线 Python/SOFA CUDA 环境进行歌声对齐。
+- `Kino` 使用 FFmpeg NVDEC/NVENC 进行 L3 实时 fMP4 转码（上限 2 路实时）与离线轻量 MP4 导出（上限 1 路后台且遇实时播放自动让渡），并在 `/opt/kino/data/cache/cuda` 配置 `CUDA_CACHE_PATH`；HDR 抽帧与不兼容源保留 CPU 色调映射与软编回退。
 
 ## Web UI 规范（所有托管服务）
 

@@ -132,3 +132,51 @@ func TestRetainedRuntimeBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestPerAppExclusions(t *testing.T) {
+	root := t.TempDir()
+	app := filepath.Join(root, "kino")
+	files := map[string]string{
+		"data/catalog/kino.sqlite":        "catalog db",
+		"data/catalog/highlights/h1.jpg":  "highlight frame",
+		"data/media/movies/big.mkv":       "large original video",
+		"data/cache/hls/seg001.m4s":       "hls segment",
+		"data/uploads/u_abc.part":         "upload part",
+		"data/trash/deleted.mkv":          "trash media",
+		"config/kino.env":                 "private env",
+		"current-commit":                  "commit sha",
+	}
+	for name, content := range files {
+		path := filepath.Join(app, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sources := coldSources(Config{
+		Apps: []App{{ID: "kino", Root: app}},
+		AppExclusions: map[string][]string{
+			"kino": {"data/media", "data/cache", "data/uploads", "data/trash"},
+		},
+	})
+	manifest, _, err := Scan(sources, "fixture")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, entry := range manifest.Entries {
+		seen[strings.TrimPrefix(entry.Path, sources[0].Target+"/")] = true
+	}
+	for _, want := range []string{"data/catalog/kino.sqlite", "data/catalog/highlights/h1.jpg", "config/kino.env", "current-commit"} {
+		if !seen[want] {
+			t.Fatalf("expected %s to be captured", want)
+		}
+	}
+	for _, skip := range []string{"data/media/movies/big.mkv", "data/cache/hls/seg001.m4s", "data/uploads/u_abc.part", "data/trash/deleted.mkv"} {
+		if seen[skip] {
+			t.Fatalf("expected %s to be excluded", skip)
+		}
+	}
+}

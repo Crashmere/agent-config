@@ -24,8 +24,8 @@ ssh nas 'mkdir -p /mnt/nas-backup && mount -t exfat UUID=BCDD-941E /mnt/nas-back
 bash ~/agent-config/skills/server-operations/scripts/backup-system.sh nas   # 或：vps
 ```
 
-- `/etc/server-recovery.json`（模板：`assets/nas/server-recovery.json`）定义了 `mount`、`uuid`、`exports`、`registryDir`、`expectedApps`（全部 10 个业务应用；`serverportal` 会自动追加）、`hostUnits` 以及 `shared` 主机路径（包括 `/etc/nas-ca`、`/etc/nas-tunnels`、`/etc/nas-proxy`、`/etc/nginx`、`/etc/systemd/system`）。
-- 排除规则：应用的 `bin`、`staging`、`backups` 和 `releases` 目录会自动排除，以免 `bin` 下的可下载模型或 Python 运行时导致归档包膨胀。新增应用时，需将其 ID 追加到 `/etc/server-recovery.json` 和 `assets/nas/server-recovery.json` 的 `expectedApps` 中。
+- `/etc/server-recovery.json`（模板：`assets/nas/server-recovery.json`）定义了 `mount`、`uuid`、`exports`、`registryDir`、`expectedApps`（全部 11 个业务应用；`serverportal` 会自动追加）、`appExclusions`（可选的按应用相对路径排除规则）、`hostUnits` 以及 `shared` 主机路径（包括 `/etc/nas-ca`、`/etc/nas-tunnels`、`/etc/nas-proxy`、`/etc/nginx`、`/etc/systemd/system`）。
+- 排除规则：所有应用的 `bin`、`staging`、`backups` 和 `releases` 目录自动排除，以免 `bin` 下的可下载模型或 Python 运行时导致归档包膨胀。对于 `kino`，`appExclusions.kino` 额外排除 `data/media`、`data/cache`、`data/uploads`、`data/trash`，整机冷备只保留轻量的 `data/catalog/`（数据库、海报、字幕、字体与高光）与 `config/`，视频原件通过 `/root/src/Kino/deploy/sync-media-t7.sh` 独立增量同步至 T7。新增应用时，需将其 ID 追加到 `/etc/server-recovery.json` 和 `assets/nas/server-recovery.json` 的 `expectedApps` 中。
 - **进度汇报**：在长时间传输、压缩或复制到外接硬盘期间，轮询 `journalctl -u agent-system-backup-gateway-<id> --no-pager -n 20`，至少每 30 秒汇报一次当前阶段、已处理/总字节数、吞吐速率和预计剩余时间（ETA）。
 - 完成后，核对最终归档包的路径、大小和 SHA-256，确认所有此前活跃的单元均已恢复运行，并卸载 `/mnt/nas-backup`。
 

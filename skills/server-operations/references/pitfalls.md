@@ -1,6 +1,6 @@
 # 已知坑点与故障排查
 
-汇总在 `nas`、`vps`、`ali` 以及 11 个托管应用中实际遇到过的高价值运维坑点。
+汇总在 `nas`、`vps`、`ali` 以及 12 个托管应用中实际遇到过的高价值运维坑点。
 
 ## 主机、系统与 GPU（`nas` / `vps`）
 
@@ -12,7 +12,7 @@
 
 ## Nginx、共享鉴权与上传
 
-- **HTTP/2 流式上传瓶颈**：Nginx 默认的 64 KiB HTTP/2 接收窗口会拖慢大文件上传（Aura/Curio/Lilt/Folio/Yuyan）。在 `assets/nginx-nas.conf` 和 `assets/nginx-gateway.conf` 中保持 `http2_body_preread_size 4m;`，并在流式上传 location 上保持 `proxy_request_buffering off;`。
+- **HTTP/2 流式上传瓶颈**：Nginx 默认的 64 KiB HTTP/2 接收窗口会拖慢大文件上传（Aura/Curio/Lilt/Folio/Yuyan/Kino）。在 `assets/nginx-nas.conf` 和 `assets/nginx-gateway.conf` 中保持 `http2_body_preread_size 4m;`，并在流式上传 location 上保持 `proxy_request_buffering off;`。
 - **共享鉴权拒绝大请求**：`auth_request` 会继承外层的 `client_max_body_size`（`/portal/` 默认为 1 MiB）。务必在 `assets/nginx-portal-auth.conf` 的内部鉴权 location 中保留 `client_max_body_size 0;`。
 - **Cookie 续期的 `add_header` 继承陷阱**：只要子 `location` 定义了自身的 `add_header`，Nginx 就会丢弃父级的所有 `add_header` 指令。任何使用了 `add_header` 的业务 `location` 都必须重新包含鉴权续期响应头转发，并使用 `scripts/test-cookie-renewal.py` 验证。
 - **写操作返回 HTTPS 403**：ServerPortal 与各应用都会校验包含端口在内的精确 HTTPS `Origin`。Nginx 必须转发 `$http_host`（在 `vps` 上保留 `:8443`）以及 `X-Forwarded-Proto https`。
@@ -27,5 +27,5 @@
 ## 媒体处理与 SQLite
 
 - **SQLite WAL 文件**：服务运行期间切勿只复制主 `.sqlite`/`.db` 文件。务必先停止服务，或使用 `sqlite3 ... ".backup '...'"`。
-- **FFmpeg CUDA / HDR / MP4**：在 GPU 服务（`aura`、`curio`、`lilt-lyrics`）上设置 `CUDA_CACHE_PATH` 和 `CUDA_CACHE_MAXSIZE`，避免 FFmpeg/CUDA 在每次短任务时重新编译内核。避免不必要的视频转码或损坏的 HDR 色调映射，并为不受支持的编解码器保留 CPU 回退路径。
+- **FFmpeg CUDA / HDR / MP4**：在 GPU 服务（`aura`、`curio`、`lilt-lyrics`、`kino`）上设置 `CUDA_CACHE_PATH` 和 `CUDA_CACHE_MAXSIZE`，避免 FFmpeg/CUDA 在每次短任务时重新编译内核。避免不必要的视频转码或损坏的 HDR 色调映射，并为不受支持的编解码器保留 CPU 回退路径。
 - **部署后浏览器旧标签页报错**：跨部署保持打开的页面在加载 Vite 带哈希的动态导入模块时会失败；各应用会捕获 chunk 加载错误并自动刷新一次，同时避免丢失未保存的编辑。

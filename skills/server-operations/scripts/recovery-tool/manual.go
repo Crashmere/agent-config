@@ -204,15 +204,30 @@ func ResumeInterrupted(c Config) error {
 	return resumeUnits(units)
 }
 
+func matchAppExclusion(rel string, exclusions []string) bool {
+	if len(exclusions) == 0 {
+		return false
+	}
+	clean := filepath.ToSlash(filepath.Clean(rel))
+	for _, ex := range exclusions {
+		exClean := filepath.ToSlash(filepath.Clean(ex))
+		if clean == exClean || strings.HasPrefix(clean, exClean+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 func coldSources(c Config) []Source {
 	var sources []Source
 	for _, app := range c.Apps {
 		app := app
+		appEx := c.AppExclusions[app.ID]
 		sources = append(sources, Source{Path: app.Root, Target: "rootfs/" + strings.TrimPrefix(app.Root, "/"), Service: app.ID, Skip: func(rel string, d fs.DirEntry) bool {
 			first := strings.Split(filepath.ToSlash(rel), "/")[0]
-			// 无论扩展名如何，保留所有 data/config 文件。程序二进制、
-			// 模型安装目录与部署暂存目录均有独立的来源溯源。
-			return first == "bin" || first == "staging" || first == "backups" || first == "releases" || transient(rel, d)
+			// 无论扩展名如何，保留所有 data/config 文件（显式声明的按应用排除目录除外）。
+			// 程序二进制、模型安装目录与部署暂存目录均有独立的来源溯源。
+			return first == "bin" || first == "staging" || first == "backups" || first == "releases" || matchAppExclusion(rel, appEx) || transient(rel, d)
 		}})
 	}
 	for _, path := range c.Shared {
@@ -249,11 +264,15 @@ func capturePlan(c Config) error {
 		items = append(items, plannedSource{source.Path, source.Service, size})
 		total += size
 	}
-	return json.NewEncoder(os.Stdout).Encode(map[string]any{
+	plan := map[string]any{
 		"host": c.Host, "sources": items, "totalBytes": total,
 		"applicationExclusions":    []string{"bin", "staging", "backups", "releases"},
 		"retainedUpgradeExclusion": "<app>/<release>/bin",
-	})
+	}
+	if len(c.AppExclusions) > 0 {
+		plan["perAppExclusions"] = c.AppExclusions
+	}
+	return json.NewEncoder(os.Stdout).Encode(plan)
 }
 
 func stageBlobs(ctx context.Context, stage string, blobs map[string]string) (map[string]string, error) {

@@ -31,6 +31,7 @@ cases = {
     'lilt': (18089, ['favicon.svg', 'apple-touch-icon.png', 'icon-192.png',
                     'icon-512.png', 'manifest.webmanifest']),
     'folio': (18090, ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png']),
+    'kino': (18091, ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'manifest.json']),
 }
 if args.apps:
     if any(app not in cases for app in args.apps):

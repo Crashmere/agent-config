@@ -4,7 +4,10 @@
   "uuid": "",
   "exports": "/mnt/nas-backup/agent",
   "registryDir": "/opt/serverportal/registry.d",
-  "expectedApps": ["ledger", "feetable", "fabric", "recipebox", "yuyan", "aicalendar", "aura", "curio", "lilt", "folio"],
+  "expectedApps": ["ledger", "feetable", "fabric", "recipebox", "yuyan", "aicalendar", "aura", "curio", "lilt", "folio", "kino"],
+  "appExclusions": {
+    "kino": ["data/media", "data/cache", "data/uploads", "data/trash"]
+  },
   "hostUnits": ["nas-lan-tls.timer", "nas-lan-tls.service"],
   "shared": [
     "/opt/server-recovery",

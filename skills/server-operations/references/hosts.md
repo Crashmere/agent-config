@@ -6,7 +6,7 @@
 
 | 主机 | 角色 | 操作系统 / 硬件 | 核心服务 |
 | --- | --- | --- | --- |
-| `nas` | 唯一应用宿主机、权威数据存储、原生开发/构建主机、局域网 HTTPS 443 | Ubuntu 26.04.1 LTS amd64 · ASUS G733 · Ryzen 9 5900HX · 64 GB 内存 · 2×1 TB NVMe 线性 LVM（1.86 TiB `/`，无冗余） · RTX 3070 Laptop GPU | 11 个应用（18080–18090）、`lilt-lyrics`、`nginx`、`nas-lan-tls.timer`、`nas-power`、`nas-proxy`、8 个 `reverse-tunnel@*` 单元 |
+| `nas` | 唯一应用宿主机、权威数据存储、原生开发/构建主机、局域网 HTTPS 443 | Ubuntu 26.04.1 LTS amd64 · ASUS G733 · Ryzen 9 5900HX · 64 GB 内存 · 2×1 TB NVMe 线性 LVM（1.86 TiB `/`，无冗余） · RTX 3070 Laptop GPU | 12 个应用（18080–18091）、`lilt-lyrics`、`nginx`、`nas-lan-tls.timer`、`nas-power`、`nas-proxy`、10 个 `reverse-tunnel@*` 单元 |
 | `vps` | 主公网 HTTPS 8443 网关 + TCP 443 个人 VLESS/REALITY 代理 | AlmaLinux 9.8 x86_64 · 2 vCPU · ~1 GiB 内存 · 20 GiB 磁盘 | `nginx`（HTTP 80 ACME + HTTPS 8443）、`certbot-renew.timer`、`vps-proxy.service`（运行在 TCP 443 的 `sing-box` 1.14.4） |
 | `ali` | 兼容公网 HTTPS 443 网关，转发至 `nas` | Ubuntu 26.04.1 LTS amd64 · 2 vCPU · 1.7 GiB 内存 · 40 GiB 磁盘 | `nginx`（HTTP 80 ACME + HTTPS 443）、Certbot snap；保留切换前已冻结的旧 `/opt` 应用文件且处于停用状态；存在阿里云 HBR 客户端 |
 
@@ -14,7 +14,7 @@
 
 - **原生开发工具链**：Go 1.26（`golang-go`）、Node.js v26.10.0 / npm（`/usr/local/node`）、`make`、`gh`（已登录为 `Crashmere`）、`git`、`sqlite3`、`python3`、`libvips`、`ffmpeg`、`exiftool`、`poppler-utils`/`poppler-data`、`smartmontools`、`nvme-cli`。
 - **出站代理（`nas-proxy.service`）**：`/usr/local/bin/sing-box`（v1.14.4）读取 `/etc/nas-proxy/config.json`（权限 `0600`），在 `127.0.0.1:7890` 监听混合 HTTP+SOCKS5 代理，私网/局域网 CIDR 直连，外网流量经 `vps` 的 VLESS+REALITY 转发。`/root/.bashrc` 导出 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` 并为回环及 RFC1918 地址设置 `NO_PROXY`；`/root/.gitconfig` 与 `/root/.ssh/config` 将 `github.com` 路由经由 `127.0.0.1:7890`。
-- **网络**：Wi-Fi `wlp3s0`（DHCP，凭据位于 `/etc/netplan/00-installer-config.yaml`）和可选有线网卡 `enp2s0`（`/etc/netplan/80-nas-ethernet.yaml`）。若局域网 DHCP IPv4 发生变化，需同步更新 SSH 配置与 `known_hosts_nas`、`/etc/nas-ca/lan-ip` 并触发 `nas-lan-tls.service` 重签叶子证书、`/etc/nginx/sites-available/apps` 的 `server_name`、ServerPortal `/opt/serverportal/config/portal.json` 的 `origins`/`onboarding.lanOrigin`/`entrances[].origin`、`/opt/{aicalendar,folio,lilt}/config/*.env` 中的允许 Origin 以及局域网快捷方式。
+- **网络**：Wi-Fi `wlp3s0`（DHCP，凭据位于 `/etc/netplan/00-installer-config.yaml`）和可选有线网卡 `enp2s0`（`/etc/netplan/80-nas-ethernet.yaml`）。若局域网 DHCP IPv4 发生变化，需同步更新 SSH 配置与 `known_hosts_nas`、`/etc/nas-ca/lan-ip` 并触发 `nas-lan-tls.service` 重签叶子证书、`/etc/nginx/sites-available/apps` 的 `server_name`、ServerPortal `/opt/serverportal/config/portal.json` 的 `origins`/`onboarding.lanOrigin`/`entrances[].origin`、`/opt/{aicalendar,folio,lilt,kino}/config/*.env` 中的允许 Origin 以及局域网快捷方式。
 - **电源与死机缓解措施**：
   - `assets/nas/logind.conf` → `/etc/systemd/logind.conf.d/80-nas-server.conf`（合盖保持唤醒）。
   - `assets/nas/apply-power.sh` + `nas-power.service`（80% 充电上限、固件 `balanced` 模式、关闭睿频 boost、禁用 C2/C3 休眠态、关闭键盘背光、关闭 `wlp3s0` Wi-Fi 省电）。
@@ -25,9 +25,9 @@
 
 ## 反向 SSH 隧道（`nas` → `vps` 与 `ali`）
 
-`nas` 以 `root` 身份运行 8 个受 systemd 托管的 `reverse-tunnel@<name>.service` 单元，使用 `/etc/nas-tunnels/<name>.conf` 和 `/etc/nas-tunnels/{vps,ali}.key`：
+`nas` 以 `root` 身份运行 10 个受 systemd 托管的 `reverse-tunnel@<name>.service` 单元，使用 `/etc/nas-tunnels/<name>.conf` 和 `/etc/nas-tunnels/{vps,ali}.key`：
 - `reverse-tunnel@vps` / `reverse-tunnel@ali`：端口 `18080–18087` + 管理通道 `22022 → nas:22`（`nas-via-vps` SSH 别名）。
-- 按应用独立的隧道：`curio-{ali,vps}`（`18088`）、`lilt-{ali,vps}`（`18089`）以及 `folio-{ali,vps}`（`18090`）。
+- 按应用独立的隧道：`curio-{ali,vps}`（`18088`）、`lilt-{ali,vps}`（`18089`）、`folio-{ali,vps}`（`18090`）以及 `kino-{ali,vps}`（`18091`）。
 - 所有 VPS 隧道实例均应用 `assets/nas/vps-tunnel-resilience.conf`（固定 30 秒重试）。
 - 两台网关均部署 `assets/gateway/30-nas-tunnel.conf`（`ClientAliveInterval 15`、`ClientAliveCountMax 3`），且仅将转发端口绑定到 `127.0.0.1`。
 - 在 `nas` 上新增应用时，基于 `assets/nas/application-tunnel.conf.template` 添加 `reverse-tunnel@<app>-{ali,vps}`，在各网关扩展 `PermitListen` 及密钥中的 `permitlisten`、重载 `sshd`，并在 `nas`、`vps`、`ali` 上安装该应用的 `nginx-location.conf`。
