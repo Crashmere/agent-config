@@ -201,19 +201,39 @@ class KinoClient:
 
     def __init__(
         self,
-        ssh_host: str = DEFAULT_SSH_HOST,
+        ssh_host: str | None = None,
         remote_port: int = DEFAULT_REMOTE_PORT,
         direct_url: str = "",
         public_url: str = "",
         token: str = "",
         ca_cert: str = "",
     ) -> None:
-        self.ssh_host = ssh_host or DEFAULT_SSH_HOST
+        cli_public = (public_url or "").strip().rstrip("/")
+        cli_direct = (direct_url or "").strip().rstrip("/")
+        cli_ssh = (ssh_host or "").strip() if ssh_host is not None else ""
+
         self.remote_port = int(remote_port)
-        self.direct_url = (direct_url or os.environ.get("KINO_DIRECT_URL") or "").rstrip("/")
-        self.public_url = (public_url or os.environ.get("KINO_PUBLIC_URL") or "").rstrip("/")
         self.token = (token or os.environ.get("KINO_INGEST_TOKEN") or "").strip()
         self.ca_cert = (ca_cert or os.environ.get("KINO_CA_CERT") or "").strip()
+
+        # Explicit CLI flags take priority over environment variables so `--direct-url` or `--ssh`
+        # are never silently overridden by an ambient KINO_PUBLIC_URL / KINO_DIRECT_URL.
+        if cli_public:
+            self.public_url = cli_public
+            self.direct_url = ""
+            self.ssh_host = DEFAULT_SSH_HOST
+        elif cli_direct:
+            self.public_url = ""
+            self.direct_url = cli_direct
+            self.ssh_host = DEFAULT_SSH_HOST
+        elif cli_ssh:
+            self.public_url = ""
+            self.direct_url = ""
+            self.ssh_host = cli_ssh
+        else:
+            self.public_url = (os.environ.get("KINO_PUBLIC_URL") or "").strip().rstrip("/")
+            self.direct_url = (os.environ.get("KINO_DIRECT_URL") or "").strip().rstrip("/")
+            self.ssh_host = DEFAULT_SSH_HOST
 
         self._proc: subprocess.Popen[bytes] | None = None
         self._stderr_lines: list[str] = []
@@ -488,15 +508,22 @@ class KinoClient:
         if not media_ids:
             return []
         wanted = set(media_ids)
-        # 短暂轮询以发现刚入队的 preprocess 任务
+        # 短暂轮询以发现刚入队的 preprocess 任务（limit=200 + 按 targetId 兜底，避免长番剧漏等）
         job_map: dict[str, str] = {}
         discover_deadline = time.monotonic() + 15.0
         while len(job_map) < len(wanted) and time.monotonic() < discover_deadline:
-            jobs = self.api_json("GET", "jobs", query={"kind": "preprocess"}).get("jobs") or []
+            jobs = self.api_json("GET", "jobs", query={"kind": "preprocess", "limit": 200}).get("jobs") or []
             for j in jobs:
                 tid = str(j.get("targetId", ""))
                 if tid in wanted and tid not in job_map:
                     job_map[tid] = str(j["id"])
+            if len(job_map) < len(wanted):
+                for mid in media_ids:
+                    if mid in job_map:
+                        continue
+                    sub_jobs = self.api_json("GET", "jobs", query={"kind": "preprocess", "targetId": mid, "limit": 5}).get("jobs") or []
+                    if sub_jobs:
+                        job_map[mid] = str(sub_jobs[0]["id"])
             if len(job_map) < len(wanted):
                 time.sleep(0.5)
         results: list[dict[str, Any]] = []
@@ -598,7 +625,8 @@ def cmd_upsert_work(client: KinoClient, args: argparse.Namespace) -> int:
 
     work_id = (args.work_id or data.get("workId") or "").strip()
     ext = data.get("externalIds") if isinstance(data.get("externalIds"), dict) else {}
-    if not work_id and any(str(ext.get(k, "")).strip() for k in ("tmdb", "imdb", "douban", "bangumi")):
+    has_ext = any(str(ext.get(k, "")).strip() for k in ("tmdb", "imdb", "douban", "bangumi"))
+    if not work_id and has_ext:
         lk = client.api_json(
             "GET",
             "lookup",
@@ -611,13 +639,24 @@ def cmd_upsert_work(client: KinoClient, args: argparse.Namespace) -> int:
         )
         if lk.get("found") and isinstance(lk.get("work"), dict):
             work_id = str(lk["work"]["id"])
+    elif not work_id and str(data.get("title", "")).strip():
+        lk = client.api_json(
+            "GET",
+            "lookup",
+            query={
+                "title": str(data.get("title", "")).strip(),
+                "year": data.get("year") if data.get("year") else None,
+            },
+        )
+        if lk.get("found") and isinstance(lk.get("work"), dict):
+            work_id = str(lk["work"]["id"])
 
     if work_id:
         patch_allowed = {
             "title", "originalTitle", "sortTitle", "aliases", "year", "region",
             "genres", "runtimeMin", "synopsis", "status", "rating", "clearRating",
             "shortReview", "tags", "externalIds", "credits", "defaultAudioPref",
-            "defaultSubPref", "hiddenFromContinue",
+            "defaultSubPref", "hiddenFromContinue", "posterTone", "posterAccent",
         }
         patch_body = {k: v for k, v in data.items() if k in patch_allowed}
         if args.force:
@@ -632,8 +671,15 @@ def cmd_upsert_work(client: KinoClient, args: argparse.Namespace) -> int:
             for sea in data["seasons"]:
                 if isinstance(sea, dict) and "seasonNumber" in sea:
                     snum = int(sea["seasonNumber"])
+                    sea_payload = dict(sea)
+                    if args.force:
+                        sea_payload["forceOverwrite"] = True
+                        sea_payload["fillEmptyOnly"] = False
+                    else:
+                        sea_payload["fillEmptyOnly"] = True
+                        sea_payload["forceOverwrite"] = False
                     season_results.append(
-                        client.api_json("POST", f"series/{quote(work_id, safe='')}/seasons/{snum}/batch", payload=sea)
+                        client.api_json("POST", f"series/{quote(work_id, safe='')}/seasons/{snum}/batch", payload=sea_payload)
                     )
             updated = client.api_json("GET", f"works/{quote(work_id, safe='')}").get("work", updated)
         out: dict[str, Any] = {"action": "updated", "work": updated}
@@ -650,6 +696,12 @@ def cmd_upsert_work(client: KinoClient, args: argparse.Namespace) -> int:
 
 def cmd_upsert_season(client: KinoClient, args: argparse.Namespace) -> int:
     data = load_json_arg(args.file)
+    if args.force:
+        data["forceOverwrite"] = True
+        data["fillEmptyOnly"] = False
+    else:
+        data["fillEmptyOnly"] = True
+        data["forceOverwrite"] = False
     res = client.api_json(
         "POST",
         f"series/{quote(args.work_id, safe='')}/seasons/{args.season_num}/batch",
@@ -725,6 +777,7 @@ def cmd_import_local(client: KinoClient, args: argparse.Namespace) -> int:
         _print_json(out)
         return 1
 
+    prep_failed = False
     if not args.no_wait_preprocess and final_job.get("resultJson"):
         try:
             res_obj = json.loads(final_job["resultJson"])
@@ -732,11 +785,14 @@ def cmd_import_local(client: KinoClient, args: argparse.Namespace) -> int:
             res_obj = {}
         media_ids = res_obj.get("mediaFileIds") or []
         if media_ids:
-            out["preprocessJobs"] = client.wait_preprocess_for_media(
+            prep_jobs = client.wait_preprocess_for_media(
                 [str(x) for x in media_ids], timeout=args.timeout, interval=args.interval
             )
+            out["preprocessJobs"] = prep_jobs
+            if any(j.get("status") != "succeeded" for j in prep_jobs):
+                prep_failed = True
     _print_json(out)
-    return 0
+    return 1 if prep_failed else 0
 
 
 def _save_state(path: Path, data: dict[str, Any]) -> None:
@@ -777,23 +833,13 @@ def cmd_upload_media(client: KinoClient, args: argparse.Namespace) -> int:
                 and saved.get("target") == client.target
                 and saved.get("workId") == (args.work_id or "")
                 and saved.get("episodeId") == (args.episode_id or "")
+                and bool(saved.get("replace", False)) == bool(args.replace)
             ):
                 upload_id = str(saved.get("uploadId", "")).strip()
         except Exception:
             upload_id = ""
 
-    offset = 0
-    if upload_id:
-        head_path = f"{client.ns}/uploads/{quote(upload_id, safe='')}"
-        st, hdrs, _ = client.raw_request("HEAD", head_path, timeout=30.0)
-        if st == 200 and "upload-offset" in hdrs:
-            offset = int(hdrs["upload-offset"])
-            print(f"[kino] 断点续传 {upload_id}，从偏移 {offset}/{size} 继续", file=sys.stderr)
-        else:
-            print(f"[kino] 旧上传会话 {upload_id} 不可续传（HTTP {st}），将创建新会话", file=sys.stderr)
-            upload_id = ""
-
-    if not upload_id:
+    def _create_new_session() -> tuple[str, int]:
         created = client.api_json(
             "POST",
             "uploads",
@@ -807,48 +853,99 @@ def cmd_upload_media(client: KinoClient, args: argparse.Namespace) -> int:
                 "targetEpisodeId": args.episode_id or "",
             },
         )
-        upload_id = str(created["uploadId"])
-        offset = int(created.get("offset", 0))
+        uid = str(created["uploadId"])
+        off = int(created.get("offset", 0))
         if state_path:
             _save_state(
                 state_path,
                 {
-                    "uploadId": upload_id,
+                    "uploadId": uid,
                     "target": client.target,
                     "file": str(fp),
                     "sizeBytes": size,
                     "sha256": sha,
                     "workId": args.work_id or "",
                     "episodeId": args.episode_id or "",
+                    "replace": bool(args.replace),
                 },
             )
+        return uid, off
+
+    offset = 0
+    if upload_id:
+        head_path = f"{client.ns}/uploads/{quote(upload_id, safe='')}"
+        st, hdrs, _ = client.raw_request("HEAD", head_path, timeout=30.0)
+        if st == 200 and "upload-offset" in hdrs:
+            offset = int(hdrs["upload-offset"])
+            print(f"[kino] 断点续传 {upload_id}，从偏移 {offset}/{size} 继续", file=sys.stderr)
+        else:
+            print(f"[kino] 旧上传会话 {upload_id} 不可续传（HTTP {st}），将创建新会话", file=sys.stderr)
+            upload_id = ""
+            if state_path and state_path.is_file():
+                try:
+                    state_path.unlink()
+                except Exception:
+                    pass
+
+    if not upload_id:
+        upload_id, offset = _create_new_session()
 
     patch_path = f"{client.ns}/uploads/{quote(upload_id, safe='')}"
+    recreated = False
     with fp.open("rb") as f:
-        retries = 0
+        offset_retries = 0
+        net_retries = 0
         while offset < size:
             f.seek(offset)
             chunk = f.read(chunk_size)
             if not chunk:
                 break
-            st, hdrs, raw = client.raw_request(
-                "PATCH",
-                patch_path,
-                body=chunk,
-                headers={
-                    "Content-Type": "application/octet-stream",
-                    "Upload-Offset": str(offset),
-                },
-                timeout=660.0,
-            )
-            if st == 409 and "upload-offset" in hdrs and retries < 3:
+            try:
+                st, hdrs, raw = client.raw_request(
+                    "PATCH",
+                    patch_path,
+                    body=chunk,
+                    headers={
+                        "Content-Type": "application/octet-stream",
+                        "Upload-Offset": str(offset),
+                    },
+                    timeout=660.0,
+                )
+            except (RuntimeError, OSError, EOFError, http.client.HTTPException) as exc:
+                if net_retries >= 3:
+                    raise
+                net_retries += 1
+                backoff = float(2 ** (net_retries - 1))
+                print(f"[kino] 分片网络/SSH 传输中断 ({exc})，{backoff:.0f}s 后重试 ({net_retries}/3)...", file=sys.stderr)
+                client.close()
+                time.sleep(backoff)
+                h_st, h_hdrs, _ = client.raw_request("HEAD", patch_path, timeout=30.0)
+                if h_st == 200 and "upload-offset" in h_hdrs:
+                    offset = int(h_hdrs["upload-offset"])
+                continue
+
+            if st == 409 and "upload-offset" in hdrs and offset_retries < 3:
                 offset = int(hdrs["upload-offset"])
-                retries += 1
+                offset_retries += 1
                 print(f"[kino] 偏移对齐至服务端权威偏移 {offset}", file=sys.stderr)
+                continue
+            if st in (404, 409, 410) and not recreated:
+                print(f"[kino] 上传会话 {upload_id} 已失效（HTTP {st}），清理旧状态并重建会话", file=sys.stderr)
+                recreated = True
+                if state_path and state_path.is_file():
+                    try:
+                        state_path.unlink()
+                    except Exception:
+                        pass
+                upload_id, offset = _create_new_session()
+                patch_path = f"{client.ns}/uploads/{quote(upload_id, safe='')}"
+                offset_retries = 0
+                net_retries = 0
                 continue
             if st >= 400:
                 raise KinoAPIError(st, raw.decode("utf-8", "replace")[:300], headers=hdrs)
-            retries = 0
+            offset_retries = 0
+            net_retries = 0
             offset = int(hdrs.get("upload-offset", str(offset + len(chunk))))
             pct = (offset / size * 100.0) if size else 100.0
             print(
@@ -874,12 +971,16 @@ def cmd_upload_media(client: KinoClient, args: argparse.Namespace) -> int:
             pass
 
     out: dict[str, Any] = {"uploadId": upload_id, "result": complete_res}
+    prep_failed = False
     if args.wait and complete_res.get("jobId"):
-        out["preprocessJob"] = client.wait_job(
+        pj = client.wait_job(
             str(complete_res["jobId"]), timeout=args.timeout, interval=args.interval
         )
+        out["preprocessJob"] = pj
+        if pj.get("status") != "succeeded":
+            prep_failed = True
     _print_json(out)
-    return 0
+    return 1 if prep_failed else 0
 
 
 def cmd_upload_artwork(client: KinoClient, args: argparse.Namespace) -> int:
@@ -964,21 +1065,27 @@ def cmd_upload_font(client: KinoClient, args: argparse.Namespace) -> int:
     if args.work_id:
         fields.append(("workId", args.work_id))
     added: list[Any] = []
+    errors: list[str] = []
     batch: list[tuple[str, str, bytes, str]] = []
     batch_bytes = 0
     for fp in files:
         raw = fp.read_bytes()
         if batch and (len(batch) >= 20 or batch_bytes + len(raw) > 40 * 1024 * 1024):
             res = client.api_multipart("fonts", fields, batch)
-            added.extend(res.get("fonts") or [])
+            added.extend(res.get("added") or res.get("fonts") or [])
+            errors.extend(res.get("errors") or [])
             batch = []
             batch_bytes = 0
         batch.append(("files", fp.name, raw, "application/octet-stream"))
         batch_bytes += len(raw)
     if batch:
         res = client.api_multipart("fonts", fields, batch)
-        added.extend(res.get("fonts") or [])
-    _print_json({"count": len(added), "fonts": added})
+        added.extend(res.get("added") or res.get("fonts") or [])
+        errors.extend(res.get("errors") or [])
+    out: dict[str, Any] = {"count": len(added), "fonts": added}
+    if errors:
+        out["errors"] = errors
+    _print_json(out)
     return 0
 
 
@@ -1043,6 +1150,25 @@ def cmd_reorder_collection(client: KinoClient, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_add_collection_items(client: KinoClient, args: argparse.Namespace) -> int:
+    res = client.api_json(
+        "POST",
+        f"collections/{quote(args.collection_id, safe='')}/items",
+        payload={"workIds": _parse_csv_ids(args.work_ids)},
+    )
+    _print_json(res)
+    return 0
+
+
+def cmd_remove_collection_item(client: KinoClient, args: argparse.Namespace) -> int:
+    res = client.api_json(
+        "DELETE",
+        f"collections/{quote(args.collection_id, safe='')}/items/{quote(args.work_id, safe='')}",
+    )
+    _print_json(res)
+    return 0
+
+
 def cmd_list_persons(client: KinoClient, _args: argparse.Namespace) -> int:
     _print_json(client.api_json("GET", "persons"))
     return 0
@@ -1101,7 +1227,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="kino_client.py",
         description="Kino 个人影视库入库、诊断补全与片库维护客户端（纯 Python 标准库）。",
     )
-    p.add_argument("--ssh", default=DEFAULT_SSH_HOST, help="SSH 目标主机别名（默认 nas，外出可用 vps）")
+    p.add_argument("--ssh", default=None, help="SSH 目标主机别名（默认 nas，外出可用 vps）")
     p.add_argument("--remote-port", type=int, default=DEFAULT_REMOTE_PORT, help="远端回环端口（默认 18091）")
     p.add_argument("--direct-url", default="", help="直接访问的 HTTP/HTTPS 根地址（如 http://127.0.0.1:18091/kino）")
     p.add_argument("--public-url", default="", help="公网 /ingest/v1/ 根地址（需配合 --token 或 KINO_INGEST_TOKEN）")
@@ -1155,10 +1281,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--force", action="store_true", help="显式强制覆盖已有非空字段（须先获用户确认）")
     sp.set_defaults(func=cmd_upsert_work)
 
-    sp = sub.add_parser("upsert-season", help="批量创建或更新剧集单季及分集元数据（含 Season 0）")
+    sp = sub.add_parser("upsert-season", help="批量创建或更新剧集单季及分集元数据（含 Season 0，默认不覆盖已有非空字段）")
     sp.add_argument("work_id", help="剧集作品 ID")
     sp.add_argument("season_num", type=int, help="季号（0 表示特别篇/OVA）")
     sp.add_argument("--file", required=True, help="单季 JSON 文件路径（或 -）")
+    sp.add_argument("--force", action="store_true", help="显式强制覆盖已有非空字段")
     sp.set_defaults(func=cmd_upsert_season)
 
     sp = sub.add_parser("patch-season", help="增量补全或修改单季元数据")
@@ -1266,10 +1393,20 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--description", default=None)
     sp.set_defaults(func=cmd_update_collection)
 
-    sp = sub.add_parser("reorder-collection", help="设置合集内作品列表与顺序")
+    sp = sub.add_parser("reorder-collection", help="原子同步合集内完整作品列表与顺序")
     sp.add_argument("collection_id", help="合集 ID（col_...）")
     sp.add_argument("--work-ids", required=True, help="逗号分隔的完整作品 ID 顺序列表")
     sp.set_defaults(func=cmd_reorder_collection)
+
+    sp = sub.add_parser("add-collection-items", help="向合集末尾追加一个或多个作品")
+    sp.add_argument("collection_id", help="合集 ID（col_...）")
+    sp.add_argument("--work-ids", required=True, help="逗号分隔的作品 ID 列表")
+    sp.set_defaults(func=cmd_add_collection_items)
+
+    sp = sub.add_parser("remove-collection-item", help="从合集中移除指定作品")
+    sp.add_argument("collection_id", help="合集 ID（col_...）")
+    sp.add_argument("work_id", help="待移除的作品 ID（work_...）")
+    sp.set_defaults(func=cmd_remove_collection_item)
 
     sub.add_parser("list-persons", help="列出全部影人及其作品数与重复候选").set_defaults(func=cmd_list_persons)
 

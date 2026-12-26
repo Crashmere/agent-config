@@ -67,6 +67,8 @@ python3 scripts/kino_client.py list-jobs
 python3 scripts/kino_client.py wait-job job_xxxx
 python3 scripts/kino_client.py list-collections
 python3 scripts/kino_client.py create-collection --name "沙丘系列" --kind ordered --description "维伦纽瓦科幻史诗" --work-ids work_a,work_b
+python3 scripts/kino_client.py add-collection-items col_xxxx --work-ids work_c
+python3 scripts/kino_client.py remove-collection-item col_xxxx work_c
 python3 scripts/kino_client.py reorder-collection col_xxxx --work-ids work_a,work_b
 python3 scripts/kino_client.py list-persons
 python3 scripts/kino_client.py merge-person per_target --source per_duplicate
@@ -128,6 +130,8 @@ python3 scripts/kino_client.py add-log --file watch_log.json
   "title": "第一季",
   "synopsis": "简洁季简介。",
   "year": 2024,
+  "status": "watched",
+  "rating": 4.5,
   "episodes": [
     {
       "episodeNumber": 1,
@@ -139,6 +143,8 @@ python3 scripts/kino_client.py add-log --file watch_log.json
   ]
 }
 ```
+
+> 默认保护已有非空字段（自动跳过 `"第 N 季"`/`"第 N 集"` 占位标题）；如需覆盖已有手改内容请附加 `--force`。
 
 当 `season_num` 为 `0` 时，单集可附带 `"insertAfter": {"season": 1, "episode": 12, "label": "建议在第 1 季第 12 集后观看"}`。
 
@@ -166,7 +172,7 @@ python3 scripts/kino_client.py add-log --file watch_log.json
 | --- | --- |
 | `SSH bridge ... failed` | 检查 `~/.ssh/config` 与 `nas`/`vps` 连通性；停止任务待可达后续传，不要静默切主机 |
 | `401 UNAUTHORIZED` | 公网模式下缺少或错误的 `KINO_INGEST_TOKEN`；核对环境变量或切换回 SSH 回环模式 |
-| `409 DUPLICATE_SHA256` | 库内已存在完全相同 SHA-256 的视频原件（含回收站）；用 `lookup --sha256` 查出对应条目，不要重复上传 |
+| `409 DUPLICATE_SHA256` | 库内已存在完全相同 SHA-256 的活跃视频原件（回收站中已释出的不阻塞重导）；用 `lookup --sha256` 查出对应条目，不要重复上传 |
 | `409 MEDIA_EXISTS` | 目标作品/单集已有绑定原件；仅当用户确认洗版替换后才加 `--replace` |
 | `409 OFFSET_MISMATCH` | 分片断点偏移与服务端不一致；`upload-media` 会自动通过 `HEAD` 对齐服务端权威偏移并继续 |
 | `local_import` 失败 `路径不存在或不可读` | 用 `browse-local` 核实移动硬盘在 `nas` 上的实际挂载路径与文件名 |
