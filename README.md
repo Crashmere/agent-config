@@ -27,6 +27,7 @@ Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求�
 ## 应用工作流
 
 - [ai-calendar-import](./skills/ai-calendar-import/SKILL.md)：按需整理 AI 使用历史，提取日期与交流次数、归纳主题，保留指定来源标签，并将完整聊天与原始资料存入个人活动日历。
+- [kino-import](./skills/kino-import/SKILL.md)：管理 Kino 个人影视库的电影/剧集入库、仅档案建档与历史观影迁移、馆藏诊断补全、多源元数据与高清海报目视核验、外挂字幕与 ASS 字体配置、洗版替换及合集影人整理。
 - [yt-dlp-download](./skills/yt-dlp-download/SKILL.md)：使用 yt-dlp 搜索和完整下载 YouTube 视频，保存音轨、章节和字幕，处理大文件并行下载与安全续传，并核验最终媒体。
 - [music-download](./skills/music-download/SKILL.md)：下载网易云单曲与歌单、录制或封装 Apple Music 音频，独立获取多来源歌词和专辑封面（默认约 1600 像素），并为本地音乐补全资料与核验文件。
 - [the-pirate-bay](./skills/the-pirate-bay/SKILL.md)：通过 apibay.org 搜索电影及剧集种子、按画质与上传者筛选并获取磁力链接，以及在 SubHD 检索与匹配字幕并按需无损封装进 MKV（fork 自 `glittercowboy/taches-cc-resources`，保留英文原文）。

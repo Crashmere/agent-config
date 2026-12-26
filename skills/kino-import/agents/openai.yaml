@@ -1,0 +1,4 @@
+interface:
+  display_name: "Kino 影视入库"
+  short_description: "管理 Kino 影视库入库、建档迁移、诊断补全、封面字幕字体与合集整理"
+  default_prompt: "使用 $kino-import 检查 Kino 影视库连通性与馆藏状态，按精品把关标准完成元数据核实、海报目视核验、媒体与字幕字体入库及回读核验。"
