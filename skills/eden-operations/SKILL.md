@@ -64,7 +64,29 @@ description: "维护本机 Eden Switch 模拟器：管理安装路径、固件�
 | `-` | 地图 | `M`（`code:77`） |
 | `D-Pad` | 十字键 / 旋转方向 | `↑ ↓ ← →` |
 
-> `engine:mouse` 按钮编号：`0`=左键、`1`=中键、`2`=右键、`3`=后退侧键、`4`=前进侧键。
+> `engine:mouse` 按钮编号：`0`=左键、`1`=中键、`2`=右键、`3`=后退侧键、`4`=前进侧键。原键鼠方案已另存为 `config\input\KeyboardMouse.ini`，可在 Eden 控制设置顶部的 Profile 下拉框中随时切回。
+
+## 手柄映射基准（DualSense Edge，USB 有线）
+
+- **设备与 GUID**：`DualSense Edge Wireless Controller`（`VID_054C:PID_0DF2`），Eden `0.2.1` 内置 `SDL-2.33.0`（含 `SDL_JOYSTICK_HIDAPI_PS5`），实测 USB GUID 为 `030000004c050000f20d000000016800`（前段 CRC 为 `0000`、版本号 `0001`、驱动签名 `68`）。
+- **改键经验**：不要盲算 SDL CRC GUID 写入 `qt-config.ini`；只要 `guid` 与 SDL 实际读到的不一致，Eden 会静默忽略全部按键且不报错。首次接入新手柄时，优先在 Eden UI 的“输入设备”下拉框选中一次并绑定保存，让 Eden 写入真实 GUID。
+- **备份**：切换前配置已备份至 `config\qt-config.ini.before-dse.bak`。
+
+| Switch 按键 | DualSense Edge | 已验证 SDL 绑定（`engine:sdl,port:0,guid:030000004c050000f20d000000016800,...`） |
+| :--- | :--- | :--- |
+| `A`（右） / `B`（下） | `○` / `×` | `button:1` / `button:0` |
+| `X`（上） / `Y`（左） | `△` / `□` | `button:3` / `button:2` |
+| `L` / `R` | `L1` / `R1` | `button:9` / `button:10` |
+| `ZL` / `ZR` | `L2` / `R2` | `axis:4,threshold:0.5,invert:+` / `axis:5,threshold:0.5,invert:+` |
+| `L3` / `R3` | 按下左/右摇杆 | `button:7` / `button:8` |
+| `+` / `-` | `Options` / `Create` | `button:6` / `button:4` |
+| `Home` / `截图` | `PS 键` / `Mute`（或触控板） | `button:5` / `button:16` |
+| 十字键 `↑ / ↓ / ← / →` | 方向键 | `button:11` / `button:12` / `button:13` / `button:14` |
+| 左摇杆 | 左摇杆 | `axis_x:0,axis_y:1,offset_x:-0.000000,offset_y:0.000000,invert_x:+,invert_y:+,range:0.950000` |
+| 右摇杆 | 右摇杆 | `axis_x:2,axis_y:3,offset_x:-0.000000,offset_y:0.000000,invert_x:+,invert_y:+,range:0.950000` |
+| 体感（陀螺仪） | 手柄内置陀螺仪 | `engine:sdl,motion:0,port:0,guid:030000004c050000f20d000000016800` |
+
+> 上述面键按 Switch 原生平面位置映射；若后续改用蓝牙连接，SDL GUID 会变为 `0500...`，需在“输入设备”下拉框重选一次。
 
 ## 常见维护与排查流程
 
