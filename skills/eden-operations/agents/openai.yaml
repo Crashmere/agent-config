@@ -1,0 +1,4 @@
+interface:
+  display_name: "Eden 模拟器维护"
+  short_description: "维护本机 Eden 配置、键鼠映射、存档 Mod 迁移与崩溃排查"
+  default_prompt: "使用 $eden-operations 检查、维护或排查本机 Eden Switch 模拟器环境。"
