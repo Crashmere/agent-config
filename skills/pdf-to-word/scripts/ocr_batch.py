@@ -30,5 +30,5 @@ for arg in sys.argv[1:]:
         for box,t,score in zip(result.boxes,result.txts,result.scores):
             x0,y0=box.min(axis=0);x1,y1=box.max(axis=0)
             lines.append({'text':t,'confidence':float(score),'bbox':[float(x0/w),float(y0/h),float(x1/w),float(y1/h)]})
-    out.write_text(json.dumps({'source':str(p),'width':w,'height':h,'engine':'RapidOCR PP-OCRv5 server','lines':lines},ensure_ascii=False,indent=2))
+    out.write_text(json.dumps({'source':str(p),'width':w,'height':h,'engine':'RapidOCR PP-OCRv5 server','lines':lines},ensure_ascii=False,indent=2),encoding='utf-8')
     print(f'{p}: {len(lines)} lines, {time.monotonic()-start:.1f}s',flush=True)

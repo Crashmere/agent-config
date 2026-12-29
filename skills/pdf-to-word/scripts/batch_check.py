@@ -13,7 +13,7 @@ def check(stem):
     audit=assert_audit_current(stem)
     path=word_path(stem);doc=Document(path)
     rendered=render_path(stem)
-    record=json.loads((WORK/stem/'render.json').read_text())
+    record=json.loads((WORK/stem/'render.json').read_text(encoding='utf-8'))
     if record!={'word_sha256':sha(path),'pdf_sha256':sha(rendered)}:
         raise ValueError(f'{stem}: preview is stale; render the current Word first')
     pdf=fitz.open(rendered)
@@ -40,12 +40,12 @@ def check(stem):
             b=im['bbox']
             if b[0]<-1 or b[1]<-1 or b[2]>p.rect.width+1 or b[3]>p.rect.height+1:counts['out_of_bounds'].append({'page':i+1,'image':b})
     if not VALIDATOR.is_file():raise FileNotFoundError(f'DOCX validator missing: {VALIDATOR}; set DOCX_VALIDATOR to the installed skill script')
-    result=subprocess.run([sys.executable,str(VALIDATOR),str(path)],capture_output=True,text=True)
+    result=subprocess.run([sys.executable,str(VALIDATOR),str(path)],capture_output=True,text=True,encoding='utf-8',errors='replace')
     counts['xsd_pass']=result.returncode==0
     counts['passed']=counts['source_pages']==counts['rendered_pages'] and counts['xsd_pass'] and not any(counts[k] for k in ['pua','missing_in_docx','render_missing','out_of_bounds','page_text_missing','text_out_of_bounds'])
     counts.update(source_sha256=audit['sha256'],word_sha256=sha(path),preview_sha256=sha(rendered))
-    (WORK/stem/'validation.log').write_text(result.stdout+result.stderr)
-    (WORK/stem/'checks.json').write_text(json.dumps(counts,ensure_ascii=False,indent=2))
+    (WORK/stem/'validation.log').write_text(result.stdout+result.stderr,encoding='utf-8')
+    (WORK/stem/'checks.json').write_text(json.dumps(counts,ensure_ascii=False,indent=2),encoding='utf-8')
     for start in range(0,len(pdf),12):
         count=min(12,len(pdf)-start);sheet=Image.new('RGB',(1600,470*((count+3)//4)),'#ddd');draw=ImageDraw.Draw(sheet)
         for i in range(count):

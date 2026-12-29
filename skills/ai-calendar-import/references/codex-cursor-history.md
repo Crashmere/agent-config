@@ -25,7 +25,7 @@
 
 已验证的数据来源：
 
-- `~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`：`composerHeaders`、`composerData:*`、`bubbleId:*` 以及被引用的 `agentKv:blob:*` 数据。
+- macOS：`~/Library/Application Support/Cursor/User/globalStorage/state.vscdb`；Windows：`%APPDATA%\Cursor\User\globalStorage\state.vscdb`（含 `composerHeaders`、`composerData:*`、`bubbleId:*` 以及被引用的 `agentKv:blob:*` 数据）。
 - `~/.cursor/projects/*/agent-transcripts/**/*.jsonl`：主线程及关联子代理的对话记录。
 
 请使用只读 SQLite 事务。按字节原样保留所选数据库原始值、完整的原始 transcript 以及限定范围内的引用内容。不要导出无关的应用凭据或项目文件。关联子代理可提供存档上下文，但不增加用户发送数。

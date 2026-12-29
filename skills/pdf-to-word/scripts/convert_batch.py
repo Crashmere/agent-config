@@ -19,10 +19,10 @@ def prepare(stem, mode='auto'):
     src=source(stem);settings=profile(stem);folder=WORK/stem
     folder.mkdir(parents=True,exist_ok=True)
     fingerprint=folder/'source.sha256'
-    if fingerprint.exists() and fingerprint.read_text().strip()!=sha(src):
+    if fingerprint.exists() and fingerprint.read_text(encoding='utf-8').strip()!=sha(src):
         raise ValueError(f'{stem}: source changed; use a new basename or clear its work folder after review')
     # 在启动 OCR 前写入指纹，防止失败或中断后静默复用过期图像。
-    fingerprint.write_text(sha(src)+'\n')
+    fingerprint.write_text(sha(src)+'\n',encoding='utf-8')
     pdf=fitz.open(src)
     methods=(settings.get('page_methods') or route(pdf)) if mode=='auto' else [mode]*len(pdf)
     if len(methods)!=len(pdf) or any(m not in {'native','ocr'} for m in methods):
@@ -35,13 +35,25 @@ def prepare(stem, mode='auto'):
         if not img.with_suffix('.rapid.json').exists():pending.append(img)
     if pending:run([sys.executable,PROJECT/'scripts/ocr_batch.py',*pending])
     data=analyze(stem,methods);data['source_sha256']=sha(src)
-    (folder/'layout.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
-    (folder/'layout.txt').write_text('\n'.join(f"PAGE {p['page']} {p['method']}\n"+'\n'.join(f"{l['bbox'][1]:.1f} {l['text']}" for l in p['lines']) for p in data['pages']))
+    (folder/'layout.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
+    (folder/'layout.txt').write_text('\n'.join(f"PAGE {p['page']} {p['method']}\n"+'\n'.join(f"{l['bbox'][1]:.1f} {l['text']}" for l in p['lines']) for p in data['pages']),encoding='utf-8')
     print(stem,'prepared',len(pdf),'pages',methods,flush=True)
 
+def _find_soffice():
+    candidates = [
+        os.environ.get('SOFFICE'),
+        shutil.which('soffice'),
+        '/Applications/LibreOffice.app/Contents/MacOS/soffice',
+        r'C:\Program Files\LibreOffice\program\soffice.exe',
+        r'C:\Program Files (x86)\LibreOffice\program\soffice.exe',
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return candidate
+    raise FileNotFoundError('LibreOffice is required; set SOFFICE to its executable')
+
 def render(stems):
-    binary=os.environ.get('SOFFICE') or shutil.which('soffice') or '/Applications/LibreOffice.app/Contents/MacOS/soffice'
-    if not Path(binary).is_file():raise FileNotFoundError('LibreOffice is required; set SOFFICE to its executable')
+    binary=_find_soffice()
     out=WORK/'rendered';out.mkdir(parents=True,exist_ok=True)
     env=os.environ.copy();config=Path('/opt/homebrew/etc/fonts/fonts.conf')
     if config.exists():
@@ -53,7 +65,7 @@ def render(stems):
         dest.unlink(missing_ok=True)
         run([binary,'-env:UserInstallation='+(ROOT/'work/lo-profile').as_uri(),'--headless','--convert-to','pdf','--outdir',out,word],env=env)
         if not dest.is_file():raise RuntimeError(f'{stem}: LibreOffice did not create a preview')
-        (WORK/stem/'render.json').write_text(json.dumps({'word_sha256':sha(word),'pdf_sha256':sha(dest)},indent=2))
+        (WORK/stem/'render.json').write_text(json.dumps({'word_sha256':sha(word),'pdf_sha256':sha(dest)},indent=2),encoding='utf-8')
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

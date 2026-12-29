@@ -13,7 +13,7 @@ RATE = 8000
 def duration(path):
     result = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                              "-of", "json", str(path)], capture_output=True, text=True,
-                            check=True, timeout=60)
+                            encoding="utf-8", errors="replace", check=True, timeout=60)
     return float(json.loads(result.stdout)["format"]["duration"])
 
 

@@ -9,11 +9,11 @@ description: "将 AI 使用历史导入或补录至 AICalendar，涵盖 TraeX �
 
 ## 边界与权威来源
 
-- 服务源码与 API 契约：`Crashmere/AICalendar`，通常位于 `~/ali/AICalendar`。请先阅读 [API 与客户端](references/api.md) 和 [完整对话存档](references/archives.md)。权威 JSON Schema 为服务端的 `api/import.schema.json` 与 `api/archive.schema.json`；不要在本技能中保留独立副本。
+- 服务源码与 API 契约：`Crashmere/AICalendar`，在 `nas` 上位于 `/root/src/AICalendar`（本地常见路径 `~/src/AICalendar` 或 `~/ali/AICalendar`）。请先阅读 [API 与客户端](references/api.md) 和 [完整对话存档](references/archives.md)。权威 JSON Schema 为服务端的 `api/import.schema.json` 与 `api/archive.schema.json`；不要在本技能中保留独立副本。
 - 读取 TraeX / traecli 时，请同时阅读 [Trae 历史](references/trae-history.md)；读取本地 Codex 或 Cursor 时，请阅读 [Codex 与 Cursor 历史](references/codex-cursor-history.md)；读取本地 Antigravity Desktop 时，请阅读 [Antigravity 历史](references/antigravity-history.md)；读取 ChatGPT 网页导出时，请阅读 [ChatGPT 导出](references/chatgpt-export.md)。对于其他平台，直接解析提供的文件，保留原始标识与不确定性，不要套用 Trae 格式。
 - 仅在用户要求整理时运行。不要向全局 AGENTS 文件、钩子（hooks）、常驻进程或定时任务中添加上报规则。
 - 当前代理负责总结标题、摘要与标签；确定性脚本负责提取时间、计数与稳定标识。不要根据主题内容反推次数、耗时或日期。
-- 将原始对话、临时 JSON、导入计划与凭据保存在 Git 仓库外的私有目录中。用户要求完整留存对话：默认情况下，每次导入同时将规范化消息与原始导出材料保存到已鉴权的服务端。不要把摘要或少量审阅片段当作完整存档。读取本地文件时仍可能将所选片段带入当前模型上下文；不要将其描述为本地模型推理。
+- 将原始对话、临时 JSON 与导入计划保存在 Git 仓库外的私有目录中。用户要求完整留存对话：默认情况下，每次导入同时将规范化消息与原始导出材料保存到已鉴权的服务端。不要把摘要或少量审阅片段当作完整存档。读取本地文件时仍可能将所选片段带入当前模型上下文；不要将其描述为本地模型推理。
 
 ## 连接策略
 
@@ -33,7 +33,7 @@ description: "将 AI 使用历史导入或补录至 AICalendar，涵盖 TraeX �
 5. 按照 `archives.md` 为 `archives/index.json` 中的每一份完整存档生成固定上传计划，提交分片，校验服务端回执，并下载比对哈希。中断后复用原计划，不要重新打包。务必先提交完整存档，再导入日历摘要。保持原文不变，包括未知字段、工具参数/结果、原始多模态结构以及导出中包含的附件文件；不要擅自读取无关本地文件或下载外部链接来填补附件缺失。
 6. 先运行本地 `validate`，再运行 `prepare` 生成不可覆盖的固定计划。对于用户希望补全的已有记录，使用 `--upsert` 读取当前版本；普通首次导入使用 `insert_only`。
 7. 运行 `preview`，核对 `final` / `partial` 记录数量以及保留待整理状态的具体原因。对已获授权的新导入可直接继续；若存在实质性的覆盖冲突、已确认计数下降、删除或回退，请展示具体差异并在现有授权范围内处理，不要通过改写 ID 绕过去重。
-8. 运行 `submit`。脚本会逐批重新预览、幂等提交、核验回执并在最后回读记录。若发生局域网故障，立即停止导入；待同一已授权入口恢复可达后，使用**原计划**续传。不要更改幂等键，也不要跳过失败批次提前提交完整覆盖声明。
+8. 运行 `submit`。脚本会逐批重新预览、幂等提交、核验回执并在最后回读记录。若发生 SSH / 网络连接故障，立即停止导入；待同一已授权入口恢复可达后，使用**原计划**续传。不要更改幂等键，也不要跳过失败批次提前提交完整覆盖声明。
 9. 汇报完整存档数量、原始材料哈希校验结果、缺失的附件/来源、实际来源与日期范围、新增与更新条数、跳过重试情况、未解决冲突以及数据局限，并提供日历链接。重放（replay）时，回执中的 `inserted` 代表原批次的结果，不要将其表述为本次重试的新增数量。`superseded_records` 表示原计划成功后已有更新版本写入；应说明当前数据已更新，而不要把旧计划当作失败反复提交。
 
 ## 命令
@@ -51,7 +51,7 @@ python3 scripts/import_records.py preview --plan /private/task/plan.json
 python3 scripts/import_records.py submit --plan /private/task/plan.json
 ```
 
-`--ssh <host>`、`--direct-url <url>` 等连接参数必须放在子命令之前；默认走 `--ssh nas`（无需配置文件、令牌或 CA 证书）。外出不在局域网时可显式加 `--ssh vps`；直接在 `nas` 本机运行时可用 `--direct-url http://127.0.0.1:18086/aicalendar`。存档计划、摘要计划与回读校验必须走同一目标。`status` 用于查询导入覆盖范围，`lookup --source trae-personal` 用于查询已有记录（包括已隐藏条目和版本号）。
+`--ssh <host>`、`--direct-url <url>` 等连接参数须放在子命令之前（详见上方「连接策略」）。`status` 用于查询导入覆盖范围，`lookup --source trae-personal` 用于查询已有记录（含已隐藏条目和版本号）。Windows 本地请用 `uv run --no-project python` 替代 `python3`。
 
 ## 记录语义
 

@@ -7,10 +7,12 @@
 ## 本地工具链
 
 优先使用标准可本地安装的工具（按需通过 `software-installation` / `python-environment` 安装，绝不内置进本仓库）以及随 skill 附带的 macOS Vision 辅助脚本：
-- **PDF 检查与提取**：`poppler`（`pdfinfo`、`pdftotext`、`pdfimages`、`pdftoppm`）。
+- **PDF 检查与提取**：`poppler`（`pdfinfo`、`pdftotext`、`pdfimages`、`pdftoppm`）；Windows 或无 `poppler` CLI 环境可用隔离 Python 环境中的 `pymupdf`（`fitz`）替代图像提取与高 DPI 渲染。
 - **主 OCR 与图像处理**（按 `python-environment` 放在隔离的 `uv` `.venv` 中）：`rapidocr`、`onnxruntime`、`opencv-python`、`pillow`、`numpy`。
-- **macOS 辅助 OCR**：随附的 `scripts/vision_ocr.swift`（调用系统内置 Apple Vision；通过 `swiftc -O scripts/vision_ocr.swift -o <work>/vision_ocr` 一次性编译至任务工作区，并直接对提取出的页面图片运行——避免使用原生 CoreGraphics PDF 渲染封装，以免遇到非常规 CropBox/MediaBox 变换时页面缩放失准）。
-- **校验与视觉渲染**：随附的 `scripts/verify_epub.py`、`epubcheck`（可通过 Homebrew 或官方 JAR 安装），以及用于亮暗主题截图的无头 Google Chrome / Chromium。
+- **第二套辅助 OCR（交叉核验）**：
+  - macOS：随附的 `scripts/vision_ocr.swift`（调用系统内置 Apple Vision；通过 `swiftc -O scripts/vision_ocr.swift -o <work>/vision_ocr` 一次性编译至任务工作区，直接对提取出的页面图片运行，避免原生 CoreGraphics PDF 封装在非常规 CropBox/MediaBox 下缩放失准）。
+  - Windows / Linux（无 Apple Vision）：改用 RapidOCR 的另一套模型变体（如 `PP-OCRv5` server 对比 `PP-OCRv4`/`PP-OCRv6` 或 `RapidOCR` 对比本地 `Tesseract`/第二模型）执行全书交叉比对，并结合拼图目视抽检与全书标点/短行审计兜底。
+- **校验与视觉渲染**：随附的 `scripts/verify_epub.py`、`epubcheck`（可通过 Homebrew、Scoop 或官方 JAR 安装），以及用于亮暗主题截图的无头 Google Chrome / Chromium。
 
 ## 1. 渲染前先对源 PDF 进行分诊
 

@@ -57,6 +57,8 @@ SubHD subtitle detail pages (`/a/<sid>`) require **human verification (CAPTCHA)*
 
 ## 5. Optional: Remux Downloaded Subtitles into MKV
 
+> **Kino handoff**: If the downloaded subtitle is intended for the personal Kino library (`kino-import`), **skip MKV remuxing** and upload the external `.ass` / `.srt` file directly via `kino-import` (`upload-subtitle` / `batch-subtitles`) so multi-GB media files are not rewritten unnecessarily.
+
 Once the user places the subtitle file (`.srt` / `.ass` / `.sup`) locally, verify encoding (convert legacy GBK/Big5 text subtitles to UTF-8 if needed) and remux losslessly without re-encoding video or audio:
 
 - Using `mkvmerge` (recommended for MKV):

@@ -11,9 +11,32 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from import_records import private_write
 from trae_archives import archive_thread
+
+_FALLBACK_ZONES = {
+    'UTC': dt.timezone.utc,
+    'Etc/UTC': dt.timezone.utc,
+    'Asia/Shanghai': dt.timezone(dt.timedelta(hours=8)),
+    'Asia/Chongqing': dt.timezone(dt.timedelta(hours=8)),
+    'Asia/Hong_Kong': dt.timezone(dt.timedelta(hours=8)),
+    'Asia/Taipei': dt.timezone(dt.timedelta(hours=8)),
+    'Asia/Singapore': dt.timezone(dt.timedelta(hours=8)),
+    'Asia/Tokyo': dt.timezone(dt.timedelta(hours=9)),
+}
+
+
+def resolve_timezone(name):
+    try:
+        return ZoneInfo(name)
+    except ZoneInfoNotFoundError as exc:
+        if name in _FALLBACK_ZONES:
+            return _FALLBACK_ZONES[name]
+        raise ValueError(
+            f'Timezone {name!r} unavailable (missing tzdata package on Windows); '
+            f'run with `uv run --no-project --with tzdata python ...` or use UTC/Asia/Shanghai'
+        ) from exc
 
 
 def connect(path):
@@ -42,57 +65,59 @@ def fallback(path):
     messages = {}
     revision = False
     malformed = 0
-    for line in path.open():
-        try:
-            record = json.loads(line)
-        except ValueError:
-            malformed += 1
-            continue
-        payload = record.get('payload', {})
-        kind = record.get('type')
-        if not isinstance(payload, dict):
-            continue
-        revision |= kind == 'compacted' or payload.get('type') == 'thread_rolled_back' or (kind == 'history_mutation' and payload.get('operation') == 'replace')
-        candidates = []
-        if kind == 'event_msg' and payload.get('type') == 'user_message':
-            candidates.append((record.get('timestamp'), payload.get('message', ''), 'legacy_user_event'))
-        if kind == 'history_mutation':
-            for item in payload.get('items', []):
-                if not isinstance(item, dict) or item.get('role') != 'user':
-                    continue
-                metadata = item.get('internal_chat_message_metadata_passthrough') or {}
-                if 'user.text' in metadata.get('content_item_kinds', []) and metadata.get('create_time') is not None:
-                    candidates.append((metadata['create_time'], text_content(item), 'original_user_text'))
-        for created, text, method in candidates:
-            if created is None:
-                continue
+    with path.open(encoding='utf-8', errors='replace') as stream:
+        for line in stream:
             try:
-                when = timestamp(created)
-            except (ValueError, TypeError, OSError):
+                record = json.loads(line)
+            except ValueError:
+                malformed += 1
                 continue
-            # 上下文压缩可能会为同一条原始消息分配新的 item ID。
-            key = (round(when.timestamp(), 3), hashlib.sha256(text.encode()).hexdigest())
-            messages.setdefault(key, (when, text, method))
+            payload = record.get('payload', {})
+            kind = record.get('type')
+            if not isinstance(payload, dict):
+                continue
+            revision |= kind == 'compacted' or payload.get('type') == 'thread_rolled_back' or (kind == 'history_mutation' and payload.get('operation') == 'replace')
+            candidates = []
+            if kind == 'event_msg' and payload.get('type') == 'user_message':
+                candidates.append((record.get('timestamp'), payload.get('message', ''), 'legacy_user_event'))
+            if kind == 'history_mutation':
+                for item in payload.get('items', []):
+                    if not isinstance(item, dict) or item.get('role') != 'user':
+                        continue
+                    metadata = item.get('internal_chat_message_metadata_passthrough') or {}
+                    if 'user.text' in metadata.get('content_item_kinds', []) and metadata.get('create_time') is not None:
+                        candidates.append((metadata['create_time'], text_content(item), 'original_user_text'))
+            for created, text, method in candidates:
+                if created is None:
+                    continue
+                try:
+                    when = timestamp(created)
+                except (ValueError, TypeError, OSError):
+                    continue
+                # 上下文压缩可能会为同一条原始消息分配新的 item ID。
+                key = (round(when.timestamp(), 3), hashlib.sha256(text.encode()).hexdigest())
+                messages.setdefault(key, (when, text, method))
     return list(messages.values()), revision, malformed
 
 
 def legacy_review_candidates(path, max_snippets, snippet_chars):
     """缺少归属信息的旧版 append 消息需要人工/代理复核，不得自动计数。"""
     candidates = []
-    for line_number, line in enumerate(path.open(), 1):
-        try:
-            record = json.loads(line)
-        except ValueError:
-            continue
-        payload = record.get('payload', {})
-        if record.get('type') != 'history_mutation' or not isinstance(payload, dict) or payload.get('operation') != 'append':
-            continue
-        for item in payload.get('items', []):
-            if not isinstance(item, dict) or item.get('role') != 'user':
+    with path.open(encoding='utf-8', errors='replace') as stream:
+        for line_number, line in enumerate(stream, 1):
+            try:
+                record = json.loads(line)
+            except ValueError:
                 continue
-            metadata = item.get('internal_chat_message_metadata_passthrough') or {}
-            if metadata.get('turn_id') and not metadata.get('content_item_kinds'):
-                candidates.append({'line_1based': line_number, 'item_id': item.get('id'), 'logged_at': record.get('timestamp'), 'text': text_content(item)[:snippet_chars]})
+            payload = record.get('payload', {})
+            if record.get('type') != 'history_mutation' or not isinstance(payload, dict) or payload.get('operation') != 'append':
+                continue
+            for item in payload.get('items', []):
+                if not isinstance(item, dict) or item.get('role') != 'user':
+                    continue
+                metadata = item.get('internal_chat_message_metadata_passthrough') or {}
+                if metadata.get('turn_id') and not metadata.get('content_item_kinds'):
+                    candidates.append({'line_1based': line_number, 'item_id': item.get('id'), 'logged_at': record.get('timestamp'), 'text': text_content(item)[:snippet_chars]})
     return {'candidate_count': len(candidates), 'candidates': candidates[:max_snippets]}
 
 
@@ -104,7 +129,7 @@ def extract(args):
     state = connect(source_db)
     history_path = home / 'thread_history_1.sqlite'
     history = connect(history_path) if history_path.exists() else None
-    zone = ZoneInfo(args.timezone)
+    zone = resolve_timezone(args.timezone)
     start = dt.date.fromisoformat(args.start)
     end = dt.date.fromisoformat(args.end)
     if start > end:

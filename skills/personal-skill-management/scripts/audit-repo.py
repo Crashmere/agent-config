@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -82,7 +83,25 @@ def has_todo_outside_fences(body: str) -> bool:
 def check_markdown_links(md_path: Path, repo_root: Path) -> list[str]:
     errors: list[str] = []
     text = md_path.read_text(encoding="utf-8")
-    for m in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", text):
+    fence_marker: str | None = None
+    fence_length = 0
+    visible_lines: list[str] = []
+    for line in text.splitlines():
+        fence = re.match(r"^[ \t]*(?:(?:[-+*]|\d+[.)])[ \t]+)?(`{3,}|~{3,})(.*)$", line)
+        if fence:
+            marker = fence.group(1)
+            if fence_marker is None:
+                fence_marker = marker[0]
+                fence_length = len(marker)
+            elif marker[0] == fence_marker and len(marker) >= fence_length and not fence.group(2).strip():
+                fence_marker = None
+                fence_length = 0
+            continue
+        if fence_marker is None:
+            visible_lines.append(line)
+
+    visible_text = "\n".join(visible_lines)
+    for m in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", visible_text):
         raw_target = m.group(1).strip()
         target = raw_target.split("#", 1)[0].strip()
         if not target or target.startswith(("http://", "https://", "mailto:", "file:")):
@@ -92,6 +111,58 @@ def check_markdown_links(md_path: Path, repo_root: Path) -> list[str]:
             rel = md_path.relative_to(repo_root)
             errors.append(f"broken link in {rel}: {raw_target}")
     return errors
+
+
+def check_client_links_native(repo_root: Path, skills_dir: Path, active_skills: set[str]) -> tuple[str, list[str], list[str]]:
+    """无 bash 环境（如 Windows）下的跨平台只读链接核查，兼容目录联接（Junction）与逐项符号链接。"""
+    home = Path(os.environ.get("SKILL_LINK_HOME") or Path.home())
+    client_roots = [
+        home / ".agents" / "skills",
+        home / ".trae" / "skills",
+        home / ".trae-cn" / "skills",
+        home / ".codex" / "skills",
+        home / ".claude" / "skills",
+        home / ".gemini" / "config" / "skills",
+    ]
+    resolved_skills_dir = skills_dir.resolve()
+    link_errors: list[str] = []
+    link_warnings: list[str] = []
+    checked = 0
+    matched_roots = 0
+
+    for root in client_roots:
+        if not root.exists() and not root.is_symlink():
+            continue
+        try:
+            root_resolved = root.resolve()
+        except OSError:
+            link_errors.append(f"client link: BROKEN {root}")
+            continue
+
+        if root_resolved == resolved_skills_dir:
+            checked += len(active_skills)
+            matched_roots += 1
+            continue
+
+        if not root.is_dir():
+            link_errors.append(f"client link: CONFLICT {root} is not a directory")
+            continue
+
+        matched_roots += 1
+        for entry in sorted(root.iterdir()):
+            if entry.is_symlink() or (hasattr(entry, "is_junction") and entry.is_junction()):
+                try:
+                    target = entry.resolve()
+                except OSError:
+                    link_errors.append(f"client link: BROKEN {entry}")
+                    continue
+                if resolved_skills_dir in target.parents and not (target / "SKILL.md").exists():
+                    link_errors.append(f"client link: STALE {entry} -> {target}")
+
+    if matched_roots == 0:
+        link_warnings.append("no local client skills directories found (Windows native check)")
+        return "native check: 0 client roots found", link_errors, link_warnings
+    return f"native check: roots={matched_roots} checked={checked} errors={len(link_errors)}", link_errors, link_warnings
 
 
 def main() -> int:
@@ -190,13 +261,24 @@ def main() -> int:
     link_summary = "skipped"
     if not args.skip_links:
         sync_script = script_dir / "sync-skill-links.sh"
-        proc = subprocess.run(["bash", str(sync_script)], capture_output=True, text=True)
-        out_lines = [l for l in proc.stdout.splitlines() if l.strip()]
-        summary_lines = [l for l in out_lines if l.startswith("Summary:")]
-        link_summary = summary_lines[-1] if summary_lines else f"exit={proc.returncode}"
-        for l in out_lines:
-            if l.startswith(("MISSING", "CONFLICT", "STALE")):
-                errors.append(f"client link: {l}")
+        bash_bin = shutil.which("bash") if os.name != "nt" else None
+        if bash_bin and sync_script.exists():
+            proc = subprocess.run([bash_bin, str(sync_script)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+            out_lines = [l for l in proc.stdout.splitlines() if l.strip()]
+            summary_lines = [l for l in out_lines if l.startswith("Summary:")]
+            link_summary = summary_lines[-1] if summary_lines else f"exit={proc.returncode}"
+            found_link_issue = False
+            for l in out_lines:
+                if l.startswith(("MISSING", "CONFLICT", "STALE")):
+                    errors.append(f"client link: {l}")
+                    found_link_issue = True
+            if proc.returncode != 0 and not found_link_issue:
+                stderr_msg = proc.stderr.strip() or f"sync-skill-links.sh exited with status {proc.returncode}"
+                errors.append(f"client link check failed: {stderr_msg}")
+        else:
+            link_summary, native_errors, native_warnings = check_client_links_native(repo_root, skills_dir, active_skills)
+            errors.extend(native_errors)
+            warnings.extend(native_warnings)
 
     print(f"Repository: {repo_root}")
     print(f"Skills audited: {len(active_skills)}")

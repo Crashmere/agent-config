@@ -4,7 +4,7 @@
 不使用任何外部文档转换服务。
 """
 from pathlib import Path
-import json,re,sys,hashlib,copy,math
+import json,os,re,sys,hashlib,copy,math
 import pymupdf as fitz
 from docx import Document
 from docx.shared import Pt, RGBColor
@@ -22,17 +22,21 @@ def inside(span,rect):
     r=span['bbox'];x=(r[0]+r[2])/2;y=(r[1]+r[3])/2
     return rect[0]-.5<=x<=rect[2]+.5 and rect[1]-.5<=y<=rect[3]+.5
 
+CJK_SERIF_FONT = os.environ.get('PDF_WORD_CJK_SERIF', 'SimSun' if os.name == 'nt' else 'Songti SC')
+CJK_SANS_FONT = os.environ.get('PDF_WORD_CJK_SANS', 'SimHei' if os.name == 'nt' else 'Heiti SC')
+
+
 def font(run,size=10,bold=False,italic=False,sub=False,sup=False):
     run.font.name='Times New Roman';run.font.size=Pt(size);run.bold=bold;run.italic=italic
     run.font.subscript=sub;run.font.superscript=sup
     rf=run._element.get_or_add_rPr().rFonts
-    for k,v in [('eastAsia','Heiti SC' if bold else 'Songti SC'),('ascii','Times New Roman'),('hAnsi','Times New Roman')]:rf.set(qn('w:'+k),v)
+    for k,v in [('eastAsia',CJK_SANS_FONT if bold else CJK_SERIF_FONT),('ascii','Times New Roman'),('hAnsi','Times New Roman')]:rf.set(qn('w:'+k),v)
 
 def setup(doc):
     for n in ['Normal','Header','Footer','Heading 1','Heading 2','Heading 3','Heading 4']:
         s=doc.styles[n];s.font.name='Times New Roman';s.font.size=Pt(10)
         s.font.color.rgb=RGBColor(0,0,0)
-        s._element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),'Songti SC')
+        s._element.get_or_add_rPr().rFonts.set(qn('w:eastAsia'),CJK_SERIF_FONT)
         s.paragraph_format.space_before=Pt(0);s.paragraph_format.space_after=Pt(0)
         s.paragraph_format.keep_with_next=False;s.paragraph_format.keep_together=False
     doc.settings.element.find(qn('w:zoom')).set(qn('w:percent'),'100')
@@ -189,7 +193,7 @@ def merge_regions(regions):
     return out
 
 def build(stem):
-    data=json.loads((WORK/stem/'layout.json').read_text());ov=profile(stem)
+    data=json.loads((WORK/stem/'layout.json').read_text(encoding='utf-8'));ov=profile(stem)
     source=source_path(stem)
     if data.get('source_sha256')!=sha(source):
         raise ValueError(f'{stem}: stale layout; prepare the current source first')
@@ -215,22 +219,14 @@ def build(stem):
             sec.left_margin=sec.right_margin=sec.top_margin=Pt(0);sec.bottom_margin=Pt(1)
             image_region(doc,pdf[idx],[0,0,595.276,height],folder,i,0,left=0)
             pp=doc.paragraphs[-1];pp.paragraph_format.line_spacing=Pt(1)
-            inline=pp._p.xpath('.//wp:inline')[0]
-            anchor=OxmlElement('wp:anchor')
-            for k,v in [('distT','0'),('distB','0'),('distL','0'),('distR','0'),('simplePos','0'),('relativeHeight','0'),('behindDoc','0'),('locked','0'),('layoutInCell','1'),('allowOverlap','1')]:anchor.set(k,v)
-            pos=OxmlElement('wp:simplePos');pos.set('x','0');pos.set('y','0');anchor.append(pos)
-            for name in ['positionH','positionV']:
-                pos=OxmlElement('wp:'+name);pos.set('relativeFrom','page');off=OxmlElement('wp:posOffset');off.text='0';pos.append(off);anchor.append(pos)
-            anchor.append(copy.deepcopy(inline.find(qn('wp:extent'))));anchor.append(OxmlElement('wp:wrapNone'))
-            for name in ['wp:docPr','wp:cNvGraphicFramePr','a:graphic']:anchor.append(copy.deepcopy(inline.find(qn(name))))
-            inline.getparent().replace(inline,anchor)
+            anchor_picture(pp.runs[-1],0,0)
             item['method']='source-page-image';item['regions']=[[0,0,595.276,height]]
             audit['pages'].append(item);continue
         regions=[list(r) for r in ov.get('regions',{}).get(str(i),[])]
         regions+=page['scan_tables'] if page['method']=='ocr' else page['images']
         if page['method']=='native':
             for l in page['lines']:
-                if any(0xe000<=ord(c)<=0xf8ff for c in l['text']):
+                if any(0xe000<=ord(c)<=0xf8ff for c in l['text']) or any(s['font'].startswith('FzBookMaker') for s in l['spans']):
                     r=l['bbox'];regions.append([max(40,r[0]-2),r[1]-2,min(555,r[2]+2),r[3]+2])
         if page['method']=='ocr':
             for l in page['lines']:
@@ -259,9 +255,6 @@ def build(stem):
             n=copy.deepcopy(l);n['spans']=spans
             n['text']=(' ' if page['method']=='ocr' else '').join(s['text'] for s in spans).strip()
             if not n['text']:continue
-            # 封面之外字体损坏的标题按原样保留为图片。
-            if any(s['font'].startswith('FzBookMaker') for s in spans):
-                r=n['bbox'];regions.append([max(40,r[0]-2),r[1]-2,min(555,r[2]+2),r[3]+2]);continue
             events.append((n['bbox'][1],'text',n))
         events += [(r[1],'image',r) for r in regions]
         events += [(t['bbox'][1],'table',t) for t in tables]
@@ -277,7 +270,7 @@ def build(stem):
         item['estimated_bottom']=cursor;audit['pages'].append(item)
     out=word_path(stem);doc.save(out)
     audit['word_sha256']=sha(out)
-    (WORK/stem/'audit.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2))
+    (WORK/stem/'audit.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2),encoding='utf-8')
     print(f'{out.name}: {len(pdf)} source pages, {sum(len(p["tables"]) for p in audit["pages"])} editable tables, {sum(len(p["regions"]) for p in audit["pages"])} retained regions',flush=True)
 
 if __name__=='__main__':

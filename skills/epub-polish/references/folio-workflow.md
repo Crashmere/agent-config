@@ -9,7 +9,9 @@
 - **跨平台调用方式**：
   - macOS/Linux：`python3 scripts/folio_sync.py ...`
   - Windows（`python`/`python3` 可能命中 Microsoft Store 占位符）：使用 `uv run --no-project python scripts/folio_sync.py ...` 或明确的 `uv` 托管 Python 可执行文件。
-  - 若需无本地 Python 执行快速只读查询（`list`/`audit`），可直接通过 SSH 管道在 `nas` 上运行脚本：`ssh nas "python3 - --direct-url http://127.0.0.1:18090 list" < scripts/folio_sync.py`。
+  - 若需无本地 Python 执行快速只读查询（`list`/`audit`），可直接通过 SSH 管道在 `nas` 上运行脚本：
+    - macOS/Linux：`ssh nas "python3 - --direct-url http://127.0.0.1:18090 list" < scripts/folio_sync.py`
+    - Windows PowerShell 5.1（不支持 `<` 输入重定向）：`Get-Content -Raw scripts/folio_sync.py | ssh nas "python3 - --direct-url http://127.0.0.1:18090 list"`
 - **快速故障分诊**：若 Folio 命令失败，先执行 `ssh -o BatchMode=yes <host> true` 排查，再决定是否重试或切换主机。除非 `~/.ssh/config` 中确实存在 `nas-via-vps` 别名，否则不要猜测使用 `--host nas-via-vps`；当错误源自 SSH 认证或 `no-port-forwarding` 时，不要去折腾本地代理设置。
 - **默认覆盖全部可见范围**：`list`、`audit`、`pull`、`replace` 与 `publish-split` 默认同时查询 `normal` 和 `hidden` 两个 Folio 范围（默认 `--scope all`，输出中以 `[hidden]` 标记），方便 agent 直接发现和管理隐藏书库中的书籍，无需额外切换隐藏模式。`replace` 保留目标书原有的 `hidden` 状态；`publish-split` 让所有分卷继承源合集的可见范围（`normal` 或 `hidden`），并在源书所属范围内将其移入回收站；`upload` 支持通过 `--scope hidden` 将新书直接投递到隐藏书库。
 - **不写入持久化精修标记**：不要为了记录“是否精修过”而注入专有标签或自定义元数据标记。需要排查哪些书待处理时，随时按需运行 `folio_sync.py audit`。

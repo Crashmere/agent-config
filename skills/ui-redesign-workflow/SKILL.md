@@ -12,7 +12,7 @@ description: 通过双轨诊断、可交互 HTML 概念原型、决策访谈与�
 - **适用范围**：通用 Web 产品 UI/UX 重构与体验升级。止步于本地代码改动、构建与针对性测试，以及桌面/移动双视口的功能与截图视觉复核。
 - **排除范围**：除非用户明确将某模块定级为 `L1`，否则不要在孤立 Bug 修复或微调文案时启用本技能。除非另有明确指令，否则不执行线上生产发布（涉及服务器发布时委派给 `server-operations`）。
 - **跨技能委派**：
-  - 使用 `generative_ui` 渲染可交互 HTML 概念原型。
+  - 渲染可交互 HTML 概念原型时，优先使用客户端内联 HTML 渲染能力（若可用 `generative_ui` 技能则调用之；否则输出可独立预览的 HTML 文件）。
   - 仅在用户明确要求将持久化重构计划存放在语燕（Yuyan）时使用 `yuyan-doc`。
   - 若用户在工作计划之外另需独立的架构或技术方案文档，参考或调用 `doc-writing`。
 
@@ -43,7 +43,7 @@ description: 通过双轨诊断、可交互 HTML 概念原型、决策访谈与�
 
 ### 1. 只读双轨诊断
 
-以严格只读方式检视模块源码，并在桌面端（`1440×900`、`1100×800`）和移动端（`390×844`）体验运行中的界面。基线诊断阶段绝不改动线上生产数据。
+以严格只读方式检视模块源码，并在运行中的界面体验目标交互（`L2`/`L3` 覆盖桌面 `1440×900`、`1100×800` 与移动 `390×844`；`L1` 遵循 `AGENTS.md` 聚焦受影响视口与交互）。基线诊断阶段绝不改动线上生产数据。
 
 将发现拆分为两个独立部分，避免缺陷清单挤占设计思考：
 - **Part A — 基线卫生问题**：布局错乱、z-index 冲突、未定义 CSS 类、移动端小于 44px 的点击热区、缺失 `Esc` 关闭或滚动锁定处理。实现阶段默认一并顺手修复，不要在访谈阶段反复讨论。
@@ -53,11 +53,11 @@ description: 通过双轨诊断、可交互 HTML 概念原型、决策访谈与�
 
 在收敛到实现细节之前：
 1. 结合 [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) 中的经典窗格拓扑（如 List-Detail、Supporting Pane、Feed、手稿单栏）、视口窗格预算与响应式变换手法，提出 **2–3 套有实质结构差异的设计概念**（至少包含一套稳健的结构演进方案，以及一套在布局、工作流或交互载体上大胆跃迁的范式革新方案）。
-2. 对 L2/L3 概念**始终渲染可交互 HTML 原型**，通过 `generative_ui`（若不可用，则生成独立可预览的 HTML 产物）呈现，让用户直接点击体验过渡动效并对比视觉质感，而不是只看抽象的要点列表。
+2. 对 L2/L3 概念**始终渲染可交互 HTML 原型**：优先通过客户端内联 HTML 渲染能力（如可用的 `generative_ui`）呈现，不可用时输出独立可预览的 HTML 产物，让用户直接点击体验过渡动效并对比视觉质感，而不是只看抽象的要点列表。
 
 ### 3. 决策对齐访谈
 
-在用户审阅原型概念后，使用 `ask_question` **每次只问一个问题**并给出 `(Recommended)` 推荐项，逐一收敛剩余的工作流、信息密度、边界场景与 API/数据边界。
+在用户审阅原型概念后，使用客户端交互式提问工具（如 `AskQuestion` / `ask_question`，不可用时以纯文本清晰列出选项）**每次只问一个问题**并给出 `(Recommended)` 推荐项，逐一收敛剩余的工作流、信息密度、边界场景与 API/数据边界。
 - 禁止提出伪选项（例如“修 Bug 还是留着 Bug 不修”）。
 - 问题聚焦于范式取舍、信息密度、移动端人体工学，以及为支撑流畅体验所需的后端/数据结构改动。
 
@@ -72,7 +72,7 @@ description: 通过双轨诊断、可交互 HTML 概念原型、决策访谈与�
 
 1. 运行类型检查、生产构建及相关针对性测试。
 2. 在**本地或隔离测试环境**中验证交互流程（尤其是状态变更操作）——绝不对线上生产数据运行破坏性或写入型 E2E 检查。
-3. 通过浏览器验证截取桌面端（`1440×900`、`1100×800`）与移动端（`390×844`）的关键状态截图，并在报告完成前**亲自使用 `read_file` 打开并逐项对照 [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) 检查截图**。仅控制台无报错的 DOM 检查远远不够。
+3. 通过浏览器验证截取关键状态截图（`L2`/`L3` 覆盖桌面 `1440×900`、`1100×800` 与移动 `390×844`；`L1` 聚焦受影响视口与交互），并在报告完成前**亲自打开并目视逐项对照 [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md) 检查截图**。仅控制台无报错的 DOM 检查远远不够。
 
 ### 6. 计划同步与新会话交接提示词
 
@@ -81,6 +81,6 @@ description: 通过双轨诊断、可交互 HTML 概念原型、决策访谈与�
 
 ## 参考文档
 
-- 在第 1 阶段（UX 诊断）、第 2 阶段（原型设计）与第 5 阶段（截图视觉复核）阅读 [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md)。
-- 在第 2 阶段（在原型中验证交互动效手感）与第 4 阶段（实现零依赖 React、Vue 或 CSS/WAAPI 交互原语）阅读 [references/motion-recipes.md](references/motion-recipes.md)。
-- 在初始化总—分计划（模式 A）或编写新会话交接提示词（第 6 阶段）时阅读 [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md)。
+- [references/craft-and-motion-checklist.md](references/craft-and-motion-checklist.md)（诊断 / 原型 / 视觉复核清单）
+- [references/motion-recipes.md](references/motion-recipes.md)（零依赖交互动效配方与时序参数）
+- [references/plan-and-handoff-templates.md](references/plan-and-handoff-templates.md)（全产品计划与交接提示词模板）

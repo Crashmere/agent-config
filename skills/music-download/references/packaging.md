@@ -55,9 +55,9 @@ gamdl rip "$SONG_URL" --auth-mode cookies --cookies-path "$COOKIES" \
   --output "$FINAL_FLAC"
 ```
 
-仅元数据场景省略 `--donor`，此时由 `--catalog` 确认目录身份并提供常规标签。仅当封面或歌词确实不可用时才省略对应可选参数。默认展示歌词为原文语言；仅在用户明确要求纯中文展示时才指定 `--lyrics-language zh-Hans`。明确请求的译文不可用时必须中止发布，并将已有译文保留为独立源变体。当用户要求双语展示时，使用 `--lyrics-display bilingual --lyrics-language zh-Hans`：脚本按 TTML 段落 key 配对原文与译文并沿用实测录音偏移；译文缺失或不完整时会中止发布。双语模式每行共享同一时间戳，格式为原文加 ` / ` 再加译文。切勿依据文本相似度或行数相等强行推断配对。脚本优先选择非空且带时间轴的变体而非纯文本，包括当标准响应仅有纯文本或不可用时选用逐字（enhanced）变体；仅有 `.lrc` 扩展名并不能证明存在时间轴。脚本会输出 `lyrics_timed_lines`，对纯文本省略 `SYNCEDLYRICS`，并写入 `LYRICS_ALIGNMENT_STATUS`；未经过实测对齐的 0 偏移仍记为 `source_timestamps_unmeasured`。
+仅元数据场景省略 `--donor`，此时由 `--catalog` 确认目录身份并提供常规标签。仅当封面或歌词确实不可用时才省略对应可选参数。默认展示歌词为原文语言；仅在用户明确要求纯中文展示时才指定 `--lyrics-language zh-Hans`（在 `package_flac.py` 中单独传 `--lyrics-language` 会自动切为 `translation`；而 `enrich_flac.py` 需显式传 `--lyrics-display translation`）。双语模式使用 `--lyrics-display bilingual --lyrics-language zh-Hans`；TTML 配对、缺失中止、时间轴优先级与 `source_timestamps_unmeasured` 判定规则见 [歌词获取](lyrics.md)。
 
-独立封面请通过 [封面获取](covers.md) 获取。默认内嵌封面长边为 1600 像素，保持宽高比且保留小图原始分辨率；可通过 `--cover-size max` 或具体像素值覆盖。目录最大尺寸是用户的可选项，而非默认行为。缩放封面时保留原封面与源文件。无需音频也无需歌词的纯目录请求可使用免 Cookie 的 `fetch_metadata.py --metadata-only`。
+封面获取、1600px 默认尺寸与不放大规则见 [封面获取](covers.md)。无需音频也无需歌词的纯目录请求可使用免 Cookie 的 `fetch_metadata.py --metadata-only`。
 
 保持 `ARTIST` 与 `ALBUMARTIST` 分离：合辑/原声带的专辑艺人本就可能与单曲演唱者不同。保留专辑发行日期、厂牌、版权、曲目/光盘总数、合辑标记与目录 ID，不要凭空捏造缺失的作曲信息。仅目录封装时，曲目总数取自专辑的 `trackCount`；光盘总数取自 `discCount` 或完整、未分页且每曲均含有效碟号的曲目关系列表（残缺曲目列表不足以确定光盘总数）。保持单曲 `DATE` 与 `ALBUM_RELEASE_DATE` 分开记录。TTML 的 `songwriter` 保持写入 `SONGWRITER`，不自动改写为 `COMPOSER` 或 `LYRICIST`。封装包会以可逆 JSON 形式及源键别名保留参考源的非图片 MP4 标签，同时保存脱敏后的目录 JSON。其 Gamdl 集成针对已核验的 4.1.1 API；若已安装接口发生变化，使用前先核查接口而非直接修改健康环境。
 

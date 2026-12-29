@@ -34,12 +34,7 @@
 重装或迁移到新机器时，按以下顺序可 100% 复现：
 
 1. **下载安装器**：从 GitHub Releases（`valentderah/totk-pc-recomp`）用 `curl.exe -fL` 下载最新 `TotK-Setup-<ver>-windows.zip` 并解压到临时 `setup\` 目录（预留至少 30–40 GB 磁盘空间）。
-2. **拆分合并 `.xci` 为独立 `.nsp`（必做）**：
-   - `TotK-Setup.exe` **不接受合并的 `1G+1U` `.xci`**，必须分别提供本体 `[v0].nsp` 与更新 `[v393216].nsp`。
-   - 使用 `nscb_rust.exe --dspl` 无损拆分（原 `.xci` 不动）：
-     ```powershell
-     .\nscb_rust.exe --dspl "C:\Users\Administrator\Documents\Switch\games\TheLegendOfZelda TearsOfTheKingdom\The Legend of Zelda Tears of the Kingdom [0100F2C0115B6000] [v393216] (1G+1U)1.21.xci" -t nsp -o "C:\Users\Administrator\Documents\Switch\totk-pc-recomp\split-nsp" --keys "$env:APPDATA\eden\keys\prod.keys" --temp-dir "<临时目录>"
-     ```
+2. **拆分合并 `.xci` 为独立 `.nsp`（必做）**：`TotK-Setup.exe` 不接受合并的 `1G+1U` `.xci`，须先按 [rom-packaging.md](rom-packaging.md) 第 5 步用 `nscb_rust.exe --dspl` 拆出独立本体 `[v0].nsp` 与更新 `[v393216].nsp` 到临时 `split-nsp\` 目录（原 `.xci` 不动）。
 3. **运行 `TotK-Setup.exe` 填入 4 项输入**：
    - 游戏本体（Base）：`split-nsp\... [0100f2c0115b6000] [v0].nsp`
    - 更新补丁（Update）：`split-nsp\... [0100f2c0115b6800] [v393216].nsp`
@@ -71,7 +66,7 @@
 | :--- | :--- |
 | `4kTextures` | `HDPacks.com` `v1.0` 4K 高清贴图包（10,421 文件）；内部资源目录须保持全小写 **`romfs`**。自带 `HeapDef` 会被 Recomp 自动识别并扩容纹理堆（`+3339 MiB`）。RTX 5080 16GB 默认无需开启 `astc_bc = 1`；若长时游玩显存吃紧，可在 `[performance]` 开启 `astc_bc = 1` 将显存占用降至约 1/4。 |
 | `Dualsense Controller UI` | PlayStation DualSense 按键图标替换（在设置菜单与游戏内均正常显示）。 |
-| `SageWheel + Better Sages (Merged)` | 由 [merge_totk_sarc.py](../scripts/merge_totk_sarc.py) 对 `SageWheel 1.3.3` + `Better Sages Mod` 无损 3-way SARC 合并生成（保留 `exefs\subsdk4` 轮盘触发 + 110 项零冷却/强攻击/长风/阿陨 x3 速度参数；原独立 `SageWheel 1.3.3` 备份在 `Documents\Switch\王泪\totk-mods-backup-20261227\SageWheel 1.3.3.standalone\`）。 |
+| `SageWheel + Better Sages (Merged)` | 由 [merge_totk_sarc.py](../scripts/merge_totk_sarc.py) 对 `SageWheel 1.3.3` + `Better Sages Mod` 无损 3-way SARC 合并生成（保留 `exefs\subsdk4` 轮盘触发 + 110 项零冷却/强攻击/长风/阿陨 x3 速度参数；原独立版备份见 [local-baseline.md](local-baseline.md)）。 |
 | `Sages Physical Appearance` | 仅提取 `Aggressive Unlimited Sages` 中零冲突的 11 个 `Model\`（实体化外观与武器）+ 2 个 `TexToGo\`（去冷却光环贴图），与贤者轮盘完美并存。 |
 | `Serfrosts Defogger` | 原生去雾，提升远景通透度。 |
 | `英雄装备无限耐久` | 装备耐久修改。 |
@@ -108,13 +103,12 @@
 
 ## 已验证踩坑黑名单与日志排障
 
-- **已验证不兼容 / 弃用项**：
-  - `Better Merchants Free`（`1.0.0–1.1.2`）：即便剔除过时的 `ResourceSizeTable` 与监视堡垒地图 `E-4_Static.bcett.byml.zs`，其 `Npc_TripMaster_*.pack.zs` 在 `v1.2.1` + Recomp 下只要加载到特里就会在 `main+0x174b124`（写地址 `0x18`）触发 `0xc0000005` 闪退。
-  - `Master Cycle Zero`：在 Recomp `0.5.4` 下可加载，但用户实测手感不佳已弃用。
+- **已验证不兼容项**：
+  - `Better Merchants Free`（`1.0.0–1.1.2`）：即便按 [mod-optimization.md](mod-optimization.md) 清洗老旧 `ResourceSizeTable` 并剔除监视堡垒地图 `E-4_Static.bcett.byml.zs`，其 `Npc_TripMaster_*.pack.zs` 在 `v1.2.1` + Recomp 下只要加载到特里就会在 `main+0x174b124`（写地址 `0x18`）触发 `0xc0000005` 闪退。
 - **排障定位入口**：
   - 运行日志：`game\logs\totk.log`（及历史 `totk.*.log`）——重点查 `FATAL: access violation` 对应的 `lifted function ... = main+0x...`、已加载覆盖文件、`cheats:` 统计行（区分 `code` / `data` / `not supported`）。
   - 代码补丁构建状态：`game\build-cache\cheats.status` 与 `game\build-cache\work\patches-cheats.txt`。
-  - **清洗老旧 `romfs` Mod**：将 `1.1.x–1.2.0` 年代 Mod 放入 `v1.2.1` 前，主动删除自带的过时 `romfs\System\Resource\ResourceSizeTable.Product.110..120.rsizetable.zs` 及空标记文件，由 Recomp 启动时自动维护 `1.2.1` RSTB。
+  - 老旧 `romfs` Mod 清洗规范（剔除 `110..120` RSTB 与规范小写 `romfs`）见 [mod-optimization.md](mod-optimization.md)。
 
 ## 周边工具联动：`TOTKNavi`
 

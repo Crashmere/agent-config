@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 
@@ -111,6 +113,11 @@ def build_mv_bounds_grid(results: list[dict], out_jpg: str, tmp_dir: str) -> Non
         cmd += ["-i", im]
     cmd += ["-filter_complex", f"xstack=inputs={len(imgs)}:layout={layout}", out_jpg]
     run(cmd)
+
+
+def sanitize_filename(name: str, fallback: str) -> str:
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", name).strip(" .")
+    return cleaned or fallback
 
 
 def main() -> int:
@@ -231,7 +238,8 @@ def main() -> int:
         }
 
         if not args.skip_mv:
-            mv_path = os.path.join(mv_dir, f"{seg['mv_title']}.mp4")
+            mv_filename = f"{sanitize_filename(seg['mv_title'], seg['slug'])}.mp4"
+            mv_path = os.path.join(mv_dir, mv_filename)
             vf = f"fade=t=in:st=0:d={fade_in},fade=t=out:st={fade_out_st:.3f}:d={fade_out}"
             run([
                 "ffmpeg", "-y", "-v", "error",
@@ -265,7 +273,11 @@ def main() -> int:
 
     if not args.skip_mv and results:
         grid_path = os.path.join(out_root, "mv_bounds_grid.jpg")
-        build_mv_bounds_grid(results, grid_path, os.path.join(out_root, ".bounds_tmp"))
+        bounds_tmp = os.path.join(out_root, ".bounds_tmp")
+        try:
+            build_mv_bounds_grid(results, grid_path, bounds_tmp)
+        finally:
+            shutil.rmtree(bounds_tmp, ignore_errors=True)
         print("\n已生成 MV 首尾帧校验图:", grid_path)
 
     manifest = os.path.join(out_root, "manifest.json")

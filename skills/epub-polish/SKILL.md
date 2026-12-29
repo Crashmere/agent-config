@@ -44,45 +44,26 @@ description: "将本地或 Folio 中的 PDF（含扫描 OCR）转换为 EPUB，�
 
 ### 3. 补全书目元数据
 
-为每卷输出填充完整、准确、经核实的元数据，而不仅仅照搬源文件残缺的字段。按需检索权威书目资料（出版社目录、ISBN 记录、豆瓣、Open Library 等），干净填好所有适用字段：
-- 规范的 `dc:title`（干净的书名及卷册副题；修正源元数据中的明显错字）
-- `dc:creator`（作者，适用时补充带标准角色/署名属性的译者或贡献者条目）
-- `dc:language`（准确的 BCP 47 标签，如 `zh-CN`、`zh-TW`、`en`）
-- `dc:publisher` 与原始 `dc:date`（ISO 日期 `YYYY` 或 `YYYY-MM-DD`）
-- `dc:identifier`（有据可查的 ISBN，或确定性的唯一 URN/UUID）
-- `dc:description`（针对该特定卷册撰写的简明、流畅、无剧透简介）
-- `dc:subject`（精选、统一的题材/主题标签，而非杂乱的抓取标签）
-- 拆分/多卷作品需提供双轨系列元数据：EPUB 3 `belongs-to-collection`（`collection-type=series`）+ `group-position`，同时搭配 `calibre:series` + `calibre:series_index`
-- `dcterms:modified` 时间戳以及正确的 `cover-image` manifest 属性
-
-具体 OPF 规范与阅读器兼容性细节见 [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md)。
+为每卷输出填充完整、准确、经核实的书目元数据（按需检索出版社目录、ISBN、豆瓣、Open Library 等，而非照搬残缺源字段），涵盖 `dc:title`、`dc:creator`/译者、`dc:language`、`dc:publisher`、`dc:date`、`dc:identifier`、`dc:description`、`dc:subject`、多卷双轨系列元数据、`dcterms:modified` 与 `cover-image`。具体字段格式与阅读器兼容性契约见 [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md)。
 
 ### 4. 获取并目视核验封面
 
-在拆分合集或替换低质量封面时：
-- 获取高分辨率的**平面 2D 官方出版社封面**，同一系列各卷优先选用视觉统一的同一出版版本。
-- **嵌入前必须目视检查每一张下载的封面图片**。果断拒绝 3D 倾斜立体书效果图、多册套装实拍图、遮挡画面的巨幅腰封/宣传条、水印、低分辨率缩略图、带留白的正方形图（仅在底层画面平整清晰时裁去干净白边），以及错版或错书封面。
-- 若源 EPUB 已内置与该版本相符的清晰高分辨率分卷封面，应与网络候选图对比并择优采用。
+拆分合集或替换低质量封面时，选用高分辨率**平面 2D 官方出版社封面**（同系列优先统一版本），并与源 EPUB 内置高清分卷封面择优比对；**嵌入前必须目视检查每一张封面**，拒绝 3D 效果图、多册实拍、巨幅腰封、水印、低分辨率或错版图（详细筛选与裁边标准见 [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md)）。
 
 ### 5. 构建、校验与目视检查
 
-- 使用确定性、可复现的 Python 脚本构建成品（优先使用标准库；若需第三方包，通过 `python-environment` skill 管理）。
-- 拆分多卷时按卷裁剪资源，使每卷仅携带自身引用的图片、CSS 与字体（避免多卷冗余膨胀，同时绝不误删 CSS `url(...)` 装饰图或嵌入字体）。
-- 对每个输出 EPUB 运行 `scripts/verify_epub.py`，核验以下项目：
-  - 合规 ZIP 容器（`mimetype` 位于首位且无压缩存储），OPF、NAV、NCX 及全部内容文档 XML 良构；
-  - 零失效内部链接、片段锚点、样式表、字体或图片引用；
-  - 元数据完整性（标出缺失的书名、作者、简介、出版日期、封面或系列标签）；
-  - 与源文件的纯文本字符忠实度（目标约 100% 正文保留率，并说明剥离内联目录或广告等有意删减）。
-- **边界与内容抽检**：检查转换后特殊块紧邻的前后段落（并扫描可能遗漏的引导句），确认完整语义单元提取干净，无孤立遗留行、截断块或误判。
-- **真实浏览器目视抽检**：在**亮色与暗色两种主题**下渲染代表性页面（章首、正文、特殊元素/插图/脚注）以及整套封面，结束前务必查看截图。一旦发现对比度问题、裁切、字体失效或溢出，立即修复。
-- **Folio 交付后本地清理**：交付至 Folio 时，待上传/替换及同步后检查（`folio_sync.py audit`，拆分与 PDF 转换还需核验回收站）全部通过后，删除所有任务创建的本地工作目录、拉取的 Folio 副本、OCR/渲染缓存、预览图、脚本、暂存 `.epub` 及任务级临时配置/日志。仅在用户明确要求时保留本地 `.epub` 输出，且除非用户要求删除，否则不要动任务工作区之外的既有用户文件。
+- 使用确定性、可复现的 Python 脚本构建成品（优先标准库；第三方包由 `python-environment` 管理）；多卷拆分按卷裁剪资源，绝不误删 CSS `url(...)` 装饰图或嵌入字体。
+- 运行 `scripts/verify_epub.py` 核验 ZIP/XML 合规性、内部链接与资源完整性、元数据完备度及与源文件的纯文本字符忠实度（目标约 100% 正文保留率，并说明有意删减项）。
+- **边界与内容抽检**：检查转换后特殊块紧邻的前后段落，确认完整语义单元无孤立遗留行、截断块或误判。
+- **真实浏览器目视抽检**：在**亮色与暗色两种主题**下渲染代表性页面（章首、正文、特殊元素/插图/脚注）与整套封面，查看截图并修复对比度、裁切、字体失效或溢出问题。
+- **Folio 交付后本地清理**：待 Folio 上传/替换及同步后检查全部通过，按 [references/folio-workflow.md](references/folio-workflow.md) 彻底删除任务工作区与临时缓存（除非用户明确要求保留本地 `.epub`）。
 
 ## 参考文档与脚本
 
-- 只要源作品为本地或 Folio 中的 PDF（原生数字版或扫描版），即先阅读 [references/pdf-to-epub.md](references/pdf-to-epub.md)，确保在最终精修前完成 PDF 分诊、安全裁切、双引擎 OCR 交叉核验、段落重排与全书质检。
-- 在编写 OPF 元数据、亮/暗主题 CSS 防护、阅读器自定义字体兼容钩子或封面筛选逻辑前，先阅读 [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md)。
-- 当源书籍位于用户的 **Folio** 书库（或需发布回 Folio）时，阅读 [references/folio-workflow.md](references/folio-workflow.md)。使用 `scripts/folio_sync.py` 按需列出/审计 Folio 中的普通与隐藏书库 EPUB、将目标书拉取到本地、原地替换单本精修书（保留 `bookId`、可见范围、书架状态、阅读记录、书签与划线），或将拆分后的分卷发布至源书所在可见范围并将原合集移入回收站，并在 Folio 确认无误后清理本地任务残留。
-- 构建完成后运行 `python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]`，核验结构合规性、链接与资源完整性、元数据完备度以及可选的纯文本忠实度。
+- **PDF 输入前置流程**：源作品为本地或 Folio 中的 PDF 时，先阅读 [references/pdf-to-epub.md](references/pdf-to-epub.md)。
+- **EPUB 3 契约与阅读器兼容**：编写 OPF 元数据、亮/暗主题 CSS 防护、自定义字体钩子与封面筛选前，先阅读 [references/epub3-and-reader-contract.md](references/epub3-and-reader-contract.md)。
+- **Folio 书库集成**：涉及 Folio 发现/审计、拉取、原地替换（`replace`）、拆分发布（`publish-split`）与交付后清理时，阅读 [references/folio-workflow.md](references/folio-workflow.md) 并使用 `scripts/folio_sync.py`。
+- **EPUB 3 校验命令**：`python3 scripts/verify_epub.py <output.epub> [--source <source.epub>] [--expect-series]`（Windows 使用 `uv run --no-project python scripts/verify_epub.py ...`）。
 
 ## 维护本 skill
 

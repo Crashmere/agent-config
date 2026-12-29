@@ -55,7 +55,58 @@ Lilt 在 `nas` 上部署了 `tgm_en_v100` 英文歌声模型，词典位于 `/op
 | `illest` | `ih/l/ih/s/t` | `realest` | `r/iy/l/ih/s/t` |
 | `'less` | `l/eh/s` | `vamanos` | `v/aa/m/ah/n/ow/s` |
 
-## 5. 对齐与入库验收基线
+## 5. 输入 JSON 最小完整 Schema
+
+### `episode_spec.json`（供 `scripts/render_episode.py` 读取）
+
+```json
+{
+  "source_video": "C:\\Users\\...\\episode.webm",
+  "cover_source": "C:\\Users\\...\\episode.webp",
+  "source_url": "https://www.youtube.com/watch?v=...",
+  "artist": "Harry Mack",
+  "episode": "Omegle Bars 83",
+  "year": "2023",
+  "segments": [
+    {
+      "track": 1,
+      "slug": "01-bike-chicago-bullet",
+      "title": "Bike, Chicago, Bullet",
+      "mv_title": "Omegle Bars 83 #1 - Bike, Chicago, Bullet",
+      "words": "Bike, Chicago, Bullet",
+      "start": 45.10,
+      "end": 238.40,
+      "composer": "Fantom XXX",
+      "beat_title": "Thumper!",
+      "beat_url": "https://..."
+    }
+  ]
+}
+```
+
+### `lyrics_draft.json`（供 `scripts/ingest_lilt_sofa.py` 读取）
+
+顶层为轨道对象数组；每条轨道的 `start` 为原视频中的剪切起点秒数（与 `episode_spec.json` 一致），脚本会自动用 `orig_sec - start` 换算相对单曲时间：
+
+```json
+[
+  {
+    "track": 1,
+    "slug": "01-bike-chicago-bullet",
+    "title": "Bike, Chicago, Bullet",
+    "artist": "Harry Mack",
+    "album": "Omegle Bars 83",
+    "start": 45.10,
+    "header_note": "Beat: 'Thumper!' Prod. Fantom XXX | Words: Bike, Chicago, Bullet",
+    "lines": [
+      [49.00, "banter", "Give me three words!", "给我三个词！"],
+      [94.12, "rap", "Live on the mic and I'm ready to strike", "一拿上麦克风我就蓄势待发"]
+    ]
+  }
+]
+```
+
+## 6. 对齐与入库验收基线
 
 - **音频**：`GET /api/tracks/{id}/stream?quality=original` 带 `Range: bytes=0-3` 返回 `206` 且内容为 `fLaC`；`HEAD /api/tracks/{id}/cover` 返回 `200 image/*`；`lyricsType == "lrc"`。
 - **对齐偏差**：与精听秒级估算相比，平均偏差 `avg_drift < 0.8s`、最大偏差 `max_drift < 2.5s` 为良好；若某段偏差异常，优先核查漏行/多行、前奏 ad-lib 或长间奏。

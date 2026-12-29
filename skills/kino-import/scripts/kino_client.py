@@ -639,7 +639,7 @@ def cmd_upsert_work(client: KinoClient, args: argparse.Namespace) -> int:
         )
         if lk.get("found") and isinstance(lk.get("work"), dict):
             work_id = str(lk["work"]["id"])
-    elif not work_id and str(data.get("title", "")).strip():
+    if not work_id and str(data.get("title", "")).strip():
         lk = client.api_json(
             "GET",
             "lookup",

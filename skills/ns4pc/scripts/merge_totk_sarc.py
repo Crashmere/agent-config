@@ -37,8 +37,8 @@ except ImportError as exc:  # pragma: no cover
     )
     raise SystemExit(2) from exc
 
-DEFAULT_ROMFS_DIR = Path(
-    r"C:\Users\Administrator\Documents\Switch\totk-pc-recomp\game\romfs"
+DEFAULT_ROMFS_DIR = (
+    Path.home() / "Documents" / "Switch" / "totk-pc-recomp" / "game" / "romfs"
 )
 
 

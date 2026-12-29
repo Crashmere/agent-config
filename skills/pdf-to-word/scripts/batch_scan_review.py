@@ -20,12 +20,12 @@ def overlap(a,b):
 def review(stem):
     folder=WORK/stem
     audit=assert_audit_current(stem)
-    layout=json.loads((folder/'layout.json').read_text())
+    layout=json.loads((folder/'layout.json').read_text(encoding='utf-8'))
     flags=[];checked=0;uncovered=[]
     for page,lay in zip(audit['pages'],layout['pages']):
         if page['method']=='source-page-image' or lay['method']!='ocr':continue
         n=page['page'];height=lay['height']
-        vision=json.loads((folder/f'page-{n:03}.ocr.json').read_text())['lines']
+        vision=json.loads((folder/f'page-{n:03}.ocr.json').read_text(encoding='utf-8'))['lines']
         for v in vision:
             v['box']=[v['bbox'][0]*595.276,v['bbox'][1]*height,v['bbox'][2]*595.276,v['bbox'][3]*height]
         for text,box in zip(page['texts'],page.get('text_boxes',[])):
@@ -45,7 +45,7 @@ def review(stem):
             if len(norm(v['text']))>=2:uncovered.append({'page':n,'bbox':b,'text':v['text']})
     result={'stem':stem,'source_sha256':audit['sha256'],'word_sha256':audit['word_sha256'],
         'editable_lines_checked':checked,'disagreements':flags,'uncovered_vision_regions':uncovered}
-    (folder/'scan-review.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    (folder/'scan-review.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     print(stem,'lines',checked,'disagreements',len(flags),'uncovered',len(uncovered))
     for f in flags:print(f"  p{f['page']} y={f['bbox'][1]:.1f}: {f['rapid']}\n    Vision: {f['vision']}")
     for v in uncovered:print('  UNCOVERED',v)
@@ -54,6 +54,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('files',nargs='*',help='已准备好的 PDF 文件名（不含扩展名）；省略则处理全部 OCR 文档')
     args=parser.parse_args()
-    stems=[Path(s).stem for s in args.files] or [p.parent.name for p in WORK.glob('*/layout.json') if any(x['method']=='ocr' for x in json.loads(p.read_text())['pages'])]
+    stems=[Path(s).stem for s in args.files] or [p.parent.name for p in WORK.glob('*/layout.json') if any(x['method']=='ocr' for x in json.loads(p.read_text(encoding='utf-8'))['pages'])]
     if not stems:parser.error('No prepared OCR documents found')
     for stem in stems:review(stem)

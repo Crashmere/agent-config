@@ -11,7 +11,23 @@ INPUT = ROOT / 'input'
 OUT = ROOT / 'output'
 WORK = ROOT / 'work' / 'batch'
 MODELS = Path(os.environ.get('PDF_WORD_MODELS', ROOT / 'models')).expanduser().resolve()
-VALIDATOR = Path(os.environ.get('DOCX_VALIDATOR', Path.home() / '.trae/skills/docx/scripts/office/validate.py')).expanduser()
+def _default_validator() -> Path:
+    env_path = os.environ.get('DOCX_VALIDATOR')
+    if env_path:
+        return Path(env_path).expanduser()
+    candidates = [
+        Path.home() / '.trae/skills/docx/scripts/office/validate.py',
+        Path.home() / '.gemini/config/skills/docx/scripts/office/validate.py',
+        Path.home() / '.codex/skills/docx/scripts/office/validate.py',
+        Path.home() / '.claude/skills/docx/scripts/office/validate.py',
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[0]
+
+
+VALIDATOR = _default_validator()
 
 def require_external(path, label='Workspace'):
     path = path.resolve()
@@ -33,7 +49,7 @@ def source(stem):
 
 def profile(stem):
     path = ROOT / 'config' / 'overrides.json'
-    config = json.loads(path.read_text()) if path.exists() else {}
+    config = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
     item = config.get(stem, {})
     if item and item.get('source_sha256') != sha(source(stem)):
         raise ValueError(f'{stem}: review settings must match the source SHA-256')
@@ -46,7 +62,7 @@ def render_path(stem):
     return WORK / 'rendered' / f'{stem}_转换.pdf'
 
 def assert_audit_current(stem):
-    audit = json.loads((WORK / stem / 'audit.json').read_text())
+    audit = json.loads((WORK / stem / 'audit.json').read_text(encoding='utf-8'))
     if audit['sha256'] != sha(source(stem)):
         raise ValueError(f'{stem}: audit belongs to a different source')
     if audit.get('word_sha256') != sha(word_path(stem)):

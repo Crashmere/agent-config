@@ -318,7 +318,7 @@ async function apiTop100(category: string = "all"): Promise<TorrentResult[]> {
 }
 
 async function apiRecent(page: number = 0): Promise<TorrentResult[]> {
-  const suffix = page === 0 ? "" : `_${page}`;
+  const suffix = page <= 1 ? "" : `_${page}`;
   const url = `${API_BASE}/precompiled/data_top100_recent${suffix}.json`;
   const res = await fetchWithRetry(url);
   return res.json();
@@ -335,7 +335,10 @@ function filterByQuality(results: EnrichedTorrent[], prefer?: string): EnrichedT
       if (pref === "vip" && t.status !== "vip") return false;
       if (pref === "trusted" && !["vip", "trusted"].includes(t.status)) return false;
       if (["2160p", "1080p", "720p", "480p"].includes(pref) && t.parsed.resolution !== pref) return false;
-      if (["x265", "x264", "hevc", "av1"].includes(pref) && t.parsed.codec !== pref) return false;
+      if (["x265", "x264", "hevc", "av1"].includes(pref)) {
+        const normalized = pref === "hevc" ? "x265" : pref;
+        if (t.parsed.codec !== normalized) return false;
+      }
       if (["bluray", "web-dl", "webrip", "web", "remux"].includes(pref) && t.parsed.source !== pref) return false;
       if (pref === "hdr" && !t.parsed.hdr) return false;
     }
@@ -423,10 +426,18 @@ function buildSeasonResult(
 
 // ─── Display Functions ───────────────────────────────────────────────────────
 
-function printResults(results: TorrentResult[], limit?: number, jsonMode = false) {
-  const enriched = results.map(enrichTorrent);
-  const sorted = [...enriched].sort((a, b) => parseInt(String(b.seeders)) - parseInt(String(a.seeders)));
-  const display = limit ? sorted.slice(0, limit) : sorted;
+function printResults(
+  results: TorrentResult[],
+  limit?: number,
+  jsonMode = false,
+  options?: { preserveOrder?: boolean; totalCount?: number },
+) {
+  const enriched = results.map((r) => ("parsed" in r ? (r as EnrichedTorrent) : enrichTorrent(r)));
+  const ordered = options?.preserveOrder
+    ? enriched
+    : [...enriched].sort((a, b) => parseInt(String(b.seeders)) - parseInt(String(a.seeders)));
+  const display = limit ? ordered.slice(0, limit) : ordered;
+  const totalCount = options?.totalCount ?? results.length;
 
   if (display.length === 0) {
     if (jsonMode) console.log(JSON.stringify([]));
@@ -439,7 +450,7 @@ function printResults(results: TorrentResult[], limit?: number, jsonMode = false
     return;
   }
 
-  console.log(`\n  Found ${results.length} results (showing ${display.length}):\n`);
+  console.log(`\n  Found ${totalCount} results (showing ${display.length}):\n`);
   console.log(
     "  " + "#".padEnd(4) + "SE".padStart(6) + "LE".padStart(6) + "  " +
     "Size".padEnd(12) + "Status".padEnd(8) + "Q".padStart(3) + "  " +
@@ -672,12 +683,15 @@ async function main() {
           const enriched = results.map(enrichTorrent);
           const filtered = filterByQuality(enriched, flags.prefer);
           if (filtered.length > 0) {
-            // Output filtered results but we need TorrentResult[] for printResults
-            // Actually just use enriched path
             const ranked = rankResults(filtered);
             const display = limit ? ranked.slice(0, limit) : ranked;
             if (jsonMode) { console.log(JSON.stringify(display, null, 2)); }
-            else { printResults(display.map((e) => e as TorrentResult), limit, false); }
+            else {
+              printResults(display, limit, false, {
+                preserveOrder: true,
+                totalCount: ranked.length,
+              });
+            }
             break;
           }
           // If filter yields nothing, fall through to unfiltered
@@ -856,15 +870,15 @@ async function main() {
         }
 
         console.log(`  Opening: ${name}`);
-        const { execSync } = await import("child_process");
+        const { execFileSync } = await import("child_process");
         const platform = process.platform;
         try {
           if (platform === "darwin") {
-            execSync(`open "${magnet}"`);
+            execFileSync("open", [magnet]);
           } else if (platform === "linux") {
-            execSync(`xdg-open "${magnet}"`);
+            execFileSync("xdg-open", [magnet]);
           } else if (platform === "win32") {
-            execSync(`start "" "${magnet}"`);
+            execFileSync("rundll32", ["url.dll,FileProtocolHandler", magnet]);
           } else {
             console.log(`  Platform "${platform}" not supported for open. Magnet link:`);
             console.log(`  ${magnet}`);

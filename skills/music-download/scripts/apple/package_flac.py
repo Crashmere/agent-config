@@ -19,7 +19,9 @@ from lyrics import select_bundle, select_display_bundle, timed_lines
 
 
 def run(command):
-    return subprocess.run(command, capture_output=True, text=True, check=True, timeout=600)
+    return subprocess.run(
+        command, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True, timeout=600
+    )
 
 
 def probe(path):

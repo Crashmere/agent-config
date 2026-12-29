@@ -60,7 +60,7 @@ sqlite3 /opt/<app>/data/<db>.sqlite ".backup '/opt/<app>/data/<db>.sqlite.bak'"
 
 ## Web UI 规范（所有托管服务）
 
-- **键盘与焦点**：在页面、表单、菜单和对话框中屏蔽默认的 `Tab` / `Shift+Tab` 焦点切换，并移除浏览器默认的焦点轮廓线、阴影与边框高亮。保留文本输入光标、文本选区、Ctrl/Cmd/Alt 快捷键、输入法（IME）组合输入以及用户明确要求的例外场景（Ledger 工作台的 `Tab` 切换与三字段循环；Yuyan 文档/代码缩进与表格导航）。
+- **键盘与焦点**：遵循全局 `AGENTS.md` 中的 Web 键盘与焦点策略；项目级保留例外包括 Ledger 工作台的 `Tab` 切换与三字段循环，以及 Yuyan 的文档/代码缩进与表格导航。
 - **页面连续性**：避免因操作触发整页重载和刷新闪烁。就地更新状态，刷新时保持当前已渲染内容可见，保留滚动位置、草稿和选区，并取消已过时的异步响应。
 - **服务导航**：除非用户明确要求，不要在业务服务中添加返回 ServerPortal 的链接或按钮。
 - **网站图标与 iPhone 主屏幕图标**：在 HTML `<head>` 中声明 favicon 和不透明的 `180x180` PNG `apple-touch-icon`，在 Nginx 中对精确的图标/manifest 路径豁免 `auth_request`，并使用 `scripts/check-site-icons.py` 校验。

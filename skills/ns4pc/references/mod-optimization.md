@@ -55,10 +55,8 @@
 ## Eden 版《塞尔达传说：王国之泪》（`0100F2C0115B6000` / `v1.2.1`）基线
 
 ### 关键路径与备份
-- **Mod 目录**：`%APPDATA%\eden\load\0100F2C0115B6000\`
-- **历史 Mod 快照**：`C:\Users\Administrator\Documents\Switch\王泪\totk-mods-backup-20261227\`（含旧版 `60帧` 与独立版 `SageWheel 1.3.3.standalone\`）
+- **Mod 目录**：`%APPDATA%\eden\load\0100F2C0115B6000\`（历史快照与切档前主存档备份路径见 [local-baseline.md](local-baseline.md)）
 - **UltraCam 配置文件**：`%APPDATA%\eden\sdmc\UltraCam\TOTK\Config\maxlastbreath.ini`
-- **存档现状与备份**：Eden 当前已切至原压缩包 `0100F2C0115B6000.zip` 中的两贤者存档；切换前的原主存档备份位于 `C:\Users\Administrator\Documents\Switch\saves-backup\0100F2C0115B6000-before-switch-20261227\`。
 
 ### 实机验证可用基线（已进游戏确认稳定）
 
@@ -67,26 +65,19 @@
   - `SageWheel 1.3.3`（`exefs\subsdk4`，贤者轮盘，`L + 十字键下` 呼出）
   - `Serfrosts Defogger`（原生去雾）
   - 原有保留：`#0110` / `#12` / `#23` / `#32` / `#41` / `#67` 作弊码、`mod兼容补丁`、`英雄装备无限耐久`
-- **已排查淘汰项（已清理，勿盲目重装）**：
+- **已知不兼容项（勿重装）**：
   - `DualSense UI Black` `v1.5.1`：在 Eden `v1.2.1` 下触发标题画面空指针崩溃（`EX-King.nss + 0x00E98C14`），疑似布局/中文字体替换不兼容。
   - `Master Cycle Zero`：即使补齐完整 `Tag.Product.121.rstbl.byml.zs`，与 `!!!!TOTK Optimizer`（`UltraCam 3.0.0`）同启时仍在读档进世界阶段触发空结构体写入与大量 `Unmapped Read` 无限转圈，确认底层不兼容。
-  - `Optimized Arrow Sorting (QOL+Arrowhead)`：实机可用，但用户反馈体感提升有限已移除。
   - `No Intro`、`Skip Any Cutscene`、`No Tutorial Pop-Ups`：含早期版本事件文件，未留用。
-  - 旧版 `60帧`：已由 `!!!!TOTK Optimizer` 取代并备份在 `totk-mods-backup-20261227\`。
 
-### `NX Optimizer` 踩坑与 Eden 性能结论
+### `NX Optimizer` 踩坑
 - 若日后重新下载运行 `NX Optimizer`（`MaxLastBreath/NX-Optimizer`），输出目录指向 `%APPDATA%\eden\load\0100F2C0115B6000`。
-- `config\custom\0100F2C0115B6000.ini` 预期独立覆盖项（全局 `qt-config.ini` 保持 `resolution_setup=7`=`Res3X`）：
-  - `memory_layout_mode=1`（`6GB`）、`vram_usage_mode=1`（`Aggressive`）、`use_docked_mode=1`（`Docked`）。
-  - **`resolution_setup` 枚举错位踩坑（必查）**：`NX Optimizer 3.2.0` 会按**旧 Yuzu 枚举值**把“1X”写成 `resolution_setup=2`，但在 **Eden `0.2.1` 中 `2`=`0.75X`、`3` 才是 `1X`（`Res1X`）**，会导致原生 `3840x2160` 被缩水为 `2880x1620`。每次运行 `NX Optimizer` Apply/Save 后务必复查并改回 **`resolution_setup=3`**。
-- **帧率预期与排查**：
-  - `9950X3D + RTX 5080` 在 Eden 模拟环境下受单核翻译限制，复杂场景约 `60–80 FPS`（村落偶尔 `50–60`）为正常上限；降低 `RenderDistance` / `ShadowResolution` 收益有限。
-  - 如遇帧率异常骤降，**优先排查后台是否存在多开/卡死残留的第二个 `eden.exe`**，其次考虑将 `VSync` 从 `Fifo` 切为 `Mailbox`。
+- `config\custom\0100F2C0115B6000.ini` 预期独立覆盖项（全局 `qt-config.ini` 保持 `resolution_setup=7`=`Res3X`）：`memory_layout_mode=1`（`6GB`）、`vram_usage_mode=1`（`Aggressive`）、`use_docked_mode=1`（`Docked`）。
+- **`resolution_setup` 枚举错位踩坑（必查）**：`NX Optimizer 3.2.0` 会按旧 Yuzu 枚举把 `1X` 写成 `resolution_setup=2`（在 Eden 中为 `0.75X`，会把 `3840x2160` 缩水为 `2880x1620`）。每次 Apply/Save 后务必改回 **`resolution_setup=3`**（`Res1X`）。帧率预期与多开/`VSync` 排查见 `SKILL.md`。
 
 ## 《异度神剑3》（`010074F013262000` / `v3.0.0`）状态
 
 - **实测版本与 Build ID**：`3.0.0`（2026-12-03 发布的 Switch 2 兼容基础更新），`main` 的 `nsobid` 为 `53C172986A67666338092FDE550DC058633EF211`（短 ID `53C172986A676663`）。
-- **已清理**：原目录中不需要的 `异度之刃3中文国语全剧情配音MOD-1.0版.zip`（约 3.8 GB）已按用户要求删除。
 - **补丁生态现状（截至 2026-12-27）**：
   - `ChanseyIsTheBest/NX-60FPS-RES-GFX-Cheats`、`Fl4sh9174/Switch-Emulator-Ultrawide-FPS-Mods`、`ADEMOLA200/Switch-Emulator-Mod-Database` 均只更新至 `v2.2.0`（`82D187FE9EF9BE92`），**切勿强行装入 `v3.0.0`**。
   - `masagrator/FPSLocker-Warehouse` 已收录 `53C172986A676663.yaml`，但为实机 `SaltySD / FPSLocker` 格式，Eden 不能直接作为 `.pchtxt` 加载。

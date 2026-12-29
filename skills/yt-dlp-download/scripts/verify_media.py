@@ -4,6 +4,7 @@
 import argparse
 import json
 import math
+import shutil
 import subprocess
 import sys
 from fractions import Fraction
@@ -40,7 +41,11 @@ def rate(value):
 
 
 def run(command, timeout):
-    result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    resolved = shutil.which(command[0]) if command else None
+    argv = [resolved, *command[1:]] if resolved else command
+    result = subprocess.run(
+        argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout
+    )
     if result.returncode:
         raise ValueError(f"{command[0]} failed ({result.returncode}): {result.stderr[-2000:].strip()}")
     return result.stdout

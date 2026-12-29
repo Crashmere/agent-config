@@ -1,6 +1,6 @@
 # 本地 Antigravity Desktop 历史
 
-采集 Antigravity 桌面端对话时遵循以下规则。下文目录结构已在 macOS 上验证；复用此前任务的提取脚本前，请先核查实际文件与 SQLite 表结构。临时草稿、快照与凭据须保存在 Git 仓库之外。
+采集 Antigravity 桌面端对话时遵循以下规则。下文目录结构已在 macOS 上验证（Windows 上数据同样位于 `%USERPROFILE%\.gemini\antigravity\`）；复用此前任务的提取脚本前，请先核查实际文件与 SQLite 表结构。临时草稿与快照须保存在 Git 仓库之外。
 
 ## 已验证的数据来源
 

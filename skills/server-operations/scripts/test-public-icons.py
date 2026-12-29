@@ -88,6 +88,7 @@ try:
         upstreams = (
             f'upstream portal_auth_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
             f'upstream folio_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
+            f'upstream lilt_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
         )
         config = temporary / 'nginx.conf'
         config.write_text('daemon off; master_process off;\n'

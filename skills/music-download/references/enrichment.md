@@ -19,7 +19,7 @@ node "$SKILL/scripts/retag.mjs" --source "$ORIGINAL_AUDIO" --out "$NEW_AUDIO" \
   --lyrics-dir "$APPLE_MATERIALS" --lyrics-display bilingual --lyrics-language zh-Hans
 ```
 
-该脚本会核验带命名空间的目录身份、复用原文件已有的歌词对齐信息、保留其余元数据与封面，并在无覆盖发布前同时核验原生音频帧哈希与完整解码 PCM 哈希。默认展示模式为 `original`；`bilingual` 会按 TTML 段落 key 配对完整官方译文；`translation` 为显式纯译文展示。若请求的译文缺失或不完整，则中止发布。原文与译文分别保存在独立标签和源文件中。切勿复用其他歌曲的录音对齐偏移量。
+该脚本会核验带命名空间的目录身份、复用原文件已有的歌词对齐信息、保留其余元数据与封面，并在无覆盖发布前同时核验原生音频帧哈希与完整解码 PCM 哈希。默认展示模式为 `original`（即使 `--lyrics-language` 默认为 `zh-Hans`，也不会自动切为译文）；需显式传入 `--lyrics-display bilingual` 或 `--lyrics-display translation`。TTML 配对与缺失中止规则见 [歌词获取](lyrics.md)。切勿复用其他歌曲的录音对齐偏移量。
 
 Apple 生成的 `lyrics.json` 也可用于嵌入其选定的原文变体。处理原始 TXT/LRC 输入时，`retag.mjs` 会同步更新主展示/同步/纯文本展示字段，并清除过时的逐字展示字段。需要保留完整来源信息、语言标记、逐字时间轴与独立变体时，请使用上述原生 Apple 辅助脚本。由于各播放器支持情况不一，原始 TTML/YRC 保持独立存储。
 

@@ -47,11 +47,11 @@ class MediaVerificationTests(unittest.TestCase):
     @staticmethod
     def ffmpeg(*args):
         subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", *args],
-                       check=True, capture_output=True, text=True, timeout=30)
+                       check=True, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
 
     def check_media(self, path, success, *args, env=None):
         result = subprocess.run([sys.executable, str(CHECKER), str(path), *args],
-                                capture_output=True, text=True, env=env, timeout=30)
+                                capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=30)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         report = json.loads(result.stdout if success else result.stderr)
         self.assertEqual(report["ok"], success)
@@ -136,9 +136,16 @@ class MediaVerificationTests(unittest.TestCase):
     def test_success_exit_without_decoded_output(self):
         directory = self.root / "fake-bin"
         directory.mkdir()
-        program = directory / "ffmpeg"
-        program.write_text('#!/bin/sh\nprintf "frame=0\\nout_time_us=0\\nprogress=end\\n"\n')
-        program.chmod(0o755)
+        if os.name == "nt":
+            program = directory / "ffmpeg.cmd"
+            program.write_text(
+                "@echo off\r\necho frame=0\r\necho out_time_us=0\r\necho progress=end\r\n",
+                encoding="utf-8",
+            )
+        else:
+            program = directory / "ffmpeg"
+            program.write_text('#!/bin/sh\nprintf "frame=0\\nout_time_us=0\\nprogress=end\\n"\n', encoding="utf-8")
+            program.chmod(0o755)
         env = dict(os.environ)
         env["PATH"] = str(directory) + os.pathsep + env.get("PATH", "")
         report = self.check_media(self.media, False, env=env)

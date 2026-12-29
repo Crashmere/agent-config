@@ -11,7 +11,7 @@
 | `--ssh <host>` | `KINO_SSH_HOST` | `nas` | 默认模式：通过持久 SSH stdio 桥接直连远端回环 `127.0.0.1:18091`（`/kino/api/*`），零本地凭据、兼容 `no-port-forwarding`；外出用 `--ssh vps` |
 | `--remote-port <port>` | `KINO_REMOTE_PORT` | `18091` | SSH 回环转发目标端口 |
 | `--direct-url <url>` | `KINO_DIRECT_URL` | 未设置 | 直接在 `nas` 本机或本地开发环境执行，如 `http://127.0.0.1:18091/kino` |
-| `--public-url <url>` | `KINO_PUBLIC_URL` | 未设置 | 无 SSH 环境走公网网关 `/kino/ingest/v1/*`，如 `https://123.56.77.160/kino` 或 `https://176.122.139.18:8443/kino` |
+| `--public-url <url>` | `KINO_PUBLIC_URL` | 未设置 | 无 SSH 环境走公网网关 `/kino/ingest/v1/*`，如 `https://<网关>/kino`（主机地址见 `server-operations`） |
 | `--token <token>` | `KINO_INGEST_TOKEN` | 未设置 | 配合 `--public-url` 使用的导入专用 Bearer Token（不要写入脚本或 Git 仓库） |
 | `--ca-cert <path>` | `KINO_CA_CERT` | 未设置 | 仅当访问自签证书的局域网 HTTPS 入口时按需指定 CA 证书路径 |
 

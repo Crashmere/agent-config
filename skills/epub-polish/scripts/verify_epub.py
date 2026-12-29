@@ -21,6 +21,7 @@ import os
 import posixpath
 import re
 import sys
+import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
 from typing import Any
@@ -200,7 +201,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
 
         for item in opf.findall(".//opf:manifest/opf:item", NS_OPF):
             iid = item.attrib.get("id", "")
-            href = item.attrib.get("href", "")
+            href = urllib.parse.unquote(item.attrib.get("href", ""))
             mt = item.attrib.get("media-type", "")
             props = set(item.attrib.get("properties", "").split())
             full = posixpath.normpath(posixpath.join(opf_dir, href)) if opf_dir else posixpath.normpath(href)
@@ -282,16 +283,17 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                 elif tval in ("未知", "Unknown", "Untitled"):
                     placeholder_titles += 1
 
-            # 收集相对 href/src 引用
+            # 收集相对 href/src 引用（兼容双引号与单引号属性，并对百分号编码路径解码）
             base_dir = posixpath.dirname(zpath)
-            for m in re.finditer(r'\b(?:href|src|xlink:href)\s*=\s*"([^"]+)"', raw, re.I):
-                val = m.group(1).strip()
+            for m in re.finditer(r"""\b(?:href|src|xlink:href)\s*=\s*(["'])([^"']+)\1""", raw, re.I):
+                val = m.group(2).strip()
                 if not val or val.startswith(("http://", "https://", "mailto:", "data:", "javascript:", "res:", "file:")):
                     continue
                 if val.startswith("#"):
                     doc_links.append((zpath, f"{zpath}{val}"))
                     continue
                 target, _, frag = val.partition("#")
+                target = urllib.parse.unquote(target.split("?", 1)[0])
                 resolved = posixpath.normpath(posixpath.join(base_dir, target)) if base_dir else posixpath.normpath(target)
                 if resolved.lower().endswith((".xhtml", ".html", ".htm")):
                     doc_links.append((zpath, f"{resolved}#{frag}" if frag else resolved))
@@ -317,6 +319,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                     if not src:
                         continue
                     target, _, frag = src.partition("#")
+                    target = urllib.parse.unquote(target.split("?", 1)[0])
                     resolved = posixpath.normpath(posixpath.join(ncx_dir, target)) if ncx_dir else posixpath.normpath(target)
                     doc_links.append((ncx_zip_path, f"{resolved}#{frag}" if frag else resolved))
             except Exception as exc:
@@ -346,7 +349,7 @@ def verify_epub(epub_path: str, expect_series: bool = False) -> dict[str, Any]:
                     if val.startswith(("res:", "file:")):
                         warnings.append(f"Device-specific URL in {full}: {val}")
                         continue
-                    target = val.split("#", 1)[0].split("?", 1)[0]
+                    target = urllib.parse.unquote(val.split("#", 1)[0].split("?", 1)[0])
                     resolved = posixpath.normpath(posixpath.join(css_dir, target)) if css_dir else posixpath.normpath(target)
                     if resolved not in names:
                         errors.append(f"Missing CSS asset in {full} -> {resolved}")

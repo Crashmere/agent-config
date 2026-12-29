@@ -30,11 +30,12 @@
    - 调用 `sing-box generate reality-keypair`，并生成 UUID 与 16 位十六进制 `short_id`。
    - 输出 `server.json`、`node.txt`（带 `fp=chrome`、`spx=/`、`flow=xtls-rprx-vision`、`security=reality` 的 VLESS URI）和 `verify-client.json`（本地 `127.0.0.1:18081` SOCKS5 客户端配置）。
    - 若 `--output` 目录已存在则拒绝覆盖，防止意外轮换共享凭据。
-2. **使用 [install-vps-proxy.sh](../scripts/install-vps-proxy.sh) 在全新 `vps` 上安装**：
+2. **准备暂存目录并使用 [install-vps-proxy.sh](../scripts/install-vps-proxy.sh) 在全新 `vps` 上安装**：
+   - 先将已校验的 `sing-box` 压缩包重命名为 `sing-box-linux.tar.gz`，与 [vps-proxy.service](../assets/vps/vps-proxy.service) 一同复制到 `<staging-dir>` 中（与上一步生成的 `server.json` 同目录）。
    ```bash
-   bash scripts/install-vps-proxy.sh <staging-dir> <version> <archive-sha256>
+   bash scripts/install-vps-proxy.sh <staging-dir> v<version> <archive-sha256>   # 例：v1.14.4
    ```
-   - 仅用于首次安装（若 `/usr/local/bin/sing-box`、`/etc/vps-proxy` 或 `vps-proxy.service` 已存在，或 TCP `443` 已被占用，则会中止）。
+   - 仅用于首次安装（若 `/usr/local/bin/sing-box`、`/etc/vps-proxy` 或 `vps-proxy.service` 已存在，或 TCP `443` 已被占用，则会中止）；`<version>` 必须带 `v` 前缀。
    - 校验压缩包 SHA-256、安装 `sing-box`、按需创建 `xray` 系统用户、安装 `config.json` 与 `vps-proxy.service`、执行 `sing-box check` 和 `systemd-analyze verify`、启用服务、在 `firewalld` 中放行 `443/tcp`，并在 `/root/maintenance-backups/vps-proxy-<timestamp>/` 下保存恢复归档包。
 
 ## `nas` 出站代理（`nas-proxy.service`）

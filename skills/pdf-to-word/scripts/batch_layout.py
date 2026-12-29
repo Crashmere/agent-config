@@ -88,7 +88,7 @@ def native_lines(page,maps):
 
 def ocr_lines(stem,page_index,height):
     path=WORK/stem/f'page-{page_index+1:03}.rapid.json'
-    d=json.loads(path.read_text());lines=[]
+    d=json.loads(path.read_text(encoding='utf-8'));lines=[]
     for l in d['lines']:
         x0,y0,x1,y1=l['bbox'];r=[x0*595.276,y0*height,x1*595.276,y1*height]
         t=normalize(l['text']);size=min(20,max(6,(r[3]-r[1])*.85))
@@ -106,7 +106,9 @@ def ocr_lines(stem,page_index,height):
     return sorted(groups,key=lambda l:(l['bbox'][1],l['bbox'][0]))
 
 def scan_tables(stem,i,height):
-    im=cv2.imread(str(WORK/stem/f'page-{i+1:03}.png'),0)
+    img_path=WORK/stem/f'page-{i+1:03}.png'
+    im=cv2.imdecode(np.fromfile(str(img_path),dtype=np.uint8),cv2.IMREAD_GRAYSCALE)
+    if im is None:raise FileNotFoundError(f'Unable to read page image: {img_path}')
     bw=cv2.threshold(im,170,255,cv2.THRESH_BINARY_INV)[1]
     h,w=im.shape
     hor=cv2.morphologyEx(bw,cv2.MORPH_OPEN,np.ones((1,max(40,w//12)),np.uint8))

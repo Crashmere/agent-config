@@ -52,7 +52,12 @@ fi
 if [[ -f /etc/letsencrypt/live/apps-ip/cert.pem ]]; then
   inspect tls-certificate openssl x509 -in /etc/letsencrypt/live/apps-ip/cert.pem -noout -issuer -dates
   inspect tls-valid-for-48h openssl x509 -in /etc/letsencrypt/live/apps-ip/cert.pem -noout -checkend 172800
-  inspect certbot-renewal systemctl list-timers snap.certbot.renew.timer --all --no-pager
+  inspect certbot-renewal systemctl list-timers snap.certbot.renew.timer certbot-renew.timer --all --no-pager
+fi
+if [[ -f /etc/nas-ca/server.crt ]]; then
+  inspect nas-lan-tls-certificate openssl x509 -in /etc/nas-ca/server.crt -noout -issuer -dates
+  inspect nas-lan-tls-valid-for-48h openssl x509 -in /etc/nas-ca/server.crt -noout -checkend 172800
+  inspect nas-lan-tls-renewal systemctl list-timers nas-lan-tls.timer --all --no-pager
 fi
 printf '\n[available-tools]\n'
 for tool in git node npm go docker sqlite3 uv; do

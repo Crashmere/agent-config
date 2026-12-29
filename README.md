@@ -8,7 +8,7 @@
 
 - [AGENTS.md](./AGENTS.md)：全局行为约束，涵盖 Python 环境安全、指令管理、软件安装、通用工作流、`doc-writing` 文档路由、测试与排查纪律、Web 键盘/焦点策略以及个人服务器入口规范。
 
-Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求每次开始任务时读取此文件。维护全局指令后，按 `personal-skill-management` 流程检查并补齐客户端链接，后续内容更新无需复制。
+Trae 与 Codex 通过符号链接共享此文件；Antigravity（全局 Skill 目录 `~/.gemini/config/skills`）与 Cursor 通过各自的全局规则在开始任务前读取此文件。维护全局指令后，按 `personal-skill-management` 流程检查并补齐客户端链接，后续内容更新无需复制。
 
 ## 配置与 Skill 维护
 
@@ -32,15 +32,14 @@ Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求�
 - [harry-mack-lilt](./skills/harry-mack-lilt/SKILL.md)：将 Harry Mack 等即兴说唱视频按完整互动版精剪为响度优化的 FLAC 单曲与 4K MV，生成中英双语逐字同步歌词（联动 `nas` 上 Lilt 的 SOFA 英文对齐引擎）并入库 Lilt 单曲集与歌单。
 - [music-download](./skills/music-download/SKILL.md)：下载网易云单曲与歌单、录制或封装 Apple Music 音频，独立获取多来源歌词和专辑封面（默认约 1600 像素），并为本地音乐补全资料与核验文件。
 - [the-pirate-bay](./skills/the-pirate-bay/SKILL.md)：通过 apibay.org 搜索电影及剧集种子、按画质与上传者筛选并获取磁力链接，以及在 SubHD 检索与匹配字幕并按需无损封装进 MKV（fork 自 `glittercowboy/taches-cc-resources`，保留英文原文）。
-- [yuyan-doc](./skills/yuyan-doc/SKILL.md)：查找、创建和局部修改个人 Yuyan 文档，保留丰富格式与素材，支持文档内独立日历组件及全局状态日历；支持可编辑画板、模板、目录、历史、单篇导出和按需本地排版预览。
+- [yuyan-doc](./skills/yuyan-doc/SKILL.md)：查找、创建和局部修改个人 Yuyan 文档，保留丰富格式与素材，支持文档内独立日历组件、可编辑画板、模板、目录、历史、单篇导出和按需本地排版预览。
 - [game-guide](./skills/game-guide/SKILL.md)：从多语言网络资料全面收集游戏攻略，统一为简体中文版术语，按主题整理并通过 yuyan-doc 存入首页“游戏攻略”分组下该游戏的独立知识库。
 - [game-novelization](./skills/game-novelization/SKILL.md)：贴合原作风格，以容量受控的批次完整细看视频并保存续接点，忠实改编游戏主线、安排详略，写作、续写与续修已有稿件，让没玩过游戏的读者看懂并减轻攻略感与模板腔，最终只交付小说正文；指定 Yuyan 时定位首页“游戏小说”分组下的独立作品知识库。
 - [pdf-to-word](./skills/pdf-to-word/SKILL.md)：以内容质量和可编辑性为优先转换 PDF 为 Word，结合本地 OCR、结构重建与渲染复核，并持续沉淀新经验和通用工具。
 - [translate-pdf](./skills/translate-pdf/SKILL.md)：结合上下文完整翻译 PDF，逐段审校原意、语气与可读性，并验证图文覆盖及排版；基于 wshuyi 的开源技能维护。
 - [epub-polish](./skills/epub-polish/SKILL.md)：将本地或 Folio 书库中的 PDF（含扫描版 OCR）转为高准确度 EPUB，并逐部精校、拆卷与升级 EPUB 3 电子书，涵盖全书 OCR 与段落质检、个性化排版、完整元信息与高清封面核验，以及按需体检、原地替换与回传。
 - [comfyui-operations](./skills/comfyui-operations/SKILL.md)：跨 Windows、macOS 和 Linux 安装、运行、维护与排查 ComfyUI，覆盖本地与云端 CLI、工作流、媒体处理、自定义节点及环境构建部署。
-- [ns4pc](./skills/ns4pc/SKILL.md)：维护本机 PC 游玩 Switch 游戏环境（含 Eden 模拟器、`totk-pc-recomp` 等 PC 重编译版与 `TOTKNavi` 等辅助工具），涵盖固件密钥、XCI 打包拆分、存档与 Mod 冲突合并、键鼠手柄及崩溃排障。
-- [openai-image-cost-report](./skills/openai-image-cost-report/SKILL.md)：使用 OpenAI Image API 生成或编辑图片，并报告每次调用的费用。
+- [ns4pc](./skills/ns4pc/SKILL.md)：维护本机 PC 游玩 Switch 游戏环境（含 Eden 模拟器、`totk-pc-recomp` 等 PC 重编译版与 `TOTKNavi` 等工具），涵盖固件密钥、XCI 打包拆分、存档与 Mod 冲突合并、键鼠手柄及崩溃排障。
 
 ## 远程操作
 

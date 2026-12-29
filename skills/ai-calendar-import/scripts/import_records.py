@@ -355,7 +355,12 @@ class Client:
                 raise ValueError(json.dumps({'http_status': status, 'response': payload}, ensure_ascii=False))
             yield reader
         except (OSError, EOFError, TimeoutError, http.client.HTTPException) as error:
+            self.close()
             raise self.network_error(error) from None
+        except Exception:
+            if conn is None:
+                self.close()
+            raise
         finally:
             if conn is not None:
                 conn.close()

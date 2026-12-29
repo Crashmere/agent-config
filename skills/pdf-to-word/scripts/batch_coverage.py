@@ -12,7 +12,7 @@ def inrect(x,y,r):return r[0]-.1<=x<=r[2]+.1 and r[1]-.1<=y<=r[3]+.1
 
 def check_coverage(stem):
     folder=WORK/stem
-    audit=assert_audit_current(stem);layout=json.loads((folder/'layout.json').read_text())
+    audit=assert_audit_current(stem);layout=json.loads((folder/'layout.json').read_text(encoding='utf-8'))
     pdf=fitz.open(source(stem));maps=font_maps(pdf)
     doc=Document(word_path(stem))
     result={'native_pages':[],'table_cells_checked':0,'table_numeric_errors':[],'table_text_errors':[]}
@@ -52,7 +52,7 @@ def check_coverage(stem):
                     result['table_numeric_errors'].append({'page':idx+1,'row':cell['row'],'col':cell['col']})
     result['passed']=not any(p['missing'] for p in result['native_pages']) and not result['table_text_errors'] and not result['table_numeric_errors']
     result['source_sha256']=audit['sha256'];result['word_sha256']=audit['word_sha256']
-    (folder/'coverage.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    (folder/'coverage.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     print(folder.name,'missing',[(x['page'],x['missing']) for x in result['native_pages'] if x['missing']],
         'cells',result['table_cells_checked'],'errors',len(result['table_text_errors']),len(result['table_numeric_errors']))
 

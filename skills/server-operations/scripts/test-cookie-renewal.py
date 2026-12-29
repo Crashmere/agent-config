@@ -15,6 +15,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--locations', required=True, type=Path)
 parser.add_argument('--auth', required=True, type=Path)
 parser.add_argument('--nginx', default='nginx')
+parser.add_argument('--apps', nargs='+', help='仅测试指定应用（默认测试全部 11 个业务应用）')
 args = parser.parse_args()
 cookie = '__Host-portal_device=synthetic; Path=/; Max-Age=34560000; HttpOnly; Secure; SameSite=Strict'
 
@@ -44,16 +45,29 @@ try:
         with socket.socket() as reservation:
             reservation.bind(('127.0.0.1', 0))
             port = reservation.getsockname()[1]
-        apps = [('ledger', 18080), ('feetable', 18081), ('fabric', 18082),
-                ('recipebox', 18083), ('yuyan', 18084), ('aura', 18087)]
+        all_apps = [
+            ('ledger', 18080), ('feetable', 18081), ('fabric', 18082),
+            ('recipebox', 18083), ('yuyan', 18084), ('aicalendar', 18086),
+            ('aura', 18087), ('curio', 18088), ('lilt', 18089),
+            ('folio', 18090), ('kino', 18091),
+        ]
+        if args.apps:
+            known = {name for name, _ in all_apps}
+            unknown = [name for name in args.apps if name not in known]
+            if unknown:
+                parser.error(f'Unknown application(s) in --apps: {", ".join(unknown)}')
+            apps = [(name, p) for name, p in all_apps if name in args.apps]
+        else:
+            apps = all_apps
         locations = []
         for app, app_port in apps:
-            locations.append((args.locations / (app + '.conf')).read_text().replace(
+            locations.append((args.locations / (app + '.conf')).read_text(encoding='utf-8').replace(
                 '127.0.0.1:' + str(app_port), '127.0.0.1:' + str(upstream.server_port)))
-        auth = args.auth.read_text().replace('127.0.0.1:18085', '127.0.0.1:' + str(upstream.server_port))
+        auth = args.auth.read_text(encoding='utf-8').replace('127.0.0.1:18085', '127.0.0.1:' + str(upstream.server_port))
         upstreams = (
             f'upstream portal_auth_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
             f'upstream folio_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
+            f'upstream lilt_upstream {{ server 127.0.0.1:{upstream.server_port}; keepalive 8; }}\n'
         )
         config = temporary / 'nginx.conf'
         config.write_text('daemon off; master_process off;\n'

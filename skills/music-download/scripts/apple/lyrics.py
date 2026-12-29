@@ -76,7 +76,7 @@ def select_display_bundle(output, display="original", language="zh-Hans"):
             if original and original["timed_lines"] and not timed_lines(combined_lrc):
                 continue
             summary_path = Path(output) / (name + ".summary.json")
-            summary = json.loads(summary_path.read_text()) if summary_path.exists() else {}
+            summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
             return {"name": name, "text": combined_text, "lrc": combined_lrc,
                     "language": tree.get(XML + "lang"), "timed_lines": timed_lines(combined_lrc),
                     "summary": summary, "original_text": text, "original_lrc": lrc,

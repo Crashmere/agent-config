@@ -1,4 +1,4 @@
 interface:
   display_name: "AICalendar 导入"
   short_description: "导入 AI 使用记录、完整聊天存档与原始材料并标注来源标签"
-  default_prompt: "使用 $ai-calendar-import 整理近一周的 AI 使用记录，标注来源标签，并通过直连 NAS 局域网 HTTPS 导入完整对话与日历摘要。若局域网访问失败则停止；仅在用户明确要求时使用 VPS。"
+  default_prompt: "使用 $ai-calendar-import 整理近期 AI 使用记录，标注来源标签，并通过默认 ssh nas stdio 桥接导入完整对话存档与日历摘要。若连接失败则停止，外出时仅在明确指定时使用 --ssh vps。"

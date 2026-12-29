@@ -188,7 +188,7 @@ def main():
     p = commands.add_parser('pack'); p.add_argument('--file', required=True); p.add_argument('--source-file', action='append', default=[]); p.add_argument('--out', required=True);p.add_argument('--source-label')
     p = commands.add_parser('prepare');p.add_argument('--archive', required=True);p.add_argument('--manifest');p.add_argument('--out', required=True)
     p = commands.add_parser('submit');p.add_argument('--plan', required=True)
-    p = commands.add_parser('list');p.add_argument('--source', default='');p.add_argument('--conversation-id', default='')
+    p = commands.add_parser('list');p.add_argument('--source', default='');p.add_argument('--conversation-id', default='');p.add_argument('--offset', type=int, default=0);p.add_argument('--limit', type=int, default=100)
     p = commands.add_parser('unpack');p.add_argument('--archive', required=True);p.add_argument('--out', required=True)
     args = parser.parse_args()
     try:
@@ -208,7 +208,7 @@ def main():
                 elif args.command == 'submit': result = submit(args.plan,client)
                 else:
                     from urllib.parse import urlencode
-                    result = client.request('archives?'+urlencode({'source': args.source, 'conversation_id':args.conversation_id,'limit':100}),retry=True)
+                    result = client.request('archives?'+urlencode({'source': args.source, 'conversation_id':args.conversation_id,'offset':args.offset,'limit':args.limit}),retry=True)
             finally:
                 client.close()
         print(json.dumps(result,ensure_ascii=False,indent=2))

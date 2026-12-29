@@ -10,7 +10,7 @@
 
 ## 按比例校验
 
-1. 运行 `python3 scripts/audit-repo.py`（仅依赖标准库），一次性检查 frontmatter 合法性、描述元数据预算、`agents/openai.yaml`、`README.md` 清单对齐、失效的本地 Markdown 链接、未被索引的 `references/*.md`、`skills/` 下的孤立目录以及客户端符号链接。按需结合 `skill-creator` 校验器、定向脚本运行及 `git diff --check`。
+1. 运行 `python3 scripts/audit-repo.py`（Windows 无 `python3` 时用 `uv run --no-project python scripts/audit-repo.py`，仅依赖标准库），一次性检查 frontmatter 合法性、描述元数据预算、`agents/openai.yaml`、`README.md` 清单对齐、失效的本地 Markdown 链接、未被索引的 `references/*.md`、`skills/` 下的孤立目录以及客户端链接（POSIX 环境调用 `sync-skill-links.sh`，Windows/无 `bash` 环境自动启用内置 Python 链接核查）。按需结合可用的 `skill-creator` 校验器、定向脚本运行及 `git diff --check`。
 2. 仅在涉及共享基础设施、跨 Skill 行为、高风险变更，或定向检查不足以建立信心时扩大校验范围。默认不重跑无关的端到端流程。
 3. 不要为了可选的大范围验证而安装缺失依赖、重建不可用环境或改动仓库。使用当前可用的定向检查，并如实说明未验证的关键区域。
 

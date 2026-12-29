@@ -37,7 +37,7 @@ description: "将 Harry Mack 等即兴说唱视频精剪为优化 FLAC 单曲与
 
 ### 2. 音频母带优化与 4K MV 渲染
 
-1. 编写本期 `episode_spec.json`（包含原视频路径、官方封面路径、专辑名、年份、各段精确 `start`/`end`、关键词、Beat 制作人及 URL）。
+1. 编写本期 `episode_spec.json`（包含原视频路径、官方封面路径、专辑名、年份、各段精确 `start`/`end`、关键词、Beat 制作人及 URL，完整结构示例见 [references/lilt-sofa-bilingual.md](references/lilt-sofa-bilingual.md)）。
 2. 运行 `scripts/render_episode.py --spec episode_spec.json --out-dir <OUT_DIR>`：
    - 自动转换官方封面为高质量 JPEG（不放大、不裁剪）；
    - 对每段执行 Pass-1 响度测定 -> Pass-2 线性响度标准化与柔和峰值限幅 -> 封装 FLAC 并写入完整标签与内嵌封面 -> 回测最终 LUFS/True Peak；
@@ -46,7 +46,7 @@ description: "将 Harry Mack 等即兴说唱视频精剪为优化 FLAC 单曲与
 
 ### 3. 整理双语歌词并检查 SOFA 词典
 
-1. 生成 `lyrics_draft.json`，每行包含 `(orig_sec, kind, en, zh)`：
+1. 生成 `lyrics_draft.json`（完整结构含顶层 `track`/`slug`/`title`/`artist`/`album`/`start`/`lines` 字段，示例见 [references/lilt-sofa-bilingual.md](references/lilt-sofa-bilingual.md)），每行包含 `(orig_sec, kind, en, zh)`：
    - 互动对话与**前奏零散 ad-lib**（如 `"Yeah, yeah, okay, uh..."`）一律标为 `banter`，切勿将前奏长间隙里的稀疏 ad-lib 混入首段 SOFA 窗口，否则会把首句正式说唱向前拉偏数秒；
    - 正式说唱行标为 `rap`，英文中的阿拉伯数字必须写作演唱读法（如 `360` -> `three sixty`），否则 SOFA 会拒审。
 2. 提前在 `nas` 上比对所有 `rap` 英文词与 `/opt/lilt/bin/lyrics-model/model/english-dictionary.txt`；对未收录的说唱俚语、专有名词或人名补充 ARPAbet 音素覆盖（详见 [Lilt 与 SOFA 双语对齐参考](references/lilt-sofa-bilingual.md)，特别注意单音素词必须以 `/` 开头如 `"/ey"`）。
@@ -54,7 +54,7 @@ description: "将 Harry Mack 等即兴说唱视频精剪为优化 FLAC 单曲与
 ### 4. 上传至 `nas` Lilt、执行 SOFA 逐字对齐并核验
 
 1. 将本地成品（`manifest.json`、`lyrics_draft.json`、`audio/*.flac`、`mv/*.mp4` 及可选自定义 `--oov-json`）通过 `scp` 暂存至 `nas:/tmp/lilt-stage-<slug>/`。
-2. 在 `nas` 上直接运行 `scripts/ingest_lilt_sofa.py`（通过本地回环 `http://127.0.0.1:18089/lilt/api` 与同源 `Origin: http://127.0.0.1:18089` 访问，避免 `-L` 端口转发受限）：
+2. 在 `nas` 上直接运行 `scripts/ingest_lilt_sofa.py`（通过本地回环 `http://127.0.0.1:18089/lilt/api` 与同源 `Origin: http://127.0.0.1:18089` 访问，避免 `-L` 端口转发受限；处理非 *Omegle Bars* 系列如 *Guerrilla Bars* 时须显式传入 `--tags Freestyle "<Series>"`，避免误打默认标签）：
    - 顺序分片（16 MiB）并按 SHA-256 校验上传全部 FLAC 与 4K MV（自动识别重复哈希，幂等可重跑）；
    - 按分段链式窗口（默认每窗 14 行 + 3 行前瞻缓冲，并用估算起点防漂移钳位）调用 Lilt SOFA CUDA 引擎对齐全部 `rap` 行；
    - 拼装 Enhanced LRC（`[mm:ss.mmm]<mm:ss.mmm>word...` 紧接同时间戳 `[mm:ss.mmm]中文翻译`），通过带版本保护的 `PATCH` 写回曲目并打上标签；

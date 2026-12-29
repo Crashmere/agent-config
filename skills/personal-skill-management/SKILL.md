@@ -11,7 +11,7 @@ description: "管理、审校、同步和改进个人 Skill 与 agent-config 仓
 
 - 若 `~/agent-config` 存在则作为默认检出目录使用；否则定位或克隆 `Crashmere/agent-config`。
 - 所有个人 Skill 存放在 `skills/<skill-name>/`，并以这些目录为唯一数据源。
-- 维护个人 Skill 内容、`AGENTS.md` 及本仓库支持文档时，遵循全局 `AGENTS.md` 中的默认中文编写策略（除非某个 Skill 通过 frontmatter `metadata.authoring-language` 显式声明了其他语言）；为保证正确性，保留必要的原文专有名称、命令与匹配字面量；不要将该默认规则扩展到通用技术方案、项目文档、对话或其他面向用户的交付物。
+- 维护个人 Skill 内容、`AGENTS.md` 及本仓库支持文档时，遵循全局 `AGENTS.md` 中的默认中文编写策略与例外约定。
 - 仓库仅存放用户的全局指令与个人 Skill。不要纳入凭据、运行态数据、缓存、第三方已安装副本或臆测性的管理文件。
 - `README.md` 使用中文维护精简目录，每个 Skill 条目只直接链接到其 `SKILL.md`。
 - 保留无关文件和用户已有修改。
@@ -27,7 +27,7 @@ description: "管理、审校、同步和改进个人 Skill 与 agent-config 仓
 
 ## 创建或重构 Skill
 
-1. 新建 Skill 或大幅重构时，使用 `skill-creator`。新 Skill 统一初始化在 `~/agent-config/skills` 下。
+1. 新建 Skill 或大幅重构时，若当前客户端可用 `skill-creator` 则优先使用；否则按本 Skill 契约与 `scripts/audit-repo.py` 执行。新 Skill 统一初始化在 `~/agent-config/skills` 下。
 2. 目录名使用全小写连字符格式，并与 frontmatter 的 `name` 保持一致。将 `description` 视为稀缺的常驻路由元数据：使用一句精炼中文，通常不超过 160 字符，只包含核心能力与可区分的触发词。将功能清单、操作流程、排除项、委派细节和运维指引写入正文。
 3. 必须包含 `agents/openai.yaml`。其他资源仅在具有复用价值时添加，清理占位符和无用文件。
 4. 落实渐进式披露（progressive disclosure）：
@@ -39,11 +39,8 @@ description: "管理、审校、同步和改进个人 Skill 与 agent-config 仓
 
 ## 保护共享元数据预算
 
-- 全部启用中的个人 Skill 描述总长度控制在 2,400 字符以内。新增 Skill 或大范围改写描述后重新计算总量；即便单条描述很短，也可能累积导致全局目录截断。
-- 压缩描述时保住路由准确度：保留核心能力、罕见触发词、产品名以及能区分相邻 Skill 的文件或 URL 特征词。
-- 当 TRAE 报告元数据截断时，优先精简用户自有描述。权衡失去的能力后，仅通过受支持的 TRAE 配置停用确实闲置或冗余的 Skill 或插件。
-- 不要通过编辑系统内置、插件自带、安装器管理、第三方或缓存的 Skill 元数据来腾出预算。应使用 TRAE 自身的提示词渲染器验证生效目录，而不是仅凭仓库文件推断结果。
-- 不要仅仅为了消除警告而牺牲有用能力。如果所有 Skill 仍在列表中、仅第三方描述被截断，尽量保留它们的关键路由词，并向用户汇报剩余的目录预算压力。
+- 全部启用中的个人 Skill 描述总长度控制在 2,400 字符以内，单条通常不超过 160 字符；压缩描述时保住核心能力、罕见触发词、产品名以及区分相邻 Skill 的文件或 URL 特征词。
+- 切勿编辑系统内置、插件自带、安装器管理或缓存的第三方 Skill 元数据来腾出预算，也不要仅为消除警告而牺牲有用能力。具体的 TRAE 渲染器探测命令与停用流程见 [references/repository-workflow.md](references/repository-workflow.md)。
 
 ## 完成对应收尾流程
 
