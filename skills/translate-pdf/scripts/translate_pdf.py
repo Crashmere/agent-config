@@ -57,137 +57,105 @@ def translate_pdf(input_path: str, translations: dict, output_path: str, fontnam
     # extract_texts 会去除 span 首尾空白，因此替换时必须采用相同的规范化方式。
     translations = normalized
     font = pymupdf.Font(fontname)
-    doc = pymupdf.open(input_path)
 
     translated_count = 0
     total_spans = 0
     matched = set()
 
-    for page in doc:
-        text_dict = page.get_text("dict")
-        replacements = []
+    with pymupdf.open(input_path) as doc:
+        for page in doc:
+            text_dict = page.get_text("dict")
+            replacements = []
 
-        for block in text_dict["blocks"]:
-            if block.get("type") != 0:
-                continue
+            for block in text_dict["blocks"]:
+                if block.get("type") != 0:
+                    continue
 
-            for line in block.get("lines", []):
-                for span in line.get("spans", []):
-                    total_spans += 1
-                    original_text = span.get("text", "").strip()
+                for line in block.get("lines", []):
+                    for span in line.get("spans", []):
+                        total_spans += 1
+                        original_text = span.get("text", "").strip()
 
-                    if not original_text.strip():
-                        continue
+                        if not original_text.strip():
+                            continue
 
-                    if original_text in translations:
-                        matched.add(original_text)
-                        new_text = translations[original_text]
+                        if original_text in translations:
+                            matched.add(original_text)
+                            new_text = translations[original_text]
 
-                        if new_text != original_text:
-                            bbox = span["bbox"]
-                            font_size = span["size"]
-                            color = span.get("color", 0)
+                            if new_text != original_text:
+                                bbox = span["bbox"]
+                                font_size = span["size"]
+                                color = span.get("color", 0)
 
-                            if isinstance(color, int):
-                                r = (color >> 16 & 0xFF) / 255
-                                g = (color >> 8 & 0xFF) / 255
-                                b = (color & 0xFF) / 255
-                                text_color = (r, g, b)
-                            else:
-                                text_color = (0, 0, 0)
+                                if isinstance(color, int):
+                                    r = (color >> 16 & 0xFF) / 255
+                                    g = (color >> 8 & 0xFF) / 255
+                                    b = (color & 0xFF) / 255
+                                    text_color = (r, g, b)
+                                else:
+                                    text_color = (0, 0, 0)
 
-                            # 使用同一嵌入字体进行度量与渲染。PDF 内置 CJK 字体
-                            # 的拉丁字形宽度可能与常规字体不同。
-                            lines = new_text.splitlines() or [""]
-                            scale = 0.9 if fontname in ["china-ss", "china-ts", "japan", "korea"] else 1
-                            rect = pymupdf.Rect(bbox)
-                            fs = font_size * scale
-                            longest = max(font.text_length(line, fontsize=1) for line in lines)
-                            if longest:
-                                fs = min(fs, rect.width / longest)
-                            fs = min(fs, rect.height / (
-                                font.ascender - font.descender + 1.35 * (len(lines) - 1)))
-                            if fs <= 0:
-                                raise ValueError(f"Cannot fit translation on page {page.number + 1}: {original_text!r}")
-                            if fs < min_font_size:
-                                doc.close()
-                                raise ValueError(
-                                    f"Translation would require {fs:.2f} pt, below {min_font_size:g} pt. "
-                                    "Use paragraph layout; do not shorten the translation to fit."
-                                )
-                            replacements.append({
-                                "bbox": bbox,
-                                "new_text": new_text,
-                                "font_size": fs,
-                                "text_color": text_color
-                            })
-                            translated_count += 1
+                                # 使用同一嵌入字体进行度量与渲染。PDF 内置 CJK 字体
+                                # 的拉丁字形宽度可能与常规字体不同。
+                                lines = new_text.splitlines() or [""]
+                                scale = 0.9 if fontname in ["china-ss", "china-ts", "japan", "korea"] else 1
+                                rect = pymupdf.Rect(bbox)
+                                fs = font_size * scale
+                                longest = max(font.text_length(line, fontsize=1) for line in lines)
+                                if longest:
+                                    fs = min(fs, rect.width / longest)
+                                fs = min(fs, rect.height / (
+                                    font.ascender - font.descender + 1.35 * (len(lines) - 1)))
+                                if fs <= 0:
+                                    raise ValueError(f"Cannot fit translation on page {page.number + 1}: {original_text!r}")
+                                if fs < min_font_size:
+                                    raise ValueError(
+                                        f"Translation would require {fs:.2f} pt, below {min_font_size:g} pt. "
+                                        "Use paragraph layout; do not shorten the translation to fit."
+                                    )
+                                replacements.append({
+                                    "bbox": bbox,
+                                    "new_text": new_text,
+                                    "font_size": fs,
+                                    "text_color": text_color
+                                })
+                                translated_count += 1
 
-        # 步骤 1：以透明填充遮盖旧文本
-        for repl in replacements:
-            rect = pymupdf.Rect(repl["bbox"])
-            page.add_redact_annot(rect, fill=False)
+            # 步骤 1：以透明填充遮盖旧文本
+            for repl in replacements:
+                rect = pymupdf.Rect(repl["bbox"])
+                page.add_redact_annot(rect, fill=False)
 
-        links = page.get_links()
-        if replacements:
-            # 仅设透明填充无法保留相交的图片或矢量图形。
-            page.apply_redactions(images=0, graphics=0, text=0)
+            links = page.get_links()
+            if replacements:
+                # 仅设透明填充无法保留相交的图片或矢量图形。
+                page.apply_redactions(images=0, graphics=0, text=0)
 
-        # 步骤 2：写入译文文本
-        for repl in replacements:
-            bbox = repl["bbox"]
-            fs = repl["font_size"]
-            baseline = bbox[1] + font.ascender * fs
-            writer = pymupdf.TextWriter(page.rect)
-            for line in repl["new_text"].splitlines():
-                writer.append((bbox[0], baseline), line, font=font, fontsize=fs)
-                baseline += fs * 1.35
-            writer.write_text(page, color=repl["text_color"])
+            # 步骤 2：写入译文文本
+            for repl in replacements:
+                bbox = repl["bbox"]
+                fs = repl["font_size"]
+                baseline = bbox[1] + font.ascender * fs
+                writer = pymupdf.TextWriter(page.rect)
+                for line in repl["new_text"].splitlines():
+                    writer.append((bbox[0], baseline), line, font=font, fontsize=fs)
+                    baseline += fs * 1.35
+                writer.write_text(page, color=repl["text_color"])
 
-        # 遮盖会移除与旧文本相交的超链接，此处恢复其目标链接。
-        remaining_links = page.get_links()
-        for link in links:
-            if not any(existing.get("uri") == link.get("uri") and
-                       existing.get("page") == link.get("page") and
-                       existing["from"] == link["from"] for existing in remaining_links):
-                page.insert_link({key: value for key, value in link.items()
-                                  if key not in ("xref", "id")})
+            # 遮盖会移除与旧文本相交的超链接，此处恢复其目标链接。
+            remaining_links = page.get_links()
+            for link in links:
+                if not any(existing.get("uri") == link.get("uri") and
+                           existing.get("page") == link.get("page") and
+                           existing["from"] == link["from"] for existing in remaining_links):
+                    page.insert_link({key: value for key, value in link.items()
+                                      if key not in ("xref", "id")})
 
-    doc.save(output_path, garbage=4, deflate=True)
-    doc.close()
+        doc.save(output_path, garbage=4, deflate=True)
 
     return {"total_spans": total_spans, "translated": translated_count,
             "unmatched_keys": sorted(set(translations) - matched)}
-
-
-def extract_texts(input_path: str) -> list:
-    """
-    提取 PDF 中所有去重后的文本字符串。
-
-    Args:
-        input_path: 输入 PDF 路径
-
-    Returns:
-        去重后的文本字符串列表
-    """
-    doc = pymupdf.open(input_path)
-    all_texts = set()
-
-    for page in doc:
-        text_dict = page.get_text("dict")
-
-        for block in text_dict["blocks"]:
-            if block.get("type") != 0:
-                continue
-
-            for line in block.get("lines", []):
-                for span in line.get("spans", []):
-                    text = span.get("text", "").strip()
-                    if text:
-                        all_texts.add(text)
-
-    doc.close()
-    return sorted(all_texts)
 
 
 def main():

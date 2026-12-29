@@ -15,8 +15,11 @@ $sshCommand = Get-Command sshd.exe -ErrorAction SilentlyContinue
 $sshFeature = Get-WindowsCapability -Online -Name 'OpenSSH.Server*' -ErrorAction SilentlyContinue |
     Select-Object -First 1
 $sshCommandPath = if ($sshCommand) { $sshCommand.Source } else { $null }
+$builtinSshPrefix = Join-Path $env:SystemRoot 'System32\OpenSSH\'
 $sshInstallationSource = if ($sshFeature -and $sshFeature.State.ToString() -eq 'Installed') {
     'windows_capability'
+} elseif ($sshCommandPath -and $sshCommandPath.StartsWith($builtinSshPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    if ($isAdministrator) { 'windows_builtin_unconfirmed' } else { 'windows_capability_assumed_non_admin' }
 } elseif ($sshCommandPath) {
     'standalone_or_other'
 } else {

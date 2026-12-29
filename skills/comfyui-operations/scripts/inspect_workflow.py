@@ -32,6 +32,18 @@ def read_png_text(path: Path) -> dict[str, str]:
                 result[key.decode("latin-1")] = zlib.decompress(value[1:]).decode(
                     "utf-8", "replace"
                 )
+        elif kind == b"iTXt" and b"\0" in payload:
+            key, rest = payload.split(b"\0", 1)
+            if len(rest) >= 2:
+                comp_flag, comp_method = rest[0], rest[1]
+                tail = rest[2:]
+                parts = tail.split(b"\0", 2)
+                if len(parts) == 3:
+                    text_bytes = parts[2]
+                    if comp_flag == 1 and comp_method == 0:
+                        text_bytes = zlib.decompress(text_bytes)
+                    if comp_flag in (0, 1):
+                        result[key.decode("latin-1")] = text_bytes.decode("utf-8", "replace")
         elif kind == b"IEND":
             break
     return result
@@ -127,9 +139,9 @@ def normalized_summary(artifact: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("artifacts", nargs="+", type=Path)
-    parser.add_argument("--compact", action="store_true")
+    parser = argparse.ArgumentParser(description="检查 ComfyUI 工作流 JSON 或 PNG 内嵌的元数据。")
+    parser.add_argument("artifacts", nargs="+", type=Path, help="待检查的 ComfyUI 工作流 JSON 或 PNG 文件路径")
+    parser.add_argument("--compact", action="store_true", help="输出单行紧凑 JSON")
     args = parser.parse_args()
     summaries = [normalized_summary(load_artifact(path)) for path in args.artifacts]
     output: Any = summaries[0] if len(summaries) == 1 else summaries

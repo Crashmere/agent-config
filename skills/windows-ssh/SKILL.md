@@ -31,13 +31,15 @@ description: "通过 OpenSSH 安全操作经授权的远程 Windows 电脑，涵
   ssh user@host powershell.exe -NoProfile -NonInteractive -Command '<simple command>'
   ```
 
-- 对于复杂的 PowerShell 逻辑，先在本地编写 `.ps1` 文件，通过 `scp` 上传后使用 `-File` 执行。优先采用该方式，而不是层层叠加转义：
+- 对于复杂的 PowerShell 逻辑，先在本地编写 `.ps1` 文件，通过 `scp` 上传后使用 `-File` 执行（非管理员会话优先上传至目标用户的 `%TEMP%` 而非 `C:/Windows/Temp`）。优先采用该方式，而不是层层叠加转义：
 
   ```bash
   scp ./task.ps1 user@host:C:/Windows/Temp/task.ps1
   ssh user@host powershell.exe -NoProfile -NonInteractive \
     -ExecutionPolicy Bypass -File C:/Windows/Temp/task.ps1
   ```
+
+- 当本地发起端本身也是 Windows PowerShell 5.1 时，不要使用 bash 风格反斜杠 `\` 续行或在参数中嵌套双引号（PowerShell 5.1 会剥离传给原生可执行程序的内层双引号）；改用单行命令、上传 `.ps1` 或通过单引号 here-string（`@' ... '@ | ssh ...`）从 stdin 传入脚本。
 
 - 当参数包含任意用户文本或大量特殊字符时，将参数放入单独的 JSON 文件中，在远程脚本内解析 JSON，而不是把它们拼接进命令行。
 - 使用兼容 Windows 的远程路径格式（例如 `C:/path/file`）。包含空格的路径应在使用该路径的对应层级加引号。

@@ -43,6 +43,6 @@ ffprobe -v error -show_entries format=duration:stream=codec_type,width,height,r_
 
 向用户展示代表性图片或视频缩略图拼图（contact sheet），再附上提示词/配方与关键参数变更。仅给文件路径无法让用户评判作品。预览之外同时保留原始媒体文件。
 
-`comfy preview` 可生成图片缩略图、视频拼图或音频波形。在审阅的实现中，内置了 ffmpeg 但未内置 ffprobe：缺少 ffprobe 时，时长/帧率/音频字段可能为 null，且拼图可能只覆盖第 1 秒。将预览当作整段片段的证据前，先核查元数据与时间轴覆盖范围。若确实需要安装缺失的媒体工具，使用 `software-installation` 技能。
+`comfy preview` 可生成图片缩略图、视频拼图或音频波形。在审阅的实现中，内置了 ffmpeg 但未内置 ffprobe：缺少 ffprobe 时，时长/帧率/音频字段可能为 null，且拼图可能只覆盖第 1 秒。将预览当作整段片段的证据前，先核查元数据与时间轴覆盖范围。若确实需要安装缺失的媒体工具，使用 `$software-installation` 技能。
 
 核查受影响的帧、转场连贯性、时长与最终混音段落。波形或音量测量能发现静音或人声被淹没，但不能证明发音、口音、表演或音乐质量。仅当受支持的工具实际提供了音频听觉检查时才宣称听过音频；否则请用户亲自评判声音效果。

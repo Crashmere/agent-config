@@ -1,6 +1,6 @@
 ---
 name: ai-calendar-import
-description: "将 AI 使用历史导入或补录至 AICalendar，涵盖 TraeX 日志、用户导出文件、预览与回读核验。"
+description: "将 AI 使用历史导入或补录至 AICalendar，涵盖 TraeX、Codex、Cursor、Antigravity 与用户导出文件，支持预览与回读核验。"
 ---
 
 # AICalendar 导入

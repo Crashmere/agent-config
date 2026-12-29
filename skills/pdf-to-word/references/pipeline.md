@@ -23,13 +23,13 @@
 
 使用 `python-environment` 选择健康的隔离环境，并确认 PyMuPDF、python-docx、Pillow、OpenCV、RapidOCR、ONNX Runtime 等依赖均可正常导入。如需安装依赖，使用 [scripts/requirements.txt](../scripts/requirements.txt) 中经验证的依赖清单并按该 skill 的安装方式执行；不要仅仅为了运行本 skill 而重建已可用的现有环境。
 
-XSD 校验复用 `docx` skill 的 `office/validate.py`。默认路径为用户主目录下的 `.trae/skills/docx/scripts/office/validate.py`，必要时可通过 `DOCX_VALIDATOR` 指定实际安装路径。若缺少必需 skill，通过 `personal-skill-management` 排查其来源，切勿跳过校验却宣称通过。
+XSD 校验复用 `docx` skill 的 `office/validate.py`。脚本默认按序探测 `.trae`、`.gemini/config`、`.codex`、`.claude` 下的 `skills/docx/scripts/office/validate.py`，必要时可通过 `DOCX_VALIDATOR` 指定实际安装路径。若缺少必需 skill，通过 `personal-skill-management` 排查其来源，切勿跳过校验却宣称通过。
 
-预览导出依赖 LibreOffice，无需激活 Microsoft Word。可通过 `SOFFICE` 指定可执行文件路径；未设置时自动查找 `PATH` 与 macOS 应用路径。当前默认中文字体为 `Songti SC` / `Heiti SC`，英文字体为 `Times New Roman`。在非 macOS 平台上运行前，须先确认字体与渲染环境。Apple Vision 仅在 macOS 上可用。
+预览导出依赖 LibreOffice，无需激活 Microsoft Word。可通过 `SOFFICE` 指定可执行文件路径；未设置时自动查找 `PATH`、macOS 应用路径及 Windows `Program Files\LibreOffice\program\soffice.exe`。默认中文字体在 macOS 为 `Songti SC` / `Heiti SC`，在 Windows 为 `SimSun` / `SimHei`（可通过 `PDF_WORD_CJK_SERIF` / `PDF_WORD_CJK_SANS` 覆盖），英文字体为 `Times New Roman`。Apple Vision 仅在 macOS 上可用；Windows/Linux 可用第二套 RapidOCR 模型变体交叉比对或人工对照原图抽检。
 
 ## 主流程命令
 
-在实际任务目录中运行以下示例。将 `PDF_WORD_SKILL` 与 `PDF_WORD_PY` 设为当前机器上的 skill 路径和隔离环境解释器，避免照搬旧机器路径。
+在实际任务目录中运行以下示例（Windows PowerShell 使用 `$env:PDF_WORD_WORKSPACE = $PWD; $env:PYTHONDONTWRITEBYTECODE = '1'` 与 `.venv\Scripts\python.exe`）。将 `PDF_WORD_SKILL` 与 `PDF_WORD_PY` 设为当前机器上的 skill 路径和隔离环境解释器，避免照搬旧机器路径。
 
 ~~~sh
 PDF_WORD_SKILL="$HOME/agent-config/skills/pdf-to-word"
@@ -105,10 +105,10 @@ work/bin/vision_ocr work/batch/example/page-*.png
 | `word_math.py` | 可编辑数学公式构造辅助函数 |
 | `smoke_pipeline.py` | 使用临时合成输入的端到端验证，不保留真实文档 |
 
-改动共享转换流程后，利用既有外部环境与模型运行合成验证，无需真实 PDF：
+改动共享转换流程后，先通过 `PDF_WORD_MODELS` 指向既有共享 OCR 模型目录（否则脚本会在临时目录重新下载全套 PP-OCRv5 server 模型后再销毁），再运行合成验证，无需真实 PDF：
 
 ~~~sh
-"$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/smoke_pipeline.py"
+PDF_WORD_MODELS="/path/to/shared/models" "$PDF_WORD_PY" "$PDF_WORD_SKILL/scripts/smoke_pipeline.py"
 # 在 macOS 上需要验证第二套 OCR 引擎时，追加 --with-vision。
 ~~~
 

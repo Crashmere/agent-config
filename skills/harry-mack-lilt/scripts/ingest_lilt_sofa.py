@@ -136,7 +136,7 @@ def build_bilingual_lrc(meta: dict, lines_spec: list, aligned_map: dict, track_d
         f"[ti:{meta['title']}]",
         f"[ar:{meta['artist']}]",
         f"[al:{meta['album']}]",
-        "[by:Antigravity + Lilt SOFA]",
+        "[by:Lilt SOFA]",
     ]
     if credit_parts:
         out.append(f"[00:00.000]{' | '.join(credit_parts)}")

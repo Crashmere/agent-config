@@ -68,10 +68,13 @@ def execution_events(messages: list[Any]) -> tuple[set[str], set[str]]:
     return cached, executed
 
 
-def safe_download_destination(root: Path, image: dict[str, Any]) -> Path:
+MEDIA_OUTPUT_KEYS = ("images", "gifs", "videos", "audio")
+
+
+def safe_download_destination(root: Path, item: dict[str, Any]) -> Path:
     """为 ComfyUI 图像响应构建防止路径穿越的本地保存路径。"""
-    filename = image.get("filename")
-    subfolder = image.get("subfolder", "")
+    filename = item.get("filename")
+    subfolder = item.get("subfolder", "")
     if not isinstance(filename, str) or not filename:
         raise ValueError("image filename must be a non-empty string")
     if not isinstance(subfolder, str):
@@ -210,38 +213,53 @@ def main() -> int:
         execution_verified = bool(required_nodes) and bool(executed_required_nodes)
 
     images = []
+    media_outputs = []
     for node_id, output in record.get("outputs", {}).items():
-        for image in output.get("images", []):
-            item = {"node_id": node_id, **image}
-            query = urllib.parse.urlencode(
-                {
-                    "filename": image["filename"],
-                    "subfolder": image.get("subfolder", ""),
-                    "type": image.get("type", "output"),
-                }
-            )
-            view_url = base + "/view?" + query
-            try:
-                with urllib.request.urlopen(view_url, timeout=30) as response:
-                    content = response.read()
-                    item["http_status"] = response.status
-            except urllib.error.HTTPError as error:
-                content = b""
-                item["http_status"] = error.code
-            if args.download_dir and content:
-                destination = safe_download_destination(args.download_dir, image)
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                mode = "wb" if args.overwrite else "xb"
+        if not isinstance(output, dict):
+            continue
+        for media_key in MEDIA_OUTPUT_KEYS:
+            entries = output.get(media_key, [])
+            if not isinstance(entries, list):
+                continue
+            for asset in entries:
+                if not isinstance(asset, dict) or not asset.get("filename"):
+                    continue
+                item = {"node_id": node_id, **asset}
+                if media_key != "images":
+                    item["media_key"] = media_key
+                query = urllib.parse.urlencode(
+                    {
+                        "filename": asset["filename"],
+                        "subfolder": asset.get("subfolder", ""),
+                        "type": asset.get("type", "output"),
+                    }
+                )
+                view_url = base + "/view?" + query
                 try:
-                    with destination.open(mode) as output_file:
-                        output_file.write(content)
-                except FileExistsError as error:
-                    raise FileExistsError(
-                        f"refusing to overwrite existing file: {destination}"
-                    ) from error
-                item["downloaded_to"] = str(destination)
-            images.append(item)
+                    with urllib.request.urlopen(view_url, timeout=30) as response:
+                        content = response.read()
+                        item["http_status"] = response.status
+                except urllib.error.HTTPError as error:
+                    content = b""
+                    item["http_status"] = error.code
+                if args.download_dir and content:
+                    destination = safe_download_destination(args.download_dir, asset)
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    mode = "wb" if args.overwrite else "xb"
+                    try:
+                        with destination.open(mode) as output_file:
+                            output_file.write(content)
+                    except FileExistsError as error:
+                        raise FileExistsError(
+                            f"refusing to overwrite existing file: {destination}"
+                        ) from error
+                    item["downloaded_to"] = str(destination)
+                if media_key == "images":
+                    images.append(item)
+                else:
+                    media_outputs.append(item)
 
+    all_outputs = [*images, *media_outputs]
     result = {
         "prompt_id": prompt_id,
         "status": record.get("status", {}).get("status_str"),
@@ -252,14 +270,15 @@ def main() -> int:
         "output_ancestor_nodes": sorted(ancestors),
         "execution_verified": execution_verified,
         "images": images,
+        **({"media": media_outputs} if media_outputs else {}),
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return (
         0
         if result["status"] == "success"
         and execution_verified
-        and bool(images)
-        and all(image.get("http_status") == 200 for image in images)
+        and bool(all_outputs)
+        and all(item.get("http_status") == 200 for item in all_outputs)
         else 1
     )
 

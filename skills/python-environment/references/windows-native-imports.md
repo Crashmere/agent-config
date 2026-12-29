@@ -21,8 +21,8 @@
 
 按以下顺序逐类排查：
 
-1. **解释器选错或包未安装**
-   - 核对 `sys.executable` 与应用或启动器实际使用的解释器是否一致。
+1. **解释器选错、命中 WindowsApps 商店占位符或包未安装**
+   - 核对 `sys.executable` 与应用或启动器实际使用的解释器是否一致；Windows 上裸 `python` / `python3` 可能解析到 `WindowsApps` 商店 stub 导致静默失败，确认无项目 `.venv` 时改用 `uv run --no-project python` 或明确解释器路径。
    - 通过该确切解释器确认 `pip show` 和 `find_spec` 的输出。
    - 若确认包未安装，按项目既定依赖管理流程安装。
 

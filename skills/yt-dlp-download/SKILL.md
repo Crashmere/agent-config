@@ -27,7 +27,7 @@ description: "使用 yt-dlp 搜索并下载完整 YouTube 视频或播放列表�
    ```
 
 4. 检查现有配置是否存在裁剪、画质上限或自定义后处理，确认其符合本次任务要求。排查卡顿或无响应时，分别对比 `--ignore-config` 和 `--force-ipv4`；使用隔离配置时显式传入必需的代理、身份与输出参数。不要仅因为同时加上两个参数后成功，就断定原因是 IPv6。
-5. 需要先搜索时，使用 `ytsearchN:keywords` 和 `--flat-playlist`；核对标题、频道、时长、单视频/合集范围以及 DLC 覆盖情况。搜索结果与简介不能证明内容已被观看或核实。若命令行搜索失败，可交叉核对可访问的 YouTube 页面。
+5. 需要先搜索时，使用 `ytsearchN:keywords` 和 `--flat-playlist`；核对标题、频道、时长及单视频/合集范围。搜索结果与简介不能证明内容已被观看或核实。若命令行搜索失败，可交叉核对可访问的 YouTube 页面。
 
 ## 2. 选择格式并开始下载
 
@@ -55,7 +55,7 @@ yt-dlp --no-playlist --socket-timeout 30 \
 ```
 
 - 不要添加 `--download-sections` 或后处理裁剪。明确禁止跳过不可用的 HLS/DASH 分片；遇到缺失分片时应恢复或如实报错，切勿产出缺段文件却声称完整。
-- 优先使用创作者提供的字幕；仅在确实需要自动字幕时才添加 `--write-auto-subs` 并限制语种。如实报告缺失的字幕；游戏画面内的文字不属于可下载字幕。保留原始封面和简介，不必额外下载直播聊天或全部自动翻译字幕。
+- 优先使用创作者提供的字幕；仅在确实需要自动字幕时才添加 `--write-auto-subs` 并限制语种。如实报告缺失的字幕；画面内硬字幕不属于可下载外挂字幕。保留原始封面和简介，不必额外下载直播聊天或全部自动翻译字幕。
 - 将附属资源失败与主视频分开处理：完成可下载的主视频并报告缺失项，不要用全局忽略错误的方式掩盖缺失视频分片或合并失败。
 - `--no-overwrites` 与 “already been downloaded” 并不能证明已有文件完整，也无法阻止 Metadata 等后处理器对其进行重封装。遇到同名文件时，先核查其来源、格式与状态；对已确认完整的成品文件直接复用，不要把该参数当成只读检查或原文件保护机制。
 - 可以使用可读标题作为文件名，但在重试时应固定初始输出主文件名，避免因上传者修改标题而生成新文件、导致无法续传。
@@ -77,6 +77,7 @@ yt-dlp --no-playlist --socket-timeout 30 \
 
 ```bash
 python3 scripts/verify_media.py "$FINAL_FILE" --info-json "$INFO_FILE"
+# Windows 本地请改用：uv run --no-project python scripts/verify_media.py "<FINAL_FILE>" --info-json "<INFO_FILE>"
 ```
 
 该脚本会报告容器时长、音视频轨、分辨率、帧率和章节信息，并实际解码最后 10 秒。提供源 `.info.json` 时，会在完整音视频模式下逐一比对章节标题及起止时间；仅章节数量一致并不能证明跳转正确。根据所选格式补充 `--width`、`--height` 和 `--fps`；若没有源章节列表，可用 `--expect-chapters` 校验章节数。对于单轨中间文件，使用 `--streams video` 或 `--streams audio`。
@@ -86,4 +87,4 @@ python3 scripts/verify_media.py "$FINAL_FILE" --info-json "$INFO_FILE"
 3. 不要仅凭文件存在、体积较大或解码命令退出码为 0 就声称完整。校验脚本还会检查实际尾部输出时长与非零视频帧数；该检查覆盖结构与尾部，而非全片逐帧解码。一旦存在损坏迹象，应扩大为全片解码或重下受影响部分。
 4. 交付时提供可点击的本地文件链接、时长、画质、音频、体积、章节及附属文件列表，并如实说明缺失字幕、未完成项以及本次任务实际安装/升级的工具。未经授权不得将视频上传、分享或同步至外部服务。
 
-维护校验脚本后，在本技能目录下运行 `python3 -m unittest discover -s scripts -p 'test_*.py'`。默认使用合成短片段验证失败场景，不要重复下载大型示例视频。
+维护校验脚本后，在本技能目录下运行 `python3 -m unittest discover -s scripts -p 'test_*.py'`（Windows 用 `uv run --no-project python`）。默认使用合成短片段验证失败场景，不要重复下载大型示例视频。

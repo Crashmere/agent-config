@@ -19,7 +19,7 @@ Lilt 前端（`web/src/lyric-document.ts` 与 `web/src/lyric-text.tsx`）原生�
 [ti:Bike, Chicago, Bullet]
 [ar:Harry Mack]
 [al:Omegle Bars 83]
-[by:Antigravity + Lilt SOFA]
+[by:Lilt SOFA]
 [00:00.000]Beat: 'Thumper!' Prod. Fantom XXX | Words: Bike, Chicago, Bullet
 [00:49.020]<00:49.020>Live <00:49.280>on <00:49.410>the <00:49.520>mic <00:49.810>and <00:50.020>I'm <00:50.180>ready <00:50.450>to <00:50.560>strike
 [00:49.020]一拿上麦克风我就蓄势待发
@@ -39,21 +39,18 @@ Lilt 在 `nas` 上部署了 `tgm_en_v100` 英文歌声模型，词典位于 `/op
   - OOV 词通过行级 `pronunciation` 字段逐词提供近音词典词或 `/` 连接的小写无重音 ARPAbet 音素；
   - **单音素词坑点**：`lyrics_infer.py` 通过 `"/" in pronunciation` 判断是否为音素序列，因此单个音素（如 `ayy` 对应的 `ey`）**必须写作 `"/ey"`**，否则会被当作英文单词查词典报错。
 
-## 4. 常用说唱 OOV 音素参考表
+## 4. 常用说唱 OOV 音素覆盖规则
 
-`scripts/ingest_lilt_sofa.py` 内置以下高频词映射，并支持通过 `--oov-json` 传入本期补充词表（完整合法音素集：`aa ae ah ao aw ay b ch d dh dr dx eh er ey f g hh ih iy jh k l m n ng ow oy p r s sh t th tr uh uw v w y z zh`）：
+`scripts/ingest_lilt_sofa.py`（`DEFAULT_OOV_PRONUNCIATION`）内置了常见即兴说唱俚语映射，上传前运行 `--check-oov-only` 即可自动报出本期缺失词，并通过 `--oov-json` 补充覆盖。合法无重音小写 ARPAbet 音素集：`aa ae ah ao aw ay b ch d dh dr dx eh er ey f g hh ih iy jh k l m n ng ow oy p r s sh t th tr uh uw v w y z zh`。
 
-| 词形 | 音素覆盖 | 词形 | 音素覆盖 |
-| --- | --- | --- | --- |
-| `ayy` | `/ey` | `omegle` | `ow/m/iy/g/ah/l` |
-| `i'ma` | `ay/m/ah` | `freestyles` / `freestyle's` | `f/r/iy/s/t/ay/l/z` |
-| `gon` (`gon'`) | `g/ao/n` | `homie` | `hh/ow/m/iy` |
-| `hella` | `hh/eh/l/ah` | `hoodie` | `hh/uh/d/iy` |
-| `dawg` | `d/ao/g` | `bruh` | `b/r/ah` |
-| `dap` | `d/ae/p` | `swag` | `s/w/ae/g` |
-| `steez` | `s/t/iy/z` | `repping` | `r/eh/p/ih/ng` |
-| `illest` | `ih/l/ih/s/t` | `realest` | `r/iy/l/ih/s/t` |
-| `'less` | `l/eh/s` | `vamanos` | `v/aa/m/ah/n/ow/s` |
+代表写法示例：
+
+| 词形 | 音素覆盖 | 说明 |
+| --- | --- | --- |
+| `ayy` | `/ey` | 单音素词必须以 `/` 开头 |
+| `i'ma` / `gon` | `ay/m/ah` / `g/ao/n` | 口语缩略词 |
+| `omegle` / `freestyles` | `ow/m/iy/g/ah/l` / `f/r/iy/s/t/ay/l/z` | 专名与复数变形 |
+| `steez` / `repping` | `s/t/iy/z` / `r/eh/p/ih/ng` | 说唱高频俚语 |
 
 ## 5. 输入 JSON 最小完整 Schema
 
@@ -62,7 +59,7 @@ Lilt 在 `nas` 上部署了 `tgm_en_v100` 英文歌声模型，词典位于 `/op
 ```json
 {
   "source_video": "C:\\Users\\...\\episode.webm",
-  "cover_source": "C:\\Users\\...\\episode.webp",
+  "cover_image": "C:\\Users\\...\\episode.webp",
   "source_url": "https://www.youtube.com/watch?v=...",
   "artist": "Harry Mack",
   "episode": "Omegle Bars 83",

@@ -39,7 +39,6 @@ cleanup() {
   [[ -z "$WATCHER_PID" ]] || kill "$WATCHER_PID" 2>/dev/null || true
   rm -f "$PID_FILE"
 }
-trap cleanup EXIT INT TERM
 mkdir -p "$COMFY_ROOT/logs"
 
 if /usr/sbin/lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
@@ -55,6 +54,7 @@ if /usr/sbin/lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 
 echo "$$" >"$PID_FILE"
+trap cleanup EXIT INT TERM
 (
   for _ in {1..180}; do
     if /usr/bin/curl --noproxy '*' -fsS --max-time 2 "$URL/system_stats" >/dev/null 2>&1; then

@@ -42,7 +42,7 @@ preview --snapshot FILE --out NEW_DIRECTORY
           --cookie-file FILE（可选单行 Cookie 请求头；切勿打印）
           --timeout MS（默认 120000；0 表示不设总超时）
                        预览默认 45000，构建准备 180000，绘图 60000；均须在 1000–600000 之间
-          --dry-run（本地校验并预览写入请求，不实际发送）
+          --dry-run（执行校验并预览写入请求，不实际发送写入；create --template 与 edit 会先做只读 GET）
           --confirm（仅在用户明确要求删除/恢复/解散/提取/转换后传入）
 除 upload/snapshot 外，FILE 可传 - 从标准输入读取。输出文件必须尚不存在。
 补丁支持 text、attrs、replace、splice；详见 references/editing.md。
@@ -270,7 +270,7 @@ async function main() {
       await service();
       const form = new FormData(); form.append('file', await openAsBlob(file), o.name || basename(file));
       const media = await client.request(`api/${kind === 'image' ? 'assets' : 'attachments'}`, { method: 'POST', body: form });
-      const node = kind === 'image' ? { type: 'image', attrs: { src: media.url, alt: '', width: media.width, height: media.height } } : { type: 'attachment', attrs: { src: media.url, name: media.originalName, size: media.size, mime: media.mime } };
+      const node = kind === 'image' ? { type: 'image', attrs: { src: media.url, alt: '', width: media.width, height: media.height, sourceWidth: media.width, sourceHeight: media.height } } : { type: 'attachment', attrs: { src: media.url, name: media.originalName, size: media.size, mime: media.mime } };
       result = { media, node, hint: 'Insert this node into a document/template. Unreferenced uploads are eligible for collection after one hour. Images are inline: put them in a paragraph or imageBoard.' };
     }
   } else if (command === 'download') {

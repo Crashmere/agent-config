@@ -13,7 +13,7 @@
 ## `nas` 平台详情
 
 - **原生开发工具链**：Go 1.26（`golang-go`）、Node.js v26.10.0 / npm（`/usr/local/node`）、`make`、`gh`（已登录为 `Crashmere`）、`git`、`sqlite3`、`python3`、`libvips`、`ffmpeg`、`exiftool`、`poppler-utils`/`poppler-data`、`smartmontools`、`nvme-cli`。
-- **出站代理（`nas-proxy.service`）**：`/usr/local/bin/sing-box`（v1.14.4）读取 `/etc/nas-proxy/config.json`（权限 `0600`），在 `127.0.0.1:7890` 监听混合 HTTP+SOCKS5 代理，私网/局域网 CIDR 直连，外网流量经 `vps` 的 VLESS+REALITY 转发。`/root/.bashrc` 导出 `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY` 并为回环及 RFC1918 地址设置 `NO_PROXY`；`/root/.gitconfig` 与 `/root/.ssh/config` 将 `github.com` 路由经由 `127.0.0.1:7890`。
+- **出站代理（`nas-proxy.service`）**：监听 `127.0.0.1:7890` 将外网包/GitHub 流量经 `vps` 转发，配置与环境变量详情见 [VPS 个人代理](vps-proxy.md)。
 - **网络**：Wi-Fi `wlp3s0`（DHCP，凭据位于 `/etc/netplan/00-installer-config.yaml`）和可选有线网卡 `enp2s0`（`/etc/netplan/80-nas-ethernet.yaml`）。若局域网 DHCP IPv4 发生变化，需同步更新 SSH 配置与 `known_hosts_nas`、`/etc/nas-ca/lan-ip` 并触发 `nas-lan-tls.service` 重签叶子证书、`/etc/nginx/sites-available/apps` 的 `server_name`、ServerPortal `/opt/serverportal/config/portal.json` 的 `origins`/`onboarding.lanOrigin`/`entrances[].origin`、`/opt/{aicalendar,folio,lilt,kino}/config/*.env` 中的允许 Origin 以及局域网快捷方式。
 - **电源与死机缓解措施**：
   - `assets/nas/logind.conf` → `/etc/systemd/logind.conf.d/80-nas-server.conf`（合盖保持唤醒）。
@@ -41,6 +41,11 @@
 
 ## `vps` 代理（`vps-proxy.service`）
 
-- `/usr/local/bin/sing-box`（1.14.4），配置位于 `/etc/vps-proxy/config.json`，沿用现有的 `xray` 系统用户运行在 TCP 443（VLESS + REALITY + Vision，SNI 为 `www.nvidia.com`，firewalld 放行 SSH、80、443、8443）。
-- 权威客户端节点 URI 与 Hiddify 配置存放在私密 Yuyan 文档 **833**（`VPS配置`，绝不进入 Git）。完整配置、systemd 加固与重建脚本（`assets/vps/sing-box-config.json.template`、`scripts/render-vps-proxy.py`、`scripts/install-vps-proxy.sh`）见 [VPS 个人代理](vps-proxy.md)。
+- 权威客户端节点 URI 与 Hiddify 配置存放在私密 Yuyan 文档 **833**（`VPS配置`，绝不进入 Git）。完整服务端配置、systemd 加固与重建脚本见 [VPS 个人代理](vps-proxy.md)。
 - 切勿将 Ubuntu 的 APT/snap/UFW 假设套用到 AlmaLinux `vps` 上。
+
+## `assets/` 托管配置模板索引
+
+- **共享网关/Nginx**：`assets/nginx-nas.conf`、`assets/nginx-gateway.conf`、`assets/nginx-portal-auth.conf`、`assets/certbot-reload-nginx`、`assets/gateway/{30-nas-tunnel.conf,certbot-renew.service,certbot-renew.timer,nginx-bootstrap.conf,nginx-main.conf}`。
+- **`nas` 系统与隧道**：`assets/nas/{apply-power.sh,ethernet.yaml,grub-stability.cfg,grub-storage.cfg,journald.conf,logind.conf,nas-lan-tls.service,nas-lan-tls.timer,power.service,record-health.sh,renew-lan-tls.sh,reverse-tunnel@.service,root.fstab,server-recovery.json,sysstat-collect-service.conf,sysstat-collect-timer.conf,tunnel.conf.template,application-tunnel.conf.template,vps-tunnel-resilience.conf}`。
+- **`vps` 代理与维护**：`assets/vps/{00-maintenance.conf,automatic.conf,public.xml,sing-box-config.json.template,vps-proxy.service}`。

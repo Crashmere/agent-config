@@ -54,9 +54,7 @@ description: "完整翻译或审校 PDF 文档，确保忠实原意、行文自�
 2. **目标语顺读审校：** 将译文作为独立文章通读，修复生硬搭配、缺失宾语、指代不明、名词堆砌与字面硬译习语。每处修改后必须回查原文。
 3. **全文一致性审校：** 跨章节核查术语表执行情况、跨批次衔接、标题、图注、表格引用以及反复出现的概念。一旦发现重复性错误，必须结合上下文逐处检查所有出现位置。
 
-在进入最终排版前，对每个批次完成以上审校步骤。不要因为文本已生成或通过了文本存在性检查，就将其标记为“已审校”。若审校尚未覆盖全部范围，如实说明实际已审范围与剩余工作。
-
-仅依据包含单元 ID、已执行检查项、修改内容与未决问题的真实批次审校记录来设置完成状态。收尾脚本可以汇总这些记录，但绝不能无条件将所有单元标为完成。修订一个反复出现的概念后，同时检索其原文表述与旧译法，在上下文中复核全部相关位置。
+在进入最终排版前，对每个批次完成以上审校步骤并保留真实批次审校记录（详细记录格式与完成状态规则见 [references/translation-quality.md](references/translation-quality.md)），不要因文本已生成就将其标为“已审校”。若审校尚未覆盖全部范围，如实说明实际已审范围与剩余工作。
 
 ### 5. 渲染审校后的译文
 
@@ -68,9 +66,9 @@ description: "完整翻译或审校 PDF 文档，确保忠实原意、行文自�
 
     python {skill_path}/scripts/extract_texts.py input.pdf --format strings --output strings.json
     # 结合上下文审校后，生成扁平的 {"原文标签": "译文标签"} 映射。
-    python {skill_path}/scripts/translate_pdf.py input.pdf translations.json output_ZH.pdf --font china-ss
+    python {skill_path}/scripts/translate_pdf.py input.pdf translations.json output_ZH.pdf --font china-ss [--min-font-size 8]
 
-拉丁文使用 `helv`，中文使用 `china-ss` / `china-ts`，日文使用 `japan`，韩文使用 `korea`。该辅助脚本会将译文缩放进原 span 框内，并拒绝低于最小字号的文本；若无法可读地排入，请改用段落排版方案。
+拉丁文使用 `helv`，中文使用 `china-ss` / `china-ts`，日文使用 `japan`，韩文使用 `korea`。该辅助脚本会将译文缩放进原 span 框内，并拒绝低于 `--min-font-size`（默认 `8.0` pt）的文本；若无法可读地排入，请改用段落排版方案。
 
 ### 6. 核验与交付
 

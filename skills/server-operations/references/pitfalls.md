@@ -22,10 +22,10 @@
 ## 反向 SSH 隧道与代理
 
 - **僵尸反向 SSH 会话阻塞重连**：若网关静默断连，旧 `sshd` 进程会继续占用远端回环端口。在 `vps`/`ali` 的 `/etc/ssh/sshd_config.d/30-nas-tunnel.conf` 中保持 `ClientAliveInterval 15` / `ClientAliveCountMax 3`，并在 `nas` 的 `/etc/nas-tunnels/*.conf` 中保持 `ExitOnForwardFailure yes`。
-- **VPS 代理与 Hiddify 兼容性**：`vps-proxy.service` 使用 `sing-box` 1.14.4，原因是 Hiddify 4.0.4+ 从 REALITY ClientHello 中移除了 `X25519MLKEM768`（导致 Xray 26.10.21 不可用）。升级 `sing-box` 前务必先用 Hiddify 测试。在 `vps-proxy.service` 中保持允许 `AF_NETLINK`。
+- **VPS 代理与 Hiddify 兼容性**：`vps-proxy.service` 固定 `sing-box` 1.14.4 并保持允许 `AF_NETLINK`（Hiddify 4.0.4+ 兼容性细节与升级测试要求见 [VPS 个人代理](vps-proxy.md)）。
 
 ## 媒体处理与 SQLite
 
-- **SQLite WAL 文件**：服务运行期间切勿只复制主 `.sqlite`/`.db` 文件。务必先停止服务，或使用 `sqlite3 ... ".backup '...'"`。
+- **SQLite WAL 文件**：服务运行期间切勿只复制主 `.sqlite`/`.db` 文件，须先停服务或使用 `sqlite3 .backup`（命令见 [外接硬盘备份与恢复](backup.md)）。
 - **FFmpeg CUDA / HDR / MP4**：在 GPU 服务（`aura`、`curio`、`lilt-lyrics`、`kino`）上设置 `CUDA_CACHE_PATH` 和 `CUDA_CACHE_MAXSIZE`，避免 FFmpeg/CUDA 在每次短任务时重新编译内核。避免不必要的视频转码或损坏的 HDR 色调映射，并为不受支持的编解码器保留 CPU 回退路径。
 - **部署后浏览器旧标签页报错**：跨部署保持打开的页面在加载 Vite 带哈希的动态导入模块时会失败；各应用会捕获 chunk 加载错误并自动刷新一次，同时避免丢失未保存的编辑。

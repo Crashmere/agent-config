@@ -19,13 +19,10 @@
 
 ## Windows
 
-- 远程操作时配合 `$windows-ssh` 使用本技能。
-- 远程命令参数中优先使用正斜杠路径（例如 `C:/AI/ComfyUI`），以减少转义问题。
+- 远程连接、路径转义、上传 `.ps1`、PowerShell 5.1 UTF-8 BOM 与 JSON 输出规范统一遵循 `$windows-ssh`。
 - 启动器与计划任务中显式使用 `$python-environment` 选定的解释器路径，不要依赖 PATH。
 - 创建计划任务（Scheduled Task）前先在前台测试。后台启动器应使用 `Start-Process`、明确指定工作目录、隐藏窗口样式，并分别记录标准输出与标准错误日志。
 - 桌面快捷方式可调用包装脚本：启动服务、轮询 `/system_stats` 并在就绪后打开 URL。另设单独的停止快捷方式，用于解析配置端口上的监听进程。
-- 复杂配置或启动器创建建议上传 `.ps1` 文件并用 `powershell.exe -File` 执行，不要硬扛嵌套的 SSH/CMD/PowerShell 引号转义。
-- Windows PowerShell 5.1 脚本若包含非 ASCII 字符，须保存为带 BOM 的 UTF-8。检查类命令优先输出 JSON。
 
 ## macOS
 

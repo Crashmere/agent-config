@@ -15,11 +15,18 @@ uv pip install --default-index https://pypi.tuna.tsinghua.edu.cn/simple <package
 
 当 `uv sync` 或 `uv run` 需要执行依赖解析时，同样应用该 `uv` 选项。如果已安装的 `uv` 版本不识别 `--default-index`，应查看 `uv <command> --help` 并使用文档记录的索引参数，不要靠猜测。
 
-如果单次任务包含多条命令，可使用任务作用域的环境变量代替重复填写 URL，并在任务结束后取消设置或仅将其限定在子进程内：
+如果单次任务包含多条命令，优先继续传递 `--default-index` / `--index-url` 以避免跨 Shell 语法差异；也可使用任务作用域的环境变量，并在任务结束后取消设置：
 
 ```bash
+# POSIX (bash/zsh)
 UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple uv sync
 PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple .venv/bin/python -m pip install <package>
+```
+
+```powershell
+# Windows PowerShell
+$env:UV_DEFAULT_INDEX = 'https://pypi.tuna.tsinghua.edu.cn/simple'; uv sync; Remove-Item Env:UV_DEFAULT_INDEX
+$env:PIP_INDEX_URL = 'https://pypi.tuna.tsinghua.edu.cn/simple'; & .venv\Scripts\python.exe -m pip install <package>; Remove-Item Env:PIP_INDEX_URL
 ```
 
 除非用户明确要求，否则不要写入持久化的全局 `pip`、`uv`、Poetry 或 Conda 配置。若用户要求持久化配置，应先检查现有配置、说明影响范围、保留需认证源或私有源，并在完成后验证实际生效的配置。

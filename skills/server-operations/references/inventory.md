@@ -39,10 +39,7 @@
 - `make portal`：将 `deploy/portal.json` 复制到 `/opt/<app>/config/portal.json` 并确保 `/opt/serverportal/registry.d/<app>.json` 符号链接存在（ServerPortal 在 2 秒内热重载）。
 - `make nginx`：将 `deploy/nginx-location.conf` 安装至 `/etc/nginx/app-locations/<app>.conf`，检查语法并在 `nas` 上重载 Nginx。路由发生变更时，需将同一文件同步复制到 `vps` 和 `ali` 的 `/etc/nginx/app-locations/` 并同样重载 Nginx。
 
-执行破坏性 SQLite 表结构迁移或批量改写前，务必先做一次快速一致备份：
-```sh
-sqlite3 /opt/<app>/data/<db>.sqlite ".backup '/opt/<app>/data/<db>.sqlite.bak'"
-```
+执行破坏性 SQLite 表结构迁移或批量改写前，先按 [外接硬盘备份与恢复](backup.md#迁移前快速-sqlite-快照) 制作一致的 `.backup` 快照。
 
 ## ServerPortal 与共享鉴权
 

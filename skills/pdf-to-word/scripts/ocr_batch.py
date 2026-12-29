@@ -20,9 +20,18 @@ engine = RapidOCR(params={
     'EngineConfig.onnxruntime.intra_op_num_threads': 4,
     'EngineConfig.onnxruntime.inter_op_num_threads': 2,
 })
+ENGINE_TAG = 'RapidOCR PP-OCRv5 server'
+CACHE_VERSION = 1
+
 for arg in sys.argv[1:]:
     p=Path(arg); out=p.with_suffix('.rapid.json')
-    if out.exists(): continue
+    if out.exists():
+        try:
+            cached = json.loads(out.read_text(encoding='utf-8'))
+            if cached.get('engine') == ENGINE_TAG and cached.get('cache_version', 1) == CACHE_VERSION:
+                continue
+        except (OSError, ValueError):
+            pass
     start=time.monotonic(); result=engine(str(p))
     w,h=Image.open(p).size
     lines=[]
@@ -30,5 +39,5 @@ for arg in sys.argv[1:]:
         for box,t,score in zip(result.boxes,result.txts,result.scores):
             x0,y0=box.min(axis=0);x1,y1=box.max(axis=0)
             lines.append({'text':t,'confidence':float(score),'bbox':[float(x0/w),float(y0/h),float(x1/w),float(y1/h)]})
-    out.write_text(json.dumps({'source':str(p),'width':w,'height':h,'engine':'RapidOCR PP-OCRv5 server','lines':lines},ensure_ascii=False,indent=2),encoding='utf-8')
+    out.write_text(json.dumps({'source':str(p),'width':w,'height':h,'engine':ENGINE_TAG,'cache_version':CACHE_VERSION,'lines':lines},ensure_ascii=False,indent=2),encoding='utf-8')
     print(f'{p}: {len(lines)} lines, {time.monotonic()-start:.1f}s',flush=True)

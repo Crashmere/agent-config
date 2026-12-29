@@ -73,7 +73,7 @@ description: "管理 Kino 个人影视库的媒体入库、仅档案建档、历
 ### 5. 合集编排与重复影人整理
 
 详细规则见 [迁移与片库维护指南](references/migration-and-maintenance.md)。
-- **合集管理**：先 `list-collections` 检查已有合集，区分有序系列（`ordered`，如三部曲/宇宙时间线）与主题片单（`curated`），通过 `create-collection`、`update-collection`、`reorder-collection` 维护。
+- **合集管理**：先 `list-collections` 检查已有合集，区分有序系列（`ordered`，如三部曲/宇宙时间线）与主题片单（`curated`），通过 `create-collection`、`update-collection`、`add-collection-items`、`remove-collection-item`、`reorder-collection` 维护。
 - **影人去重合并**：运行 `list-persons` 识别同人异名或重复记录，向用户列出主影人（保留中文规范名 + 英文原名 + `tmdbPersonId`）与待合并源影人，经确认后执行 `merge-person`。
 
 ## 参考文档

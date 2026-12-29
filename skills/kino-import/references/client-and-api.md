@@ -30,6 +30,7 @@ python3 scripts/kino_client.py diagnostics --filter missing_zh_sub
 python3 scripts/kino_client.py diagnostics --filter missing_meta
 python3 scripts/kino_client.py lookup --tmdb 438631 --imdb tt1160419
 python3 scripts/kino_client.py lookup --file "/path/to/Dune.2021.2160p.mkv"
+python3 scripts/kino_client.py list-works
 python3 scripts/kino_client.py get-work work_xxxxxxxxxxxx
 
 # 3. 作品与剧集元数据（upsert-work 默认查重且增量补全不覆盖非空字段；加 --force 强制覆盖）
@@ -67,6 +68,7 @@ python3 scripts/kino_client.py list-jobs
 python3 scripts/kino_client.py wait-job job_xxxx
 python3 scripts/kino_client.py list-collections
 python3 scripts/kino_client.py create-collection --name "沙丘系列" --kind ordered --description "维伦纽瓦科幻史诗" --work-ids work_a,work_b
+python3 scripts/kino_client.py update-collection col_xxxx --name "沙丘三部曲" --description "维伦纽瓦科幻史诗"
 python3 scripts/kino_client.py add-collection-items col_xxxx --work-ids work_c
 python3 scripts/kino_client.py remove-collection-item col_xxxx work_c
 python3 scripts/kino_client.py reorder-collection col_xxxx --work-ids work_a,work_b
