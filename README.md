@@ -39,7 +39,7 @@ Trae 与 Codex 通过符号链接共享此文件；Cursor 的 User Rules 要求�
 - [translate-pdf](./skills/translate-pdf/SKILL.md)：结合上下文完整翻译 PDF，逐段审校原意、语气与可读性，并验证图文覆盖及排版；基于 wshuyi 的开源技能维护。
 - [epub-polish](./skills/epub-polish/SKILL.md)：将本地或 Folio 书库中的 PDF（含扫描版 OCR）转为高准确度 EPUB，并逐部精校、拆卷与升级 EPUB 3 电子书，涵盖全书 OCR 与段落质检、个性化排版、完整元信息与高清封面核验，以及按需体检、原地替换与回传。
 - [comfyui-operations](./skills/comfyui-operations/SKILL.md)：跨 Windows、macOS 和 Linux 安装、运行、维护与排查 ComfyUI，覆盖本地与云端 CLI、工作流、媒体处理、自定义节点及环境构建部署。
-- [eden-operations](./skills/eden-operations/SKILL.md)：维护本机 Eden Switch 模拟器，涵盖安装与数据路径、固件与密钥基线、存档 Mod 迁移、键鼠映射、图形配置及崩溃日志排查。
+- [ns4pc](./skills/ns4pc/SKILL.md)：维护本机 PC 游玩 Switch 游戏环境（含 Eden 模拟器、`totk-pc-recomp` 等 PC 重编译版与 `TOTKNavi` 等辅助工具），涵盖固件密钥、XCI 打包拆分、存档与 Mod 冲突合并、键鼠手柄及崩溃排障。
 - [openai-image-cost-report](./skills/openai-image-cost-report/SKILL.md)：使用 OpenAI Image API 生成或编辑图片，并报告每次调用的费用。
 
 ## 远程操作

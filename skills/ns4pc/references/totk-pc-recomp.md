@@ -1,0 +1,135 @@
+# 《王国之泪》原生 PC 重编译版（totk-pc-recomp）与 TOTKNavi 运维参考
+
+记录本机 Windows（`Ryzen 9 9950X3D` + `RTX 5080` + `DualSense Edge`）上 `valentderah/totk-pc-recomp` 的从零部署复现、绿色便携基线、内置多存档槽、Mod/贴图/金手指维护、崩溃排障以及与 `TOTKNavi` 的联动配置。
+
+## 定位与适用场景
+
+- **定位**：将 Switch 版《塞尔达传说：王国之泪》静态重编译为原生 Windows x86-64 + Vulkan 程序（`totk.exe`），彻底摆脱模拟器单核指令翻译瓶颈。
+- **核心优势**：突破 60 FPS 上限、原生支持 NVIDIA DLSS/DLAA 与 AMD FSR、HDR10、超宽屏、内置简体中文 UI、游戏内 **`F1`** 实时设置菜单与 **`F10`** 性能监控，并原生兼容常见 `romfs` / `exefs` Mod 与 4K 高清贴图包。
+- **与 Eden 的关系**：本机保留 Eden 作为其他 Switch 游戏及兜底环境；《王国之泪》主力游玩走 `totk-pc-recomp`，原 `.xci` 与 Eden 存档备份保留不动。
+
+## 本机便携基线（绿色自包含）
+
+- **安装目录**：`C:\Users\Administrator\Documents\Switch\totk-pc-recomp\game\`
+  - **完全绿色便携**：无硬编码外部路径，不依赖 Eden、原 `.xci`、`split-nsp\` 或外部固件目录；整个 `game\` 目录可直接移动、改名或打包备份。
+  - **关键目录结构**：
+    - `totk.exe` / `totk_xlate.exe`：重编译主程序与翻译器
+    - `build-kit\` / `build-cache\`：内置 LLVM/Ninja/Python 重编译工具链与构建缓存（后续增删代码 Mod 会自动增量重编译）
+    - `romfs\`（`romfs.bin` + `index.json`）& `exefs\` & `shared-fonts\`：已解包的原版 `v1.2.1` 资源（同时可作为 [merge_totk_sarc.py](../scripts/merge_totk_sarc.py) 的原版基准与 `ZsDic.pack.zs` 来源）
+    - `totk.ini` / `totk-install.json`：运行配置与安装元数据
+    - `profile\`：默认玩家 1 存档与 `account.uid`、`player-2\`（内置玩家 2 槽位）
+    - `mods\`：Mod 根目录
+    - `logs\`：`totk.log` 及轮转日志 `totk.*.log`
+- **当前已安装版本**（来自 `totk-install.json`）：
+  - `totk-pc-recomp`：`0.5.4+9cca9c9a`（`cpu: v3`）
+  - 游戏版本：`v1.2.1`（`lang: zh-Hans`）
+  - 缩放运行库：DLSS `310.9.1`（`nvngx_dlss.dll`）、FSR `2.4.0`
+- **当前 `totk.ini` 关键生效参数**：
+  - 显示与画质：`window_size = 3840x2160`、`output_res = 3840x2160`、`fullscreen = 1`、`render_scale = 100`、`dynamic_res = 0`、`fps_limit = display`、`aniso = 16`、`shadow_res = 2048`、`shadow_scale = 4`、`shadow_range = 300`、`grass_range = 400`、`draw_distance = extended`、`lod_steady = 1`、`pcss = 50`、`reflex = on`、`fov = 100`
+  - 输入与提示：`rumble_triggers = 1`、`pad_layout = nintendo`、`prompts = nintendo`（配合外部 `Dualsense Controller UI` Mod）
+  - 游戏玩法与作弊：`gameplay_tweaks_enabled = 1`、`cheat_6aba6d66 = 1`（`#67 月跳 左摇杆下压`）
+
+## 从零复现安装 SOP
+
+重装或迁移到新机器时，按以下顺序可 100% 复现：
+
+1. **下载安装器**：从 GitHub Releases（`valentderah/totk-pc-recomp`）用 `curl.exe -fL` 下载最新 `TotK-Setup-<ver>-windows.zip` 并解压到临时 `setup\` 目录（预留至少 30–40 GB 磁盘空间）。
+2. **拆分合并 `.xci` 为独立 `.nsp`（必做）**：
+   - `TotK-Setup.exe` **不接受合并的 `1G+1U` `.xci`**，必须分别提供本体 `[v0].nsp` 与更新 `[v393216].nsp`。
+   - 使用 `nscb_rust.exe --dspl` 无损拆分（原 `.xci` 不动）：
+     ```powershell
+     .\nscb_rust.exe --dspl "C:\Users\Administrator\Documents\Switch\games\TheLegendOfZelda TearsOfTheKingdom\The Legend of Zelda Tears of the Kingdom [0100F2C0115B6000] [v393216] (1G+1U)1.21.xci" -t nsp -o "C:\Users\Administrator\Documents\Switch\totk-pc-recomp\split-nsp" --keys "$env:APPDATA\eden\keys\prod.keys" --temp-dir "<临时目录>"
+     ```
+3. **运行 `TotK-Setup.exe` 填入 4 项输入**：
+   - 游戏本体（Base）：`split-nsp\... [0100f2c0115b6000] [v0].nsp`
+   - 更新补丁（Update）：`split-nsp\... [0100f2c0115b6800] [v393216].nsp`
+   - 密钥：`%APPDATA%\eden\keys\prod.keys`
+   - **固件（必须填已解压文件夹，不要填 `.zip`）**：直接复用 Eden 现成目录 `%APPDATA%\eden\nand\system\Contents\registered`（238 个 `.nca`）
+   - 输出目录：`C:\Users\Administrator\Documents\Switch\totk-pc-recomp\game`
+   - 按检测结果保留勾选 NVIDIA DLSS / FSR，执行编译安装（`9950X3D` 约 12 分钟）。
+4. **首次启动建档**：双击 `game\totk.exe` 进入主界面（确认生成 `profile\save\<UID>\` 与 `account.uid`）后退出，再迁入存档与 Mod。
+5. **安装后空间清理**：确认能正常启动后，可安全删除临时 `split-nsp\`（~16.7 GB）、`TotK-Setup-*.zip` 与解压的 `setup\` 目录（`game\build-kit\` 已自带完整重编译链）。
+
+## 内置多存档槽与存档迁移纪律
+
+- **使用内置多玩家管理，无需外部 `--profile` 快捷方式**：
+  - `totk-pc-recomp >= 0.5.4` 的 **`F1` →「游戏」** 菜单已原生支持多存档/多玩家切换。
+  - 在游戏内新建第二个槽位后，会在 `game\profile\player-2\save\<新UID>\` 下生成隔离存档目录；日常永远只需双击 `totk.exe`，在 `F1` 菜单切换玩家即可。
+- **本机双槽位映射**：
+  - **玩家 1（默认）**：`game\profile\save\feaa8a80674e852554a888fa0ca769bd`（原 Eden 主存档，32 文件）
+  - **玩家 2（`F1 → 游戏` 切换）**：`game\profile\player-2\save\24856ae0baaa6f80bc05ec2207bd2349`（两贤者存档，37 文件）
+- **存档迁移铁律**：
+  1. 确认 `totk.exe` 已完全退出。
+  2. 拷贝覆盖目标 `save\<UID>\` 后，**必须删除同级 `save-tx\work` 目录**，防止旧事务缓存回滚覆盖刚迁入的存档。
+  3. **PowerShell 复制避坑**：复制目录内容时**切勿**使用 `Copy-Item -LiteralPath "<src>\*"`（`-LiteralPath` 不会展开通配符 `*`，会导致目标目录静默为空）；应使用 `Copy-Item -Path "<src>\*"` 或用 Python `shutil.copytree(..., dirs_exist_ok=True)`，并在拷贝后核对文件数、总字节数与 `slot_*\progress.sav` SHA-256。
+
+## Mod、4K 贴图包与按键提示维护
+
+### 当前已验证稳定的 7 个 Mod（`game\mods\`，全量零冲突）
+
+| Mod 目录名 | 作用与关键说明 |
+| :--- | :--- |
+| `4kTextures` | `HDPacks.com` `v1.0` 4K 高清贴图包（10,421 文件）；内部资源目录须保持全小写 **`romfs`**。自带 `HeapDef` 会被 Recomp 自动识别并扩容纹理堆（`+3339 MiB`）。RTX 5080 16GB 默认无需开启 `astc_bc = 1`；若长时游玩显存吃紧，可在 `[performance]` 开启 `astc_bc = 1` 将显存占用降至约 1/4。 |
+| `Dualsense Controller UI` | PlayStation DualSense 按键图标替换（在设置菜单与游戏内均正常显示）。 |
+| `SageWheel + Better Sages (Merged)` | 由 [merge_totk_sarc.py](../scripts/merge_totk_sarc.py) 对 `SageWheel 1.3.3` + `Better Sages Mod` 无损 3-way SARC 合并生成（保留 `exefs\subsdk4` 轮盘触发 + 110 项零冷却/强攻击/长风/阿陨 x3 速度参数；原独立 `SageWheel 1.3.3` 备份在 `Documents\Switch\王泪\totk-mods-backup-20261227\SageWheel 1.3.3.standalone\`）。 |
+| `Sages Physical Appearance` | 仅提取 `Aggressive Unlimited Sages` 中零冲突的 11 个 `Model\`（实体化外观与武器）+ 2 个 `TexToGo\`（去冷却光环贴图），与贤者轮盘完美并存。 |
+| `Serfrosts Defogger` | 原生去雾，提升远景通透度。 |
+| `英雄装备无限耐久` | 装备耐久修改。 |
+| `#67 月跳 左摇杆下压` | 实时内存数据写入类金手指（`cheat_6aba6d66 = 1`）。 |
+
+### 按键提示（`[input]` `prompts`）规则
+
+- `prompts = live`（默认）：检测到 DualSense 会自动切到 Recomp 内置的 PS 提示，但内置样式较简陋。
+- `prompts = nintendo`：**安装外部 `Dualsense Controller UI` Mod 时必须设为 `nintendo`**，防止 Recomp 内置提示补丁盖掉 Mod 的布局与字体。
+- `prompts = xbox`：若不使用外部图标 Mod 且偏好原生清晰图标，显式设为 `xbox`。
+
+### 代码 Mod 增量重编译
+
+- 增删含 `exefs\subsdk*` 的代码 Mod 或代码类金手指后，只要 `mods_rebuild = auto` 且未在 `mods_no_code` 中禁用，下次启动 `totk.exe` 会自动执行短暂增量重编译。
+- 涉及大体积 Mod/贴图包下载与 SARC 合并流程，见 [mod-optimization.md](mod-optimization.md)。
+
+## 金手指机制与兼容红线
+
+1. **默认全关与键名规则**：
+   - `totk.ini` 的 `[cheats]` 默认不会自动启用 `mods\` 下的作弊码。
+   - 键名格式为 `cheat_<FNV-1a-32("<Mod目录名>/<作弊名>")> = 1`（例如 `#67 月跳 左摇杆下压` → `cheat_6aba6d66 = 1`）：
+     ```python
+     def fnv1a_32(s: str) -> str:
+         h = 0x811c9dc5
+         for b in s.encode("utf-8"):
+             h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+         return f"{h:08x}"
+     ```
+   - 金手指 `.txt` **严禁携带 UTF-8 BOM**，否则 Recomp 的 C 解析器无法识别首行 `[作弊名]`。
+2. **仅 `data` 类内存写入金手指可靠生效**：
+   - Recomp 运行原生 x86-64 代码，**不执行 Switch 内存中的 ARM64 指令**。
+   - **可用**：直接修改实时内存数值的 `data` 类金手指（如 `#67 月跳` 改纵轴速度 float）。
+   - **不可用 / 易失效**：模拟器向中文金手指包中依赖 `#0110` 必须码与寄存器间接写入（`400B0000` + `640F01B0`）的代码补丁（如 `#12 生命自动恢复`、`#23 免费购物`、`#32 左纳乌装置不减`、`#41 强化服装无视材料需求`），会被误判为 `data` 而静默失效；即便手工改写成标准 `04000000` 编译进 `totk.exe`，也会因缺少 `#0110` 跳转桩逻辑或破坏原函数 CPU 标志位（`build-cache\cheats.status` 报 `the cheat changes the CPU flags differently from the game`）而无法工作。
+
+## 已验证踩坑黑名单与日志排障
+
+- **已验证不兼容 / 弃用项**：
+  - `Better Merchants Free`（`1.0.0–1.1.2`）：即便剔除过时的 `ResourceSizeTable` 与监视堡垒地图 `E-4_Static.bcett.byml.zs`，其 `Npc_TripMaster_*.pack.zs` 在 `v1.2.1` + Recomp 下只要加载到特里就会在 `main+0x174b124`（写地址 `0x18`）触发 `0xc0000005` 闪退。
+  - `Master Cycle Zero`：在 Recomp `0.5.4` 下可加载，但用户实测手感不佳已弃用。
+- **排障定位入口**：
+  - 运行日志：`game\logs\totk.log`（及历史 `totk.*.log`）——重点查 `FATAL: access violation` 对应的 `lifted function ... = main+0x...`、已加载覆盖文件、`cheats:` 统计行（区分 `code` / `data` / `not supported`）。
+  - 代码补丁构建状态：`game\build-cache\cheats.status` 与 `game\build-cache\work\patches-cheats.txt`。
+  - **清洗老旧 `romfs` Mod**：将 `1.1.x–1.2.0` 年代 Mod 放入 `v1.2.1` 前，主动删除自带的过时 `romfs\System\Resource\ResourceSizeTable.Product.110..120.rsizetable.zs` 及空标记文件，由 Recomp 启动时自动维护 `1.2.1` RSTB。
+
+## 周边工具联动：`TOTKNavi`
+
+- **安装路径**：`C:\Users\Administrator\App\TOTKNavi-v4.1.0\`（桌面快捷方式 `totknavi.exe - 快捷方式.lnk`）
+- **相关进程与日志**：前端 `totknavi.exe` + 后台核心 `totknavi-core.exe`（日志：`totknavi-core-out.log`）。
+- **核心配置坑（必查）**：
+  - 配置文件 `C:\Users\Administrator\App\TOTKNavi-v4.1.0\save_dirs.json`（已留备份 `save_dirs.json.bak`）中，**`"eden": ""` 留空会触发自动扫描**，导致优先抓走旧的 Eden 存档而无视 Recomp 新存档。
+- **已验证配置**：
+  ```json
+  {
+    "eden": "__disabled__",
+    "ryujinx": "",
+    "totkpc": "C:\\Users\\Administrator\\Documents\\Switch\\totk-pc-recomp\\game\\profile\\save\\feaa8a80674e852554a888fa0ca769bd"
+  }
+  ```
+  - 将 `"eden"` 显式设为 `"__disabled__"` 屏蔽自动扫描；
+  - 若需切换到 Recomp **玩家 2**，将 `"totkpc"` 改为 `C:\Users\Administrator\Documents\Switch\totk-pc-recomp\game\profile\player-2\save\24856ae0baaa6f80bc05ec2207bd2349`；
+  - **生效步骤**：修改 `save_dirs.json` 后必须**完全退出并重启 `totknavi.exe` 与 `totknavi-core.exe`**，先启动 `totk.exe` 进入大世界，再在 `TOTKNavi` 中开始导航或手动刷新存档时间戳。
