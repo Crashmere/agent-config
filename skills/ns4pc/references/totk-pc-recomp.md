@@ -26,7 +26,7 @@
   - 缩放运行库：DLSS `310.9.1`（`nvngx_dlss.dll`）、FSR `2.4.0`
 - **当前 `totk.ini` 关键生效参数**：
   - 显示与画质：`window_size = 3840x2160`、`output_res = 3840x2160`、`fullscreen = 1`、`render_scale = 100`、`dynamic_res = 0`、`fps_limit = display`、`aniso = 16`、`shadow_res = 2048`、`shadow_scale = 4`、`shadow_range = 300`、`grass_range = 400`、`draw_distance = extended`、`lod_steady = 1`、`pcss = 50`、`reflex = on`、`fov = 100`
-  - 输入与提示：`rumble_triggers = 1`、`pad_layout = nintendo`、`prompts = nintendo`（配合外部 `Dualsense Controller UI` Mod）
+  - 输入与提示：`rumble_triggers = 1`、`pad_layout = nintendo`、`prompts = live`（键鼠/手柄热切换并实时跟随 F1 改键；外部 `Dualsense Controller UI` 已在 `mods_disabled` 中禁用，切回前备份为 `totk.ini.before-live.bak`）
   - 游戏玩法与作弊：`gameplay_tweaks_enabled = 1`、`cheat_6aba6d66 = 1`（`#67 月跳 左摇杆下压`）
 
 ## 从零复现安装 SOP
@@ -65,7 +65,7 @@
 | Mod 目录名 | 作用与关键说明 |
 | :--- | :--- |
 | `4kTextures` | `HDPacks.com` `v1.0` 4K 高清贴图包（10,421 文件）；内部资源目录须保持全小写 **`romfs`**。自带 `HeapDef` 会被 Recomp 自动识别并扩容纹理堆（`+3339 MiB`）。RTX 5080 16GB 默认无需开启 `astc_bc = 1`；若长时游玩显存吃紧，可在 `[performance]` 开启 `astc_bc = 1` 将显存占用降至约 1/4。 |
-| `Dualsense Controller UI` | PlayStation DualSense 按键图标替换（在设置菜单与游戏内均正常显示）。 |
+| `Dualsense Controller UI` | PlayStation DualSense 按键图标替换（当前因启用 `prompts = live` 已在 `mods_disabled` 中禁用；若切回纯手柄美化体验，需重新启用并将 `prompts` 改回 `nintendo`）。 |
 | `SageWheel + Better Sages (Merged)` | 由 [merge_totk_sarc.py](../scripts/merge_totk_sarc.py) 对 `SageWheel 1.3.3` + `Better Sages Mod` 无损 3-way SARC 合并生成（保留 `exefs\subsdk4` 轮盘触发 + 110 项零冷却/强攻击/长风/阿陨 x3 速度参数；原独立版备份见 [local-baseline.md](local-baseline.md)）。 |
 | `Sages Physical Appearance` | 仅提取 `Aggressive Unlimited Sages` 中零冲突的 11 个 `Model\`（实体化外观与武器）+ 2 个 `TexToGo\`（去冷却光环贴图），与贤者轮盘完美并存。 |
 | `Serfrosts Defogger` | 原生去雾，提升远景通透度。 |
@@ -74,9 +74,10 @@
 
 ### 按键提示（`[input]` `prompts`）规则
 
-- `prompts = live`（默认）：检测到 DualSense 会自动切到 Recomp 内置的 PS 提示，但内置样式较简陋。
-- `prompts = nintendo`：**安装外部 `Dualsense Controller UI` Mod 时必须设为 `nintendo`**，防止 Recomp 内置提示补丁盖掉 Mod 的布局与字体。
-- `prompts = xbox`：若不使用外部图标 Mod 且偏好原生清晰图标，显式设为 `xbox`。
+- `prompts = live`（当前启用，`v1.2.1` / `v1.4.3` 原生支持）：**键鼠 ↔ DualSense / Xbox / Nintendo 热切换**，且键鼠图标**实时同步 `F1 → 控制` 中的 `bind_*` 改键**（通过 `romfs-patches-live` 的 `U+E900+` 88 个键帽字形 + `prompts_hud` Vulkan 动态纹理替换 + `prompts_diamond` Hook 实现）。**注意**：与覆盖 `Font/*.bfarc.zs` 的外部图标 Mod 互斥（如启用 `Dualsense Controller UI`，`romfs.c` 会因 `overlay_clash` 自动关闭 `live`）；同一动作多键绑定时显示首个键盘键位，`Y` 在战斗 HUD 显示鼠标左键、菜单文本默认显示键盘辅助键（如 `T`）。
+- `prompts = pc`：纯键鼠静态图标；若需匹配自定义改键，可用 `build-kit\tools\make_romfs_patches.py --prompts pc --binds totk.ini` 静态烘焙，但不会随 `F1` 实时改键动态变化。
+- `prompts = nintendo`：**启用外部 `Dualsense Controller UI` 等 RomFS 图标 Mod 时必须设为 `nintendo`**，避免 Recomp 内置提示补丁与外部 Mod 冲突。
+- `prompts = xbox`：若不使用外部图标 Mod 且偏好原生固定 Xbox 图标，显式设为 `xbox`。
 
 ### 代码 Mod 增量重编译
 
