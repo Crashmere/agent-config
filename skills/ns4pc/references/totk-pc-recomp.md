@@ -106,6 +106,9 @@
 
 - **已验证不兼容项**：
   - `Better Merchants Free`（`1.0.0–1.1.2`）：即便按 [mod-optimization.md](mod-optimization.md) 清洗老旧 `ResourceSizeTable` 并剔除监视堡垒地图 `E-4_Static.bcett.byml.zs`，其 `Npc_TripMaster_*.pack.zs` 在 `v1.2.1` + Recomp 下只要加载到特里就会在 `main+0x174b124`（写地址 `0x18`）触发 `0xc0000005` 闪退。
+- **已应用的本地代码热修（`0.5.4+9cca9c9a` / `v1.2.1`）**：
+  - **骑马鼠标垂直视角失效（`mouse_mode = direct`）**：上游将 `v1.2.1` 骑马相机（`MODE_HORSE`）垂直轴 `ROLE_BASE` 误挂到了自动坡度跟随分支（`state == 1`）的 `0x1d409ac`（`ldr s1, [x19, #0x64]`），导致手动分支（`state == 2`）在 `0x1d408f8` 剥离鼠标 Y 轴输入后无法加回（方向键/手柄仍可上下动，`totk.log` 连续报 `step N with mouse motion took the stick path`）。
+  - **修复与复现**：将 `game\build-kit\recomp\patches-v121.txt` 与 `game\build-kit\runtime\mouse_direct.c`（`load_sites_121`）中该项改挂到手动分支 **`0x1d4092c`**（原指令 `bd400be0` = `ldr s0, [sp, #0x8]`，`bl` 编码 `94a7ad95`），再使用内置 `build-kit` 执行两轮增量构建（`cheats.py` → `gen.py` → `build_game.py` → `exefs_plugins.py` → `gen.py` → `build_game.py`，`--cpu v3` + `pgo-v121.profdata` + `--portable`）替换 `totk.exe`（免重跑着色器准备）。原文件与旧 `totk.exe` 备份位于 `game\build-cache\backup-horse-pitch\`；日后升级 `totk-pc-recomp` 时需核对上游是否已修复此项。
 - **排障定位入口**：
   - 运行日志：`game\logs\totk.log`（及历史 `totk.*.log`）——重点查 `FATAL: access violation` 对应的 `lifted function ... = main+0x...`、已加载覆盖文件、`cheats:` 统计行（区分 `code` / `data` / `not supported`）。
   - 代码补丁构建状态：`game\build-cache\cheats.status` 与 `game\build-cache\work\patches-cheats.txt`。
