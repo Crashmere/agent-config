@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 Malody .mc / .mcz 格式合法性，并输出 4K 难度、人体工学与防单调变化度体检报告。
+"""校验 Malody .mc / .mcz 格式合法性，并输出 4K 难度与人体工学体检报告。
 
 仅依赖 Python 标准库。用法：
     uv run --no-project python validate_mcz.py <chart.mc | chart.mcz>
@@ -84,37 +84,30 @@ def build_beat_to_ms(time_points, offset_ms):
     return pts, b2ms
 
 
-def estimate_malody_tier(avg_nps, p80, p95, peak2, ln_pct=0.0, ln_tap_ov_pct=0.0, ioi_ent=0.0, burst_sub16=0):
-    """结合商店非段位实谱与 Dan v3 标尺，综合峰值密度与长条/技术复杂度估算体感档位。"""
-    # 技术加成：复调长条（长条夹单点/高 LN 占比）与高频变速/短爆发会在较低平均 NPS 下显著抬升体感难度
-    ln_bonus = min(3.2, ln_tap_ov_pct * 0.11 + max(0.0, ln_pct - 12.0) * 0.04)
-    tech_bonus = min(1.5, max(0.0, ioi_ent - 1.7) * 0.8 + min(1.0, burst_sub16 / 60.0) * 0.5)
-    # 综合有效强度（兼顾持续密度与峰值爆发，避免低 BPM 动态谱被平均 NPS 低估）
-    eff_score = 0.45 * avg_nps + 0.30 * p95 + 0.25 * peak2 + ln_bonus + tech_bonus
-
-    if eff_score < 9.5 and peak2 < 12.0:
-        return "约 Lv.14–19（入门 / 偏简，低于 Lv.20 底线）"
-    if eff_score < 12.2:
-        return "约 Lv.20–23（商店中级 / Regular 1 段区间）"
-    if eff_score < 14.8:
-        return "约 Lv.24–26（商店主力高难 / Regular 2 段区间）"
-    if eff_score < 17.6:
-        return "约 Lv.27–28（商店精品高难 / Regular 3 段区间）"
-    if eff_score < 21.0:
-        return "约 Lv.29–30（Regular 4 段 / 商店顶级区间）"
-    return "约 Extra Dan v3 / Lv.31+ 区间"
+def estimate_malody_tier(avg_nps, p80, p95, peak2):
+    """对照实机 Regular / Extra Dan v3 与商店实谱标尺（以平均 NPS 与 P95 为核心）估算档位。"""
+    if avg_nps < 6.5:
+        return "约 Lv.14–18（入门 / Normal，低于 Lv.20 底线）"
+    if avg_nps < 8.6 and p95 < 12.5:
+        return "约 Lv.18–22（Regular 1 段区间）"
+    if avg_nps < 10.2 and p95 < 14.3:
+        return "约 Lv.24–26（Regular 2 段区间）"
+    if avg_nps < 12.2 and p95 < 16.5:
+        return "约 Lv.27–28（Regular 3 段 / Dan 3 区间）"
+    if avg_nps < 14.6:
+        return "约 Lv.29–30（Regular 4 段区间）"
+    return "约 Extra Dan v3 区间（Lv.31+）"
 
 
 def analyze_chart(path):
     mc, mc_name, zip_names, errors = load_mc_and_assets(path)
     warnings = []
-    monotony_notes = []
 
     for req_key in ("meta", "time", "note"):
         if req_key not in mc:
             errors.append(f"缺少顶层必需字段: {req_key}")
     if errors and ("meta" not in mc or "time" not in mc or "note" not in mc):
-        return {"errors": errors, "warnings": warnings, "monotony_notes": monotony_notes}
+        return {"errors": errors, "warnings": warnings}
 
     meta = mc["meta"]
     mode = meta.get("mode")
@@ -144,7 +137,7 @@ def analyze_chart(path):
     play_notes = [n for n in notes_raw if "column" in n]
     if not play_notes:
         errors.append("谱面中没有任何可游玩音符")
-        return {"errors": errors, "warnings": warnings, "monotony_notes": monotony_notes}
+        return {"errors": errors, "warnings": warnings}
 
     parsed = []
     for n in play_notes:
@@ -184,17 +177,6 @@ def analyze_chart(path):
     p95 = w_vals[int(len(w_vals) * 0.95)]
     nps_std = statistics.pstdev(w_raw) if len(w_raw) > 1 else 0.0
     nps_cv = nps_std / max(avg_nps, 0.01)
-    dyn_range = p95 - p10
-
-    abrupt_shifts = 0
-    cooldown = 0
-    for i in range(8, len(w_raw)):
-        if cooldown > 0:
-            cooldown -= 1
-            continue
-        if abs(w_raw[i] - w_raw[i - 8]) >= 5.0:
-            abrupt_shifts += 1
-            cooldown = 8
 
     # 按时间聚合行（容差 3 ms）
     rows = []
@@ -207,10 +189,6 @@ def analyze_chart(path):
     n_rows = len(rows)
     chord_c = Counter(len(r[1]) for r in rows)
     col_c = Counter(x[2] for x in parsed)
-
-    # 1/16 拍位填满率、同手双押、键型熵与三元独特率
-    total_beats = max(1.0, parsed[-1][3] - parsed[0][3])
-    slot_fill = n_rows / (total_beats * 4.0)
 
     masks = []
     same_hand_2k = 0
@@ -227,17 +205,12 @@ def analyze_chart(path):
             if m in (0b0011, 0b1100):
                 same_hand_2k += 1
     same_hand_2k_pct = (same_hand_2k / total_2k * 100.0) if total_2k else 0.0
-
     trigrams = list(zip(masks[:-2], masks[1:-1], masks[2:]))
     trigram_uniq = len(set(trigrams)) / max(1, len(trigrams))
 
-    # 纵连、双押连打、节奏步长熵、留白、倚音、长条碰撞与复调统计
+    # 纵连、双押连打、节奏步长熵、长条碰撞与间隙检测
     deltas = []
     ioi_ticks = []
-    rest_s = 0.0
-    rest_events = 0
-    burst_sub16 = 0
-    flams = 0
     jk_sub16 = 0
     jk_fast = 0
     jk_3 = 0
@@ -257,31 +230,14 @@ def analyze_chart(path):
         dt = rows[i][0] - rows[i - 1][0]
         db = rows[i][1][0][3] - rows[i - 1][1][0][3]
         deltas.append(dt)
-        qt = min(192, max(1, int(round(db * 48))))
-        ioi_ticks.append(qt)
-        if dt >= 600.0:
-            rest_s += dt / 1000.0
-            rest_events += 1
-        if 0.005 < db < 0.21:
-            burst_sub16 += 1
+        ioi_ticks.append(min(192, max(1, int(round(db * 48)))))
         if len(rows[i][1]) >= 2 and len(rows[i - 1][1]) >= 2 and dt <= 220.0:
             cj += 1
 
-    for i in range(1, n_rows - 1):
-        dt = rows[i][0] - rows[i - 1][0]
-        dt_prev = rows[i - 1][0] - rows[i - 2][0] if i >= 2 else 999.0
-        dt_next = rows[i + 1][0] - rows[i][0]
-        if 10.0 <= dt <= 68.0 and (dt_prev >= 120.0 or dt_next >= 120.0):
-            flams += 1
-
     ioi_ent = shannon_entropy(Counter(ioi_ticks))
-    ioi_chg = sum(1 for i in range(1, len(ioi_ticks)) if abs(ioi_ticks[i] - ioi_ticks[i - 1]) >= 2) / max(
-        1, len(ioi_ticks) - 1
-    )
 
-    # 长条复调夹单点 & 尾判同步统计
+    # 长条复调夹单点 & 8 秒段落切换度（仅供客观观察，不作教条报错）
     ln_tap_ov = 0
-    ln_rel_sync = 0
     if ln_items:
         lns_sorted = sorted(ln_items, key=lambda x: x[0])
         p_ln = 0
@@ -294,26 +250,9 @@ def analyze_chart(path):
             cur_active = [a for a in cur_active if a[1] > t0 + 4.0]
             if any(a[2] != x[2] for a in cur_active):
                 ln_tap_ov += 1
-
-        row_ts = [r[0] for r in rows]
-        for x in ln_items:
-            t1 = x[1]
-            idx = bisect.bisect_left(row_ts, t1 - 12.0)
-            synced = False
-            while idx < len(row_ts) and row_ts[idx] <= t1 + 12.0:
-                if any(it[2] != x[2] for it in rows[idx][1]):
-                    synced = True
-                    break
-                idx += 1
-            if synced:
-                ln_rel_sync += 1
-
     ln_tap_ov_pct = ln_tap_ov / total * 100.0
-    ln_rel_sync_pct = (ln_rel_sync / lns * 100.0) if lns else 0.0
 
-    # 8 秒窗口相邻段落质感切换度（sec_shift）与长条段落波动
     win_vecs = []
-    win_ln_pcts = []
     w_len = 8.0
     n_wins = max(1, int((ts_s[-1] - ts_s[0]) // w_len))
     for wi in range(n_wins):
@@ -322,26 +261,17 @@ def analyze_chart(path):
         if len(w_rows) < 6:
             continue
         w_notes = sum(len(r[1]) for r in w_rows)
-        w_nps_v = w_notes / w_len
         w_2k = sum(1 for r in w_rows if len(r[1]) == 2) / len(w_rows)
         w_3k = sum(1 for r in w_rows if len(r[1]) >= 3) / len(w_rows)
         w_ln = sum(1 for r in w_rows for it in r[1] if it[1] is not None) / max(1, w_notes)
-        win_ln_pcts.append(w_ln * 100.0)
         w_dts = [w_rows[k][0] - w_rows[k - 1][0] for k in range(1, len(w_rows))]
-        w_ioi_c = sum(1 for k in range(1, len(w_dts)) if abs(w_dts[k] - w_dts[k - 1]) > 25.0) / max(
-            1, len(w_dts) - 1
-        )
-        w_masks = []
-        for r in w_rows:
-            m = 0
-            for it in r[1]:
-                m |= 1 << it[2]
-            w_masks.append(m)
+        w_ioi_c = sum(1 for k in range(1, len(w_dts)) if abs(w_dts[k] - w_dts[k - 1]) > 25.0) / max(1, len(w_dts) - 1)
+        w_masks = [sum(1 << it[2] for it in r[1]) for r in w_rows]
         w_jk = sum(
             1 for k in range(1, len(w_rows)) if (w_masks[k] & w_masks[k - 1]) and (w_rows[k][0] - w_rows[k - 1][0]) <= 170.0
         ) / max(1, len(w_rows) - 1)
         w_me = shannon_entropy(Counter(w_masks)) / 4.0
-        win_vecs.append([w_nps_v / 15.0, w_2k, w_3k * 2.0, w_ln, w_ioi_c, w_jk, w_me])
+        win_vecs.append([(w_notes / w_len) / 15.0, w_2k, w_3k * 2.0, w_ln, w_ioi_c, w_jk, w_me])
 
     sec_shift = 0.0
     if len(win_vecs) >= 2:
@@ -349,7 +279,6 @@ def analyze_chart(path):
             math.sqrt(sum((a - b) ** 2 for a, b in zip(win_vecs[k], win_vecs[k - 1])))
             for k in range(1, len(win_vecs))
         ) / (len(win_vecs) - 1)
-    ln_sec_std = statistics.pstdev(win_ln_pcts) if len(win_ln_pcts) > 1 else 0.0
 
     for c in range(max(keys, 4)):
         cn = [x for x in parsed if x[2] == c]
@@ -381,45 +310,23 @@ def analyze_chart(path):
     dt10 = deltas[int(len(deltas) * 0.10)] if deltas else 0.0
     dt25 = deltas[int(len(deltas) * 0.25)] if deltas else 0.0
 
+    k2_pct = chord_c[2] / n_rows * 100.0
+    k1_pct = chord_c[1] / n_rows * 100.0
+
     if ln_overlap > 0:
         errors.append(f"存在 {ln_overlap} 处长条重叠")
     if dup_note > 0:
         errors.append(f"存在 {dup_note} 处同轨同时刻重复音符")
     if short_ln_gap > 0:
-        warnings.append(f"存在 {short_ln_gap} 处长条尾判后间距不足 1/8 拍（易误判粘连；若是刻意紧凑 LN 技可保留）")
+        warnings.append(f"存在 {short_ln_gap} 处长条尾判后间距过紧（< {min_ln_gap_ms:.0f} ms，易误判粘连）")
     if jk_sub16 > 0:
         warnings.append(f"存在 {jk_sub16} 处亚 16 分（< {sub16_thr:.0f} ms）同轨纵连")
     if jk_4plus > 0:
         warnings.append(f"存在 {jk_4plus} 处 4 连及以上快速同轨纵连")
-
-    # 变化度与防单调提示（仅作商店风格参考，不误伤刻意设计的耐力/Jack 风格谱）
-    is_jack_style = (jk_fast / max(1, n_rows) >= 0.20) or (cj / max(1, n_rows) >= 0.22)
-    if keys == 4 and dur_s >= 45.0:
-        if slot_fill > 0.90 and not is_jack_style:
-            monotony_notes.append(
-                f"1/16 拍位填满率偏高（{slot_fill:.2f}，商店同级中位数 0.59）：若非刻意耐力流，建议在 1–2 小节微尺度留出呼吸切口"
-            )
-        if nps_cv < 0.22 and not is_jack_style:
-            monotony_notes.append(
-                f"动态起伏偏平（NPS CV={nps_cv:.2f}，动态落差={dyn_range:.1f}）：若歌曲本身富有张力变化，建议拉开柔和段与爆发段反差"
-            )
-        if sec_shift < 0.24:
-            monotony_notes.append(
-                f"相邻段落切换度偏弱（sec_shift={sec_shift:.2f}，商店中位数 0.37）：各段落配方过于雷同，建议融汇 Tech 流/Jack/灵动长条/纯单点爆发"
-            )
-        if ioi_ent < 1.05 and ioi_chg < 0.16 and not is_jack_style:
-            monotony_notes.append(
-                f"节奏步长高度锁定（IOI 熵={ioi_ent:.2f}，步长变化率={ioi_chg:.2f}）：若非纯 Jack/耐力流，建议引入附点呼吸、灵动快小段或 1/24-1/32 换挡"
-            )
-        if total_2k >= 30 and same_hand_2k_pct < 20.0:
-            monotony_notes.append(
-                f"同手双押比例偏低（{same_hand_2k_pct:.1f}%，商店中位数 42.0%）：过度规避 OO../..OO 会损失手型反差与镜像呼应"
-            )
-
-    ln_pct = round(lns / total * 100, 1)
-    tier_est = estimate_malody_tier(
-        avg_nps, p80, p95, peak_nps, ln_pct=ln_pct, ln_tap_ov_pct=ln_tap_ov_pct, ioi_ent=ioi_ent, burst_sub16=burst_sub16
-    )
+    if keys == 4 and k2_pct > 34.0:
+        warnings.append(
+            f"双押占比偏高（2K={k2_pct:.1f}%，1K={k1_pct:.1f}%）：警惕过度依赖双押拉难度，优先用流畅单键流/1/24-1/32 碎切/单键小纵连/灵动长条提升手感"
+        )
 
     return {
         "file": mc_name,
@@ -435,10 +342,8 @@ def analyze_chart(path):
         "total_notes": total,
         "taps": total - lns,
         "lns": lns,
-        "ln_pct": ln_pct,
+        "ln_pct": round(lns / total * 100, 1),
         "ln_tap_ov_pct": round(ln_tap_ov_pct, 1),
-        "ln_rel_sync_pct": round(ln_rel_sync_pct, 1),
-        "ln_sec_std": round(ln_sec_std, 1),
         "first_s": round(ts_s[0], 2),
         "last_s": round(ts_s[-1], 2),
         "dur_s": round(dur_s, 1),
@@ -450,18 +355,10 @@ def analyze_chart(path):
         "peak2": round(peak_nps, 1),
         "peak_t": peak_t,
         "nps_cv": round(nps_cv, 3),
-        "dyn_range": round(dyn_range, 1),
-        "rest_pct": round(rest_s / dur_s * 100.0, 1),
-        "rest_events": rest_events,
-        "abrupt_shifts": abrupt_shifts,
-        "slot_fill": round(slot_fill, 2),
         "sec_shift": round(sec_shift, 3),
         "ioi_ent": round(ioi_ent, 2),
-        "ioi_chg": round(ioi_chg, 2),
         "trigram_uniq": round(trigram_uniq, 2),
         "same_hand_2k_pct": round(same_hand_2k_pct, 1),
-        "burst_sub16": burst_sub16,
-        "flams": flams,
         "col_counts": [col_c[i] for i in range(max(keys, 4))],
         "chord_pct": {k: round(chord_c[k] / n_rows * 100, 1) for k in sorted(chord_c)},
         "chord_cnt": dict(sorted(chord_c.items())),
@@ -475,15 +372,14 @@ def analyze_chart(path):
         "ln_overlap": ln_overlap,
         "short_ln_gap": short_ln_gap,
         "dup_note": dup_note,
-        "tier_est": tier_est,
+        "tier_est": estimate_malody_tier(avg_nps, p80, p95, peak_nps),
         "errors": errors,
         "warnings": warnings,
-        "monotony_notes": monotony_notes,
     }
 
 
 def main():
-    parser = argparse.ArgumentParser(description="校验 Malody .mc/.mcz 格式并输出 4K 难度、人体工学与防单调体检报告")
+    parser = argparse.ArgumentParser(description="校验 Malody .mc/.mcz 格式并输出 4K 难度与人体工学体检报告")
     parser.add_argument("target", help=".mc 或 .mcz 文件路径")
     parser.add_argument("--strict", action="store_true", help="将 warning 也视为非零退出码")
     parser.add_argument("--json", action="store_true", help="以 JSON 格式输出结果")
@@ -493,9 +389,9 @@ def main():
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print("=" * 78)
+        print("=" * 76)
         print(f"Malody 谱面体检: {res.get('artist','')} - {res.get('title','')} [{res.get('version','')}]")
-        print("=" * 78)
+        print("=" * 76)
         if "total_notes" in res:
             print(
                 f"基础信息  : {res['keys']}K | BPM={res['bpm']} (变速={res['bpm_changes']}, SV={res['sv_count']}) | "
@@ -524,16 +420,11 @@ def main():
             )
             print(
                 f"节奏与技术: dt10={res['dt10']:.0f}ms dt25={res['dt25']:.0f}ms | 16分纵连={res['jk_fast']} "
-                f"(3连={res['jk_3']}, 4+连={res['jk_4plus']}, 亚16分={res['jk_sub16']}) | 双押连打(CJ)={res['cj']} "
-                f"| 亚16分爆发={res['burst_sub16']} | 倚音Flam={res['flams']}"
+                f"(3连={res['jk_3']}, 4+连={res['jk_4plus']}, 亚16分={res['jk_sub16']}) | 双押连打(CJ)={res['cj']}"
             )
             print(
-                f"变化与动态: 1/16填满率={res['slot_fill']} | NPS_CV={res['nps_cv']} 落差={res['dyn_range']} "
-                f"突变={res['abrupt_shifts']} 留白={res['rest_pct']}%({res['rest_events']}次) | 段落切换={res['sec_shift']}"
-            )
-            print(
-                f"织体丰富度: IOI熵={res['ioi_ent']} 步长变化={res['ioi_chg']} 三元独特={res['trigram_uniq']} | "
-                f"长条夹单点={res['ln_tap_ov_pct']}% 尾判同步={res['ln_rel_sync_pct']}% 长条波动={res['ln_sec_std']}"
+                f"参考观察  : NPS_CV={res['nps_cv']} | 段落切换={res['sec_shift']} | IOI熵={res['ioi_ent']} "
+                f"| 三元独特={res['trigram_uniq']} | 长条夹单点={res['ln_tap_ov_pct']}%"
             )
             print(
                 f"物理红线  : 长条重叠={res['ln_overlap']} | 重复音符={res['dup_note']} | 尾判紧贴(参考)={res['short_ln_gap']}"
@@ -543,15 +434,11 @@ def main():
             for e in res["errors"]:
                 print("  -", e)
         if res["warnings"]:
-            print("\n[手感参考提示 - 若属刻意创意设计可保留，否则排查算法误叠]")
+            print("\n[手感参考提示 - 若属刻意创意设计可保留，否则排查算法误叠/双押过载]")
             for w in res["warnings"]:
                 print("  -", w)
-        if res.get("monotony_notes"):
-            print("\n[变化度与防单调提示 - 对标商店非段位精品实谱]")
-            for m in res["monotony_notes"]:
-                print("  -", m)
-        if not res["errors"] and not res["warnings"] and not res.get("monotony_notes"):
-            print("\n结论: 格式、手感与变化度体检全部通过。")
+        if not res["errors"] and not res["warnings"]:
+            print("\n结论: 格式与常规手感校验全部通过。")
 
     if res["errors"] or (args.strict and res["warnings"]):
         sys.exit(1)
