@@ -10,7 +10,7 @@ description: "维护 Malody / Malody V 曲库与自制谱创作，涵盖音频�
 ## 跨 Skill 协作边界
 
 - 从 `nas` 上的 Lilt 曲库取歌或调用 `nas` 的 RTX 3070 GPU 环境时，遵循 `server-operations` 约定并在回复中明确标明目标主机为 `nas`。
-- 本地或远程 Python 环境涉及第三方包安装、解释器选择或导入排障时，遵循 `python-environment`；本 Skill 附带的校验/打包/同步脚本仅依赖 Python 标准库（Windows 使用 `uv run --no-project python`）。
+- 本地或远程 Python 环境涉及第三方包安装、解释器选择或导入排障时，遵循 `python-environment`；本 Skill 的校验/打包脚本仅依赖 Python 标准库（Windows 使用 `uv run --no-project python`），iPad SMB 同步脚本 `scripts/sync_ipad.py` 推荐通过 `uv run --no-project --with pysmb python` 按需隔离运行（不污染全局环境，无 `pysmb` 时自动回退 Windows SMB）。
 - 若 Lilt 曲库缺少目标歌曲而需下载无损音源、封面或歌词，先使用 `music-download` 或 `yt-dlp-download` 获取素材。
 
 ## 核心工作流：自制谱创作（6 步闭环）
@@ -59,7 +59,7 @@ description: "维护 Malody / Malody V 曲库与自制谱创作，涵盖音频�
 
 ### 6. 打包 `.mcz`、同步至设备与清理残留
 - **本地打包**：使用 `scripts/pack_mcz.py` 将 `.mc` + `.ogg` + `bg.jpg` 平铺压入根目录生成 `.mcz`（不套外层文件夹，媒体项 `ZIP_STORED`），并自动运行校验。
-- **iOS 局域网快传与曲库维护**：Malody V iOS 局域网快传走 **SMB**（`\\<IP>\Malody`，用户名 `Malody`，密码留空），**不是 HTTP**。完整连接、扫描 `chart.bin / collection.bin`、主题曲包（如周杰伦曲包）目录命名规范与覆盖更新步骤见 [references/ipad-lan-share-and-library.md](references/ipad-lan-share-and-library.md)，操作脚本见 `scripts/sync_ipad.py`。
+- **iOS 局域网快传与曲库维护**：Malody V iOS 局域网快传走 **SMB**（`\\<IP>\Malody`，用户名 `Malody`，密码留空），**不是 HTTP**。推荐统一使用 `uv run --no-project --with pysmb python scripts/sync_ipad.py`（NTLMv2 Direct TCP 445 直连并自动校验字节数，绕开 Windows 11 24H2 `System error 5` 与代理 `tun0` 假阳性）。完整连接、目录查看、扫描 `chart.bin / collection.bin`、主题曲包目录命名规范与排障见 [references/ipad-lan-share-and-library.md](references/ipad-lan-share-and-library.md)。
 - **推送后清理残留**：确认谱面成功推送到平板且目标目录文件完整后，默认**彻底删除本次创作的本地临时工作目录**（含 `.mcz`、平铺副本、`.mc`、`.ogg`、`bg.jpg`、生成脚本与预览听测文件），不留本地残留；仅在尚未推送设备或用户明确要求本地留档/分发时保留 `.mcz`。确认无需继续试打微调后，一并清理 `nas` 上 `/tmp/` 中对应的分轨与预览缓存。
 
 ## 资源导航
@@ -72,10 +72,10 @@ description: "维护 Malody / Malody V 曲库与自制谱创作，涵盖音频�
 | `scripts/validate_mcz.py` | 校验任意 `.mc` / `.mcz` 格式合法性，输出多维难度估算、人体工学与防单调变化度体检 |
 | `scripts/pack_mcz.py` | 一键转码 `.ogg` / 生成 16:9 `bg.jpg`、平铺打包 `.mcz` 并自动校验 |
 | `scripts/render_preview.py` | 生成全曲 NPS 曲线 + 6 段 4K 谱面图，并合成带打击音的对音听测片段 |
-| `scripts/sync_ipad.py` | 探测并挂载 iPad SMB 快传、解析 `chart.bin` 扫描实谱、安全推送/覆盖曲包 |
+| `scripts/sync_ipad.py` | 真实 SMB 握手探测平板、列目录、解析 `chart.bin` 扫描实谱、通过 `pysmb`（或 Windows SMB 回退）安全推送并校验曲包 |
 
 ## 安全边界
 
 - **保护平板现有数据**：切勿删除或覆盖用户平板上与当前任务无关的谱面、`chart.bin`、`score.bin`、`collection.bin` 或 `config.json`；同一曲目修改难度名/文件名时，先确认旧 `.mc` 是否需清理，避免同目录残留重复谱面。
-- **不盲猜协议与端口**：遇到局域网快传不可达先以 1.5–2 秒超时探测 TCP 445，确认平板是否熄屏或切出「工作中」状态，不要用 `curl` 或浏览器瞎扫未知 HTTP 端口。
+- **不盲猜协议与端口、防代理 `tun0` 误判**：遇到局域网快传不可达时，使用 `sync_ipad.py probe` 做带物理网卡绑定与真实 SMB Negotiate 握手的探测（避免被代理 `tun0` 假开放 445 误导、避免裸扫 `/24` 或对未确认 IP 跑 `net use` 触发超长超时），切勿用 `curl` 或浏览器瞎扫未知 HTTP 端口。若回退使用 Windows `net use`，推送完成后不要主动 `net use /delete` 清掉可用会话缓存。
 - **诚实标定与底线守恒**：以歌曲自身特点与商店精品谱标准优先，严禁为凑平均 NPS 把全曲压平，亦**绝不产出 Lv.20 以下的偏水谱面**；成谱后按实测多维体感诚实标注等级。若为真鼓飘速或变速曲，明确告知需试打后微调偏移或局部 BPM；创作与迭代期间保留可回溯的脚本与校验结果，待确认推送至设备后再按步骤 6 清理本地临时目录。
