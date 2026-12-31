@@ -1,0 +1,4 @@
+interface:
+  display_name: "Malody 维护与自制谱创作（malody）"
+  short_description: "制作与校验 Malody 自制谱、对标 Dan/Lv 难度、打包曲包与局域网同步"
+  default_prompt: "使用 $malody 制作、调校、打包 Malody 自制谱，或通过局域网快传检查与维护平板曲库。"

@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""校验 Malody .mc / .mcz 格式合法性，并输出 4K 难度与人体工学体检报告。
+
+仅依赖 Python 标准库。用法：
+    uv run --no-project python validate_mcz.py <chart.mc | chart.mcz>
+    uv run --no-project python validate_mcz.py <chart.mc> --strict
+"""
+
+import argparse
+import bisect
+import json
+import os
+import sys
+import zipfile
+from collections import Counter
+
+
+def parse_beat(b):
+    if not (isinstance(b, list) and len(b) == 3 and all(isinstance(x, int) for x in b)):
+        raise ValueError(f"非法 beat 格式: {b!r}")
+    if b[0] < 0 or b[2] <= 0 or not (0 <= b[1] < b[2]):
+        raise ValueError(f"beat 数值越界（禁止负拍或非法分数）: {b!r}")
+    return b[0] + b[1] / b[2]
+
+
+def load_mc_and_assets(path):
+    """返回 (mc_dict, mc_name, zip_names_or_None, errors)。"""
+    errors = []
+    if path.lower().endswith(".mcz") or zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path, "r") as zf:
+            bad = zf.testzip()
+            if bad is not None:
+                errors.append(f"ZIP CRC 校验失败: {bad}")
+            names = zf.namelist()
+            for n in names:
+                if "/" in n or "\\" in n:
+                    errors.append(f".mcz 未平铺在根目录（存在子目录）: {n}")
+                if not n.isascii():
+                    errors.append(f".mcz 内部文件名非纯 ASCII（易引发跨平台乱码）: {n}")
+            mc_names = [n for n in names if n.lower().endswith(".mc")]
+            if not mc_names:
+                raise SystemExit(f"错误：{path} 中未找到 .mc 文件")
+            mc = json.loads(zf.read(mc_names[0]).decode("utf-8"))
+            return mc, mc_names[0], set(names), errors
+    with open(path, "r", encoding="utf-8") as f:
+        mc = json.load(f)
+    return mc, os.path.basename(path), None, errors
+
+
+def build_beat_to_ms(time_points, offset_ms):
+    pts = sorted(
+        [(parse_beat(t["beat"]), float(t["bpm"])) for t in time_points if float(t.get("bpm", 0)) > 0],
+        key=lambda x: x[0],
+    )
+    if not pts:
+        raise ValueError("time[] 中缺少有效的正数 BPM 点")
+    cum_ms = [0.0]
+    for i in range(1, len(pts)):
+        b0, bpm0 = pts[i - 1]
+        cum_ms.append(cum_ms[-1] + (pts[i][0] - b0) * 60000.0 / bpm0)
+
+    def b2ms(b):
+        if b <= pts[0][0]:
+            return (b - pts[0][0]) * 60000.0 / pts[0][1] - offset_ms
+        idx = bisect.bisect_right([p[0] for p in pts], b) - 1
+        b0, bpm0 = pts[idx]
+        return cum_ms[idx] + (b - b0) * 60000.0 / bpm0 - offset_ms
+
+    return pts, b2ms
+
+
+def estimate_malody_tier(avg_nps, p80, p95, peak2):
+    """对照实机 Regular / Extra Dan v3 与商店实谱标尺估算档位。"""
+    if avg_nps < 6.5:
+        return "约 Lv.14–18（入门 / Normal）"
+    if avg_nps < 8.6 and p95 < 12.5:
+        return "约 Lv.18–22（Regular 1 段区间）"
+    if avg_nps < 10.2 and p95 < 14.3:
+        return "约 Lv.24–26（Regular 2 段区间）"
+    if avg_nps < 12.2 and p95 < 16.5:
+        return "约 Lv.27–28（Regular 3 段 / Dan 3 区间）"
+    if avg_nps < 14.6:
+        return "约 Lv.29–30（Regular 4 段区间）"
+    return "约 Extra Dan v3 区间（Lv.31+）"
+
+
+def analyze_chart(path):
+    mc, mc_name, zip_names, errors = load_mc_and_assets(path)
+    warnings = []
+
+    for req_key in ("meta", "time", "note"):
+        if req_key not in mc:
+            errors.append(f"缺少顶层必需字段: {req_key}")
+    if errors and ("meta" not in mc or "time" not in mc or "note" not in mc):
+        return {"errors": errors, "warnings": warnings}
+
+    meta = mc["meta"]
+    mode = meta.get("mode")
+    keys = int(meta.get("mode_ext", {}).get("column", 0) or 0)
+    if mode != 0:
+        warnings.append(f"当前 mode={mode}（非 Key 模式 0），4K 人体工学指标仅供参考")
+
+    bg = meta.get("background", "")
+    if zip_names is not None and bg and bg not in zip_names:
+        errors.append(f"meta.background 引用文件不存在于 .mcz 中: {bg}")
+
+    notes_raw = mc["note"]
+    bgms = [n for n in notes_raw if n.get("type") == 1 and "column" not in n]
+    if len(bgms) != 1:
+        errors.append(f"BGM 音频事件（type=1 且无 column）数量应为 1，实际为 {len(bgms)}")
+    offset_ms = float(bgms[0].get("offset", 0)) if bgms else 0.0
+    sound_name = bgms[0].get("sound", "") if bgms else ""
+    if zip_names is not None and sound_name and sound_name not in zip_names:
+        errors.append(f"BGM sound 引用文件不存在于 .mcz 中: {sound_name}")
+    if sound_name.lower().endswith(".mp3"):
+        warnings.append("音频为 .mp3 格式，建议改为 .ogg 以避免编码器头部延迟导致设备间偏移漂移")
+
+    pts, b2ms = build_beat_to_ms(mc["time"], offset_ms)
+    bpm0 = pts[0][1]
+
+    play_notes = [n for n in notes_raw if "column" in n]
+    if not play_notes:
+        errors.append("谱面中没有任何可游玩音符")
+        return {"errors": errors, "warnings": warnings}
+
+    parsed = []
+    for n in play_notes:
+        col = n["column"]
+        if not isinstance(col, int) or (keys > 0 and not (0 <= col < keys)):
+            errors.append(f"非法轨道号 column={col}（总键数={keys}）")
+            continue
+        b0 = parse_beat(n["beat"])
+        t0 = b2ms(b0)
+        b1 = parse_beat(n["endbeat"]) if "endbeat" in n else None
+        t1 = b2ms(b1) if b1 is not None else None
+        if b1 is not None and b1 <= b0:
+            errors.append(f"长条 endbeat <= beat: {n}")
+        parsed.append((t0, t1, col, b0, b1))
+
+    parsed.sort(key=lambda x: (x[0], x[2]))
+    total = len(parsed)
+    lns = sum(1 for x in parsed if x[1] is not None)
+    ts_s = [x[0] / 1000.0 for x in parsed]
+    dur_s = max(1.0, ts_s[-1] - ts_s[0])
+    avg_nps = total / dur_s
+
+    # 2 秒滑动窗口 NPS 分布
+    w_nps = []
+    t_cur = ts_s[0]
+    while t_cur <= ts_s[-1] - 1.5:
+        cnt = bisect.bisect_left(ts_s, t_cur + 2.0) - bisect.bisect_left(ts_s, t_cur)
+        w_nps.append((t_cur, cnt / 2.0))
+        t_cur += 0.25
+    w_vals = sorted(x[1] for x in w_nps) if w_nps else [avg_nps]
+    peak_t, peak_nps = max(w_nps, key=lambda x: x[1]) if w_nps else (ts_s[0], avg_nps)
+    p50 = w_vals[len(w_vals) // 2]
+    p80 = w_vals[int(len(w_vals) * 0.80)]
+    p95 = w_vals[int(len(w_vals) * 0.95)]
+
+    # 按时间聚合行（容差 3 ms）
+    rows = []
+    for item in parsed:
+        if rows and abs(item[0] - rows[-1][0]) < 3.0:
+            rows[-1][1].append(item)
+        else:
+            rows.append([item[0], [item]])
+
+    n_rows = len(rows)
+    chord_c = Counter(len(r[1]) for r in rows)
+    col_c = Counter(x[2] for x in parsed)
+
+    # 纵连、双押连打、长条碰撞与间隙检测
+    deltas = []
+    jk_sub16 = 0
+    jk_fast = 0
+    jk_3 = 0
+    jk_4plus = 0
+    cj = 0
+    ln_overlap = 0
+    short_ln_gap = 0
+    dup_note = 0
+
+    step16_ms = 60000.0 / bpm0 / 4.0
+    sub16_thr = step16_ms * 0.88
+    fast_thr = max(150.0, step16_ms * 1.15)
+    min_ln_gap_ms = 60000.0 / bpm0 / 2.0 - 8.0  # 1/8 拍（含浮点容差）
+
+    for i in range(1, n_rows):
+        dt = rows[i][0] - rows[i - 1][0]
+        deltas.append(dt)
+        if len(rows[i][1]) >= 2 and len(rows[i - 1][1]) >= 2 and dt <= 220.0:
+            cj += 1
+
+    for c in range(max(keys, 4)):
+        cn = [x for x in parsed if x[2] == c]
+        streak = 0
+        for i in range(1, len(cn)):
+            p, cur = cn[i - 1], cn[i]
+            dt = cur[0] - p[0]
+            if dt < 3.0:
+                dup_note += 1
+            if p[1] is not None:
+                if cur[0] <= p[1] + 2.0:
+                    ln_overlap += 1
+                elif cur[0] - p[1] < min_ln_gap_ms:
+                    short_ln_gap += 1
+            if dt < sub16_thr:
+                jk_sub16 += 1
+            elif dt <= fast_thr:
+                jk_fast += 1
+            if dt <= fast_thr:
+                streak += 1
+                if streak == 2:
+                    jk_3 += 1
+                elif streak >= 3:
+                    jk_4plus += 1
+            else:
+                streak = 0
+
+    deltas.sort()
+    dt10 = deltas[int(len(deltas) * 0.10)] if deltas else 0.0
+    dt25 = deltas[int(len(deltas) * 0.25)] if deltas else 0.0
+
+    if ln_overlap > 0:
+        errors.append(f"存在 {ln_overlap} 处长条重叠")
+    if dup_note > 0:
+        errors.append(f"存在 {dup_note} 处同轨同时刻重复音符")
+    if short_ln_gap > 0:
+        warnings.append(f"存在 {short_ln_gap} 处长条尾判后间距不足 1/8 拍（易误判粘连）")
+    if jk_sub16 > 0:
+        warnings.append(f"存在 {jk_sub16} 处亚 16 分（< {sub16_thr:.0f} ms）同轨纵连")
+    if jk_4plus > 0:
+        warnings.append(f"存在 {jk_4plus} 处 4 连及以上快速同轨纵连")
+
+    return {
+        "file": mc_name,
+        "title": meta.get("song", {}).get("title", ""),
+        "artist": meta.get("song", {}).get("artist", ""),
+        "version": meta.get("version", ""),
+        "keys": keys,
+        "bpm": bpm0,
+        "offset_ms": offset_ms,
+        "sound": sound_name,
+        "total_notes": total,
+        "taps": total - lns,
+        "lns": lns,
+        "ln_pct": round(lns / total * 100, 1),
+        "first_s": round(ts_s[0], 2),
+        "last_s": round(ts_s[-1], 2),
+        "dur_s": round(dur_s, 1),
+        "avg_nps": round(avg_nps, 2),
+        "p50": round(p50, 1),
+        "p80": round(p80, 1),
+        "p95": round(p95, 1),
+        "peak2": round(peak_nps, 1),
+        "peak_t": peak_t,
+        "col_counts": [col_c[i] for i in range(max(keys, 4))],
+        "chord_pct": {k: round(chord_c[k] / n_rows * 100, 1) for k in sorted(chord_c)},
+        "chord_cnt": dict(sorted(chord_c.items())),
+        "dt10": round(dt10, 0),
+        "dt25": round(dt25, 0),
+        "jk_sub16": jk_sub16,
+        "jk_fast": jk_fast,
+        "jk_3": jk_3,
+        "jk_4plus": jk_4plus,
+        "cj": cj,
+        "ln_overlap": ln_overlap,
+        "short_ln_gap": short_ln_gap,
+        "dup_note": dup_note,
+        "tier_est": estimate_malody_tier(avg_nps, p80, p95, peak_nps),
+        "errors": errors,
+        "warnings": warnings,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description="校验 Malody .mc/.mcz 格式并输出 4K 难度与人体工学体检报告")
+    parser.add_argument("target", help=".mc 或 .mcz 文件路径")
+    parser.add_argument("--strict", action="store_true", help="将 warning 也视为非零退出码")
+    parser.add_argument("--json", action="store_true", help="以 JSON 格式输出结果")
+    args = parser.parse_args()
+
+    res = analyze_chart(args.target)
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print("=" * 74)
+        print(f"Malody 谱面体检: {res.get('artist','')} - {res.get('title','')} [{res.get('version','')}]")
+        print("=" * 74)
+        if "total_notes" in res:
+            print(f"基础信息  : {res['keys']}K | BPM={res['bpm']} | offset={res['offset_ms']:.0f}ms | audio={res['sound']}")
+            print(f"物量时长  : {res['total_notes']} 键（单点 {res['taps']} / 长条 {res['lns']} [{res['ln_pct']}%]）| {res['first_s']}s -> {res['last_s']}s ({res['dur_s']}s)")
+            pt = res["peak_t"]
+            print(f"NPS 曲线  : Avg={res['avg_nps']} | P50={res['p50']} | P80={res['p80']} | P95={res['p95']} | Peak(2s)={res['peak2']} @ {int(pt//60):02d}:{pt%60:05.2f}")
+            print(f"体感估算  : {res['tier_est']}")
+            cc = res["col_counts"][: res["keys"] or 4]
+            tot = max(1, res["total_notes"])
+            print("轨道均衡  : " + "  ".join(f"C{i}={c} ({c/tot*100:.1f}%)" for i, c in enumerate(cc)))
+            if len(cc) == 4:
+                lh, rh = cc[0] + cc[1], cc[2] + cc[3]
+                print(f"双手均衡  : 左手={lh} ({lh/tot*100:.1f}%) | 右手={rh} ({rh/tot*100:.1f}%)")
+            print("键型分布  : " + "  ".join(f"{k}K={res['chord_cnt'][k]} ({res['chord_pct'][k]}%)" for k in res["chord_pct"]))
+            print(f"节奏与技术: dt10={res['dt10']:.0f}ms dt25={res['dt25']:.0f}ms | 16分纵连={res['jk_fast']} (3连={res['jk_3']}, 4+连={res['jk_4plus']}, 亚16分={res['jk_sub16']}) | 双押连打(CJ)={res['cj']}")
+            print(f"安全红线  : 长条重叠={res['ln_overlap']} | 尾判紧贴={res['short_ln_gap']} | 重复音符={res['dup_note']}")
+        if res["errors"]:
+            print("\n[错误]")
+            for e in res["errors"]:
+                print("  -", e)
+        if res["warnings"]:
+            print("\n[警告]")
+            for w in res["warnings"]:
+                print("  -", w)
+        if not res["errors"] and not res["warnings"]:
+            print("\n结论: 全部格式与人体工学校验通过。")
+
+    if res["errors"] or (args.strict and res["warnings"]):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

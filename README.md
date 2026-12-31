@@ -40,6 +40,7 @@ Trae 与 Codex 通过符号链接共享此文件；Antigravity（全局 Skill �
 - [epub-polish](./skills/epub-polish/SKILL.md)：将本地或 Folio 书库中的 PDF（含扫描版 OCR）转为高准确度 EPUB，并逐部精校、拆卷与升级 EPUB 3 电子书，涵盖全书 OCR 与段落质检、个性化排版、完整元信息与高清封面核验，以及按需体检、原地替换与回传。
 - [comfyui-operations](./skills/comfyui-operations/SKILL.md)：跨 Windows、macOS 和 Linux 安装、运行、维护与排查 ComfyUI，覆盖本地与云端 CLI、工作流、媒体处理、自定义节点及环境构建部署。
 - [ns4pc](./skills/ns4pc/SKILL.md)：维护本机 PC 游玩 Switch 游戏环境（含 Eden 模拟器、`totk-pc-recomp` 等 PC 重编译版与 `TOTKNavi` 等工具），涵盖固件密钥、XCI 打包拆分、存档与 Mod 冲突合并、键鼠手柄及崩溃排障。
+- [malody](./skills/malody/SKILL.md)：维护 Malody / Malody V 曲库与自制谱创作，涵盖音频四轨分离与波形上升沿定轴、对标实机 Dan/Lv 标尺的 4K 编排校验、预览图与打击音听测验收、`.mcz` 打包以及 iOS SMB 局域网快传。
 
 ## 远程操作
 
