@@ -250,7 +250,8 @@ def analyze_chart(path):
     step16_ms = 60000.0 / bpm0 / 4.0
     sub16_thr = step16_ms * 0.88
     fast_thr = max(150.0, step16_ms * 1.15)
-    min_ln_gap_ms = 60000.0 / bpm0 / 2.0 - 8.0  # 1/8 拍（含浮点容差）
+    # 尾判粘连阈值：取 min(120 ms, 1/8 拍)，避免低 BPM 下把 130–250 ms 的舒适短长条误判为粘连
+    min_ln_gap_ms = min(120.0, 60000.0 / bpm0 / 2.0 - 8.0)
 
     for i in range(1, n_rows):
         dt = rows[i][0] - rows[i - 1][0]
