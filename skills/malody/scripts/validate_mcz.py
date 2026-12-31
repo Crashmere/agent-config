@@ -301,17 +301,17 @@ def main():
                 print(f"双手均衡  : 左手={lh} ({lh/tot*100:.1f}%) | 右手={rh} ({rh/tot*100:.1f}%)")
             print("键型分布  : " + "  ".join(f"{k}K={res['chord_cnt'][k]} ({res['chord_pct'][k]}%)" for k in res["chord_pct"]))
             print(f"节奏与技术: dt10={res['dt10']:.0f}ms dt25={res['dt25']:.0f}ms | 16分纵连={res['jk_fast']} (3连={res['jk_3']}, 4+连={res['jk_4plus']}, 亚16分={res['jk_sub16']}) | 双押连打(CJ)={res['cj']}")
-            print(f"安全红线  : 长条重叠={res['ln_overlap']} | 尾判紧贴={res['short_ln_gap']} | 重复音符={res['dup_note']}")
+            print(f"物理红线  : 长条重叠={res['ln_overlap']} | 重复音符={res['dup_note']} | 尾判紧贴(参考)={res['short_ln_gap']}")
         if res["errors"]:
-            print("\n[错误]")
+            print("\n[硬错误 - 必须修复]")
             for e in res["errors"]:
                 print("  -", e)
         if res["warnings"]:
-            print("\n[警告]")
+            print("\n[手感参考提示 - 若属刻意创意设计可保留，否则排查算法误叠]")
             for w in res["warnings"]:
                 print("  -", w)
         if not res["errors"] and not res["warnings"]:
-            print("\n结论: 全部格式与人体工学校验通过。")
+            print("\n结论: 格式与常规手感校验全部通过。")
 
     if res["errors"] or (args.strict and res["warnings"]):
         sys.exit(1)
