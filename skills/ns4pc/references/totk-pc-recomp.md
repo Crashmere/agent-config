@@ -13,7 +13,7 @@
 - **安装目录**：`C:\Users\Administrator\Documents\Switch\totk-pc-recomp\game\`
   - **完全绿色便携**：无硬编码外部路径，不依赖 Eden、原 `.xci`、`split-nsp\` 或外部固件目录；整个 `game\` 目录可直接移动、改名或打包备份。
   - **关键目录结构**：
-    - `totk.exe` / `totk_xlate.exe`：重编译主程序与翻译器
+    - `totk.exe` / `totk-config.exe` / `totk_xlate.exe`：重编译主程序、独立启动前配置器（等同 `totk --config`）与着色器翻译器
     - `build-kit\` / `build-cache\`：内置 LLVM/Ninja/Python 重编译工具链与构建缓存（后续增删代码 Mod 会自动增量重编译）
     - `romfs\`（`romfs.bin` + `index.json`）& `exefs\` & `shared-fonts\`：已解包的原版 `v1.2.1` 资源（同时可作为 [merge_totk_sarc.py](../scripts/merge_totk_sarc.py) 的原版基准与 `ZsDic.pack.zs` 来源）
     - `totk.ini` / `totk-install.json`：运行配置与安装元数据
@@ -21,13 +21,25 @@
     - `mods\`：Mod 根目录
     - `logs\`：`totk.log` 及轮转日志 `totk.*.log`
 - **当前已安装版本**（来自 `totk-install.json`）：
-  - `totk-pc-recomp`：`0.5.4+9cca9c9a`（`cpu: v3`）
+  - `totk-pc-recomp`：`0.6.0+934ff4c1`（`cpu: v3`；已内置独立配置器 `totk-config.exe`、DLSS + FSR 3 帧生成、DLSS 4.5 M/L 模型、成就系统与崩溃诊断打包）
   - 游戏版本：`v1.2.1`（`lang: zh-Hans`）
   - 缩放运行库：DLSS `310.9.1`（`nvngx_dlss.dll`）、FSR `2.4.0`
 - **当前 `totk.ini` 关键生效参数**：
   - 显示与画质：`window_size = 3840x2160`、`output_res = 3840x2160`、`fullscreen = 1`、`render_scale = 100`、`dynamic_res = 0`、`fps_limit = display`、`aniso = 16`、`shadow_res = 2048`、`shadow_scale = 4`、`shadow_range = 300`、`grass_range = 400`、`draw_distance = extended`、`lod_steady = 1`、`pcss = 50`、`reflex = on`、`fov = 100`
   - 输入与提示：`rumble_triggers = 1`、`pad_layout = nintendo`、`prompts = live`（键鼠/手柄热切换并实时跟随 F1 改键；外部 `Dualsense Controller UI` 已在 `mods_disabled` 中禁用，切回前备份为 `totk.ini.before-live.bak`）
   - 游戏玩法与作弊：`gameplay_tweaks_enabled = 1`、`cheat_6aba6d66 = 1`（`#67 月跳 左摇杆下压`）
+
+## 原地增量升级 SOP（已有 `game\` 目录）
+
+对已有 `totk-install.json` 的安装目录升级新版时，**无需重新拆分 `.xci` 或再次提供密钥/固件**（除非新版本要求重新解包游戏资源）：
+
+1. **退出并备份**：确认 `totk.exe`、`totk-config.exe` 与 `totknavi*.exe` 已完全退出，将 `game\profile\`、`game\totk.ini` 与 `game\totk-install.json` 备份到同级 `backup-before-<ver>\`。
+2. **下载并解压新安装包**：用 `aria2c` / `curl.exe` 下载 `TotK-Setup-<ver>-windows.zip` 并用 `tar.exe -xf` 解压到临时 `setup-<ver>\`（也可在游戏内 `F1 → 游戏 → 更新` 触发 `--self-update`）。
+3. **执行 CLI 原地升级**（跳过已匹配哈希的 `fonts` / `extract` / `dlss` / `fsr`，自动更新 `build-kit\`、将 `mods\` 中的 `exefs` 插件编入新 `totk.exe` 并重准备着色器，完整保留存档与 `totk.ini`）：
+   ```powershell
+   & "<setup>\python\python.exe" -m installer --dest "C:\Users\Administrator\Documents\Switch\totk-pc-recomp\game" --root "<setup>" --dlss --fsr
+   ```
+4. **核验与清理**：核对 `totk-install.json` 版本、`build-cache\plugins.status` / `cheats.status`、`profile\` 存档文件数及 `totk.ini` 有效项无损；清理临时 `.zip` 与 `setup-<ver>\` 目录（升级前备份待进游戏实测无误后再决定是否删除）。
 
 ## 从零复现安装 SOP
 
@@ -106,9 +118,8 @@
 
 - **已验证不兼容项**：
   - `Better Merchants Free`（`1.0.0–1.1.2`）：即便按 [mod-optimization.md](mod-optimization.md) 清洗老旧 `ResourceSizeTable` 并剔除监视堡垒地图 `E-4_Static.bcett.byml.zs`，其 `Npc_TripMaster_*.pack.zs` 在 `v1.2.1` + Recomp 下只要加载到特里就会在 `main+0x174b124`（写地址 `0x18`）触发 `0xc0000005` 闪退。
-- **已应用的本地代码热修（`0.5.4+9cca9c9a` / `v1.2.1`）**：
-  - **骑马鼠标垂直视角失效（`mouse_mode = direct`）**：上游将 `v1.2.1` 骑马相机（`MODE_HORSE`）垂直轴 `ROLE_BASE` 误挂到了自动坡度跟随分支（`state == 1`）的 `0x1d409ac`（`ldr s1, [x19, #0x64]`），导致手动分支（`state == 2`）在 `0x1d408f8` 剥离鼠标 Y 轴输入后无法加回（方向键/手柄仍可上下动，`totk.log` 连续报 `step N with mouse motion took the stick path`）。
-  - **修复与复现**：将 `game\build-kit\recomp\patches-v121.txt` 与 `game\build-kit\runtime\mouse_direct.c`（`load_sites_121`）中该项改挂到手动分支 **`0x1d4092c`**（原指令 `bd400be0` = `ldr s0, [sp, #0x8]`，`bl` 编码 `94a7ad95`），再使用内置 `build-kit` 执行两轮增量构建（`cheats.py` → `gen.py` → `build_game.py` → `exefs_plugins.py` → `gen.py` → `build_game.py`，`--cpu v3` + `pgo-v121.profdata` + `--portable`）替换 `totk.exe`（免重跑着色器准备）。原文件与旧 `totk.exe` 备份位于 `game\build-cache\backup-horse-pitch\`；日后升级 `totk-pc-recomp` 时需核对上游是否已修复此项。
+- **历史本地热修已由上游合并（`0.6.0` / `#2198`）**：
+  - 此前 `0.5.4+9cca9c9a` 手工修补的 **v1.2.1 骑马直连鼠标垂直视角失效**（`MODE_HORSE` 垂直轴 `ROLE_BASE` 从自动分支 `0x1d409ac` 改挂到手动分支 `0x1d4092c`）已在 `0.6.0+934ff4c1` 正式合入上游 `recomp\patches-v121.txt` 与 `runtime\mouse_direct.c`，升级后无需再手工应用补丁。
 - **排障定位入口**：
   - 运行日志：`game\logs\totk.log`（及历史 `totk.*.log`）——重点查 `FATAL: access violation` 对应的 `lifted function ... = main+0x...`、已加载覆盖文件、`cheats:` 统计行（区分 `code` / `data` / `not supported`）。
   - 代码补丁构建状态：`game\build-cache\cheats.status` 与 `game\build-cache\work\patches-cheats.txt`。

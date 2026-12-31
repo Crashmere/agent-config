@@ -17,7 +17,7 @@
   - 存档：`nand\user\save\0000000000000000\DF8E06A9A13F1AF842536B3303B67C93\`（含《王国之泪》`0100F2C0115B6000`、《旷野之息》`01007EF00011E000`、《十三机兵防卫圈》`01008D7016438000`）
   - 账户匹配文件：`nand\system\save\8000000000000010\su\avators\profiles.dat`
   - Mod 目录：`load\<TitleID>\`；日志：`log\eden_log.txt`、`log\eden_log.txt.old.txt`；着色器缓存：`shader\`（跨版本/跨模拟器不复用）
-- **原生 PC 重编译版基线**：`%USERPROFILE%\Documents\Switch\totk-pc-recomp\game\`（`0.5.4+9cca9c9a` / `v1.2.1` / `zh-Hans`，绿色便携自包含；详见 [totk-pc-recomp.md](totk-pc-recomp.md)）
+- **原生 PC 重编译版基线**：`%USERPROFILE%\Documents\Switch\totk-pc-recomp\game\`（`0.6.0+934ff4c1` / `v1.2.1` / `zh-Hans`，绿色便携自包含；详见 [totk-pc-recomp.md](totk-pc-recomp.md)）
 - **周边辅助工具**：`TOTKNavi` 位于 `%USERPROFILE%\App\TOTKNavi-v4.1.0\`（桌面快捷方式 `totknavi.exe - 快捷方式.lnk`，`save_dirs.json` 已屏蔽 Eden 自动扫描并指向 Recomp 玩家 1；详见 [totk-pc-recomp.md](totk-pc-recomp.md)）
 - **Switch 游戏与归档资产目录**：
   - 游戏本体目录：`%USERPROFILE%\Documents\Switch\games\`（Eden 开启 `deep_scan=true`，10 款游戏均为英文规范目录 + 单个自包含 `.xci`）：
