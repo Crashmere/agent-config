@@ -391,23 +391,24 @@ def analyze_chart(path):
     if jk_4plus > 0:
         warnings.append(f"存在 {jk_4plus} 处 4 连及以上快速同轨纵连")
 
-    # 变化度与防单调提示（对标商店非段位 Lv.24-28 实谱中位数）
+    # 变化度与防单调提示（仅作商店风格参考，不误伤刻意设计的耐力/Jack 风格谱）
+    is_jack_style = (jk_fast / max(1, n_rows) >= 0.20) or (cj / max(1, n_rows) >= 0.22)
     if keys == 4 and dur_s >= 45.0:
-        if slot_fill > 0.88:
+        if slot_fill > 0.90 and not is_jack_style:
             monotony_notes.append(
-                f"1/16 拍位填满率偏高（{slot_fill:.2f}，商店同级中位数 0.59）：缺少呼吸留白，易沦为匀速跑步机"
+                f"1/16 拍位填满率偏高（{slot_fill:.2f}，商店同级中位数 0.59）：若非刻意耐力流，建议在 1–2 小节微尺度留出呼吸切口"
             )
-        if nps_cv < 0.24:
+        if nps_cv < 0.22 and not is_jack_style:
             monotony_notes.append(
-                f"动态起伏偏平（NPS CV={nps_cv:.2f}，动态落差={dyn_range:.1f}，商店中位数 CV=0.33 / 落差=10.0）：建议拉开柔段留白与高潮爆发反差"
+                f"动态起伏偏平（NPS CV={nps_cv:.2f}，动态落差={dyn_range:.1f}）：若歌曲本身富有张力变化，建议拉开柔和段与爆发段反差"
             )
-        if sec_shift < 0.25:
+        if sec_shift < 0.24:
             monotony_notes.append(
-                f"相邻段落切换度偏弱（sec_shift={sec_shift:.2f}，商店中位数 0.37）：各段落配方过于雷同，建议切换复调长条/纯单点/同手重拍/细分节奏模式"
+                f"相邻段落切换度偏弱（sec_shift={sec_shift:.2f}，商店中位数 0.37）：各段落配方过于雷同，建议融汇 Tech 流/Jack/灵动长条/纯单点爆发"
             )
-        if ioi_ent < 1.05 and ioi_chg < 0.16:
+        if ioi_ent < 1.05 and ioi_chg < 0.16 and not is_jack_style:
             monotony_notes.append(
-                f"节奏步长高度锁定（IOI 熵={ioi_ent:.2f}，步长变化率={ioi_chg:.2f}，商店中位数 1.70 / 0.27）：建议引入附点呼吸、1/12-1/24-1/32 短爆发或倚音换挡"
+                f"节奏步长高度锁定（IOI 熵={ioi_ent:.2f}，步长变化率={ioi_chg:.2f}）：若非纯 Jack/耐力流，建议引入附点呼吸、灵动快小段或 1/24-1/32 换挡"
             )
         if total_2k >= 30 and same_hand_2k_pct < 20.0:
             monotony_notes.append(
