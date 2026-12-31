@@ -56,4 +56,4 @@ Copy-Item -Recurse -Force ".\Jay_Chou_-_Uncle_Joker" "\\192.168.1.4\Malody\chart
 2. **元数据一致性**：
    - `meta.song.artist` 与 `meta.song.artistorg` 统一写为 `"周杰伦"`，方便在 Malody 曲库按曲师搜索聚合，或直接在游戏内新建「周杰伦」收藏夹（Collection）一键收入。
    - `meta.version` 统一采用 `4K <段位/风格> Lv.<数字>`（如 `4K Dan3 Lv.27`、`4K Lv.25`），保证列表排序与体感一致。
-3. **本地归档**：每首歌的 `.mcz`、源码生成脚本与预览图集中保存在本地项目目录（如 `C:\Users\Administrator\.gemini\antigravity\scratch\malody-jay-chou\`），便于整包备份或分发。
+3. **推送后无残留清理**：推送成功并核对平板目标目录文件完整后，默认**彻底删除本地该曲目的临时工作目录**（含 `.mcz`、平铺目录、`.mc`、`.ogg`、`bg.jpg`、生成脚本与预览听测文件），避免堆积本地残留；仅在尚未推送设备，或用户明确要求本地留档/外发 `.mcz` 时保留成品文件。确认不再需要紧接着试打微调时，也一并清理 `nas` 上 `/tmp/` 内的分轨与预览缓存。
