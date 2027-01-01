@@ -27,7 +27,7 @@
 - **当前 `totk.ini` 关键生效参数**：
   - 显示与画质：`window_size = 3840x2160`、`output_res = 3840x2160`、`fullscreen = 1`、`render_scale = 100`、`dynamic_res = 0`、`fps_limit = display`、`aniso = 16`、`shadow_res = 2048`、`shadow_scale = 4`、`shadow_range = 300`、`grass_range = 400`、`draw_distance = extended`、`lod_steady = 1`、`pcss = 50`、`reflex = on`、`fov = 100`
   - 输入与提示：`rumble_triggers = 1`、`pad_layout = nintendo`、`prompts = live`（键鼠/手柄热切换并实时跟随 F1 改键；外部 `Dualsense Controller UI` 已在 `mods_disabled` 中禁用，切回前备份为 `totk.ini.before-live.bak`）
-  - 游戏玩法与作弊：`gameplay_tweaks_enabled = 1`、`cheat_6aba6d66 = 1`（`#67 月跳 左摇杆下压`）
+  - 游戏玩法与作弊：`gameplay_tweaks_enabled = 1`、`cheat_6aba6d66 = 1`（`#67 月跳 左摇杆下压`），以及 `物品不减与拾取倍率` 的 4 项使用不减（`cheat_f596b095` 道具不减、`cheat_d38b8c29` 弓箭不减、`cheat_6d974b97` 食物不减、`cheat_1f69b52a` 左纳乌装置不减；同 Mod 内 2/4/8 倍拾取倍率默认关，可在 `F1 → Cheats` 单选启用）
 
 ## 原地增量升级 SOP（已有 `game\` 目录）
 
@@ -83,6 +83,7 @@
 | `Serfrosts Defogger` | 原生去雾，提升远景通透度。 |
 | `英雄装备无限耐久` | 装备耐久修改。 |
 | `#67 月跳 左摇杆下压` | 实时内存数据写入类金手指（`cheat_6aba6d66 = 1`）。 |
+| `物品不减与拾取倍率` | 转换自本地 `v1.2.1` 整合包的标准 `040A0000` 代码类金手指（`道具不减`、`弓箭不减`、`食物不减`、`左纳乌装置不减`、`道具入手量2/4/8倍`），已增量编入 `totk.exe`，在 `F1 → Cheats` 独立开关（2/4/8 倍互斥，仅开其一）。 |
 
 ### 按键提示（`[input]` `prompts`）规则
 
@@ -109,10 +110,12 @@
          return f"{h:08x}"
      ```
    - 金手指 `.txt` **严禁携带 UTF-8 BOM**，否则 Recomp 的 C 解析器无法识别首行 `[作弊名]`。
-2. **仅 `data` 类内存写入金手指可靠生效**：
-   - Recomp 运行原生 x86-64 代码，**不执行 Switch 内存中的 ARM64 指令**。
-   - **可用**：直接修改实时内存数值的 `data` 类金手指（如 `#67 月跳` 改纵轴速度 float）。
-   - **不可用 / 易失效**：模拟器向中文金手指包中依赖 `#0110` 必须码与寄存器间接写入（`400B0000` + `640F01B0`）的代码补丁（如 `#12 生命自动恢复`、`#23 免费购物`、`#32 左纳乌装置不减`、`#41 强化服装无视材料需求`），会被误判为 `data` 而静默失效；即便手工改写成标准 `04000000` 编译进 `totk.exe`，也会因缺少 `#0110` 跳转桩逻辑或破坏原函数 CPU 标志位（`build-cache\cheats.status` 报 `the cheat changes the CPU flags differently from the game`）而无法工作。
+2. **`data` 与 `code` 两类金手指兼容边界**：
+   - Recomp 运行原生 x86-64 代码，**不执行 Switch 内存中的 ARM64 指令**，但 `build-kit\tools\cheats.py` 会将合法的 `040A0000` / `080A0000` 代码补丁提升为可运行时切换的 C 补丁并增量编译进 `totk.exe`：
+   - **原生可用（`data` 类）**：直接修改实时内存数值/指针链的 VM 作弊码（如 `#67 月跳`、`#121/#126/#127/#129` 改背包数量），无需重编译。
+   - **原生可用（`code` 类）**：标准 `040A0000` / `080A0000` 单条或无分支 Code Cave 指令补丁，且**替换指令与原指令的 CPU 标志位影响一致**（例如 `#24 道具不减`、`#25 弓箭不减`、`#27 食物不减`、`#29–#31 道具入手量2/4/8倍`、`#32 左纳乌装置不减`、`#40/#41`）。
+   - **中文 `#0110` 整合包转换规则（`v1.2.1` / `9B4E43650501A4D4`）**：本地 `1.2.1版本177项金手指` 中的 `#0110` 系条目使用 `400B0000` + `640F01B0` 寄存器间接写入，直接放进 Recomp 会被误判为 `data` 而静默失效；其中 `#0110` 读取 `main+0x04616BF8` 指针的重定位基址为 **`+0x18040`**。将每条写入偏移量 **加上 `0x18040`** 改写为标准 `040A0000 <偏移+0x18040> <指令>` 后，即可用 `build-kit\tools\cheats.py` 校验并编入 `totk.exe`。
+   - **仍不兼容项**：破坏原指令 CPU 标志位的补丁（如 `#37 道具消耗后888`、`#38 道具消耗后999` 将 `subs` 改为 `mov`，报 `the cheat changes the CPU flags differently from the game`），以及 Code Cave 内含条件分支或 PC 相对寻址指令的补丁（如社区常见 `Inf. Materials & Zonai Devices (Set To Minimum Qty.500)`）。
 
 ## 已验证踩坑黑名单与日志排障
 
